@@ -12,6 +12,7 @@
         "price": 2499,
         "sold": 647,
         "back": 118,
+        "early": 7,
         "dashboard": 101396,
         "parts": [
           {
@@ -75,6 +76,7 @@
         "price": 3899,
         "sold": 118,
         "back": 1,
+        "early": 0,
         "dashboard": 6890,
         "parts": [
           {
@@ -138,6 +140,7 @@
         "price": 1699,
         "sold": 287,
         "back": 5,
+        "early": 4,
         "dashboard": 69732,
         "parts": [
           {
@@ -211,6 +214,7 @@
         "price": 3999,
         "sold": 414,
         "back": 23,
+        "early": 11,
         "dashboard": 98425,
         "parts": [
           {
@@ -274,6 +278,7 @@
         "price": 1499,
         "sold": 213,
         "back": 2,
+        "early": 0,
         "dashboard": -11830,
         "parts": [
           {
@@ -337,6 +342,7 @@
         "price": 2999,
         "sold": 226,
         "back": 13,
+        "early": 5,
         "dashboard": -11226,
         "parts": [
           {
@@ -410,6 +416,7 @@
         "price": 1999,
         "sold": 376,
         "back": 7,
+        "early": 2,
         "dashboard": 121639,
         "parts": [
           {
@@ -473,6 +480,7 @@
         "price": 1899,
         "sold": 277,
         "back": 20,
+        "early": 4,
         "dashboard": -81433,
         "parts": [
           {
@@ -536,6 +544,7 @@
         "price": 4299,
         "sold": 171,
         "back": 9,
+        "early": 4,
         "dashboard": 146627,
         "parts": [
           {
@@ -609,6 +618,7 @@
         "price": 5299,
         "sold": 312,
         "back": 18,
+        "early": 6,
         "dashboard": 97698,
         "parts": [
           {
@@ -672,6 +682,7 @@
         "price": 2499,
         "sold": 370,
         "back": 9,
+        "early": 2,
         "dashboard": 79514,
         "parts": [
           {
@@ -735,6 +746,7 @@
         "price": 1599,
         "sold": 171,
         "back": 7,
+        "early": 3,
         "dashboard": 12346,
         "parts": [
           {
@@ -808,6 +820,7 @@
         "price": 4699,
         "sold": 333,
         "back": 11,
+        "early": 4,
         "dashboard": 219314,
         "parts": [
           {
@@ -871,6 +884,7 @@
         "price": 1599,
         "sold": 284,
         "back": 8,
+        "early": 3,
         "dashboard": 45466,
         "parts": [
           {
@@ -934,6 +948,7 @@
         "price": 3199,
         "sold": 191,
         "back": 21,
+        "early": 11,
         "dashboard": 89558,
         "parts": [
           {
@@ -1007,6 +1022,7 @@
         "price": 2999,
         "sold": 305,
         "back": 12,
+        "early": 5,
         "dashboard": 118257,
         "parts": [
           {
@@ -1070,6 +1086,7 @@
         "price": 2999,
         "sold": 226,
         "back": 33,
+        "early": 9,
         "dashboard": -60404,
         "parts": [
           {
@@ -1133,6 +1150,7 @@
         "price": 3599,
         "sold": 229,
         "back": 14,
+        "early": 5,
         "dashboard": 132727,
         "parts": [
           {

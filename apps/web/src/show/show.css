@@ -90,6 +90,11 @@
   }
 }
 
+/* Their work is done, and now somebody wants to touch the freight. */
+.phase-told .crane,
+.phase-told .rope {
+  display: none;
+}
 .figures {
   position: absolute;
   z-index: 4;
@@ -102,9 +107,9 @@
   display: block;
   width: calc(100% - 40px);
   margin: 0 20px;
-  height: 27px;
-  border-radius: 14px;
-  line-height: 27px;
+  height: 26px;
+  border-radius: 13px;
+  line-height: 26px;
   text-align: left;
   transition:
     opacity 0.35s,
@@ -153,9 +158,9 @@
   padding: 0 12px;
 }
 .tr.big {
-  height: 58px;
-  line-height: 58px;
-  margin-bottom: 8px;
+  height: 54px;
+  line-height: 54px;
+  margin-bottom: 4px;
 }
 .tr.big .th {
   font-weight: 600;
@@ -249,7 +254,54 @@
   line-height: 1.4;
 }
 .aside span {
-  opacity: 0.82;
+  opacity: 0.86;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.legend i {
+  font-style: normal;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  margin-right: 12px;
+}
+.legend em {
+  font-style: normal;
+}
+.tr.sold {
+  font-weight: 600;
+}
+.tr .spoken {
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 99px;
+  padding: 0 14px;
+  height: 100%;
+}
+.where {
+  list-style: none;
+  padding: 0;
+  margin-top: 16px;
+  max-width: 340px;
+}
+.where li {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 28px;
+}
+.where .all {
+  font-weight: 700;
+  margin-top: 4px;
+}
+.where .all span {
+  grid-column: 2;
 }
 
 .yours {
@@ -408,11 +460,6 @@
     right: 14px;
     top: auto;
     bottom: 14px;
-  }
-  /* Their work is done, and the words need the room. */
-  .phase-told .crane,
-  .phase-told .rope {
-    display: none;
   }
   .show-acts .btn {
     padding: 8px 12px;

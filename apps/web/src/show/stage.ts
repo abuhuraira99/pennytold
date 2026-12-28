@@ -152,7 +152,7 @@ export class Stage {
       width,
       height,
       water,
-      sun: small ? [0.86, 0.5] : [0.5, 0.42],
+      sun: small ? [0.88, 0.62] : [0.93, 0.4],
       swell: small ? 1.1 : 2,
     });
     this.cranes = [];

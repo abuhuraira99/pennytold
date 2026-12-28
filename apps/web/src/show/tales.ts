@@ -12,6 +12,7 @@ export interface Goods {
   readonly price: number;
   readonly sold: number;
   readonly back: number;
+  readonly early: number;
   readonly dashboard: number;
   readonly parts: readonly Part[];
   readonly left: number;
@@ -46,7 +47,7 @@ interface Tale {
 export const TALES: Readonly<Record<string, Tale>> = {
   'hollow-pine': {
     why: (g) =>
-      `The dashboard couldn’t know. ${g.back} lunch boxes came back, most of them weeks later. The maker had raised the price in July. And most of the shop’s adverts sold lunch boxes, while the teapot paid part of them.`,
+      `The dashboard closed September too early. Nearly one lunch box in ${Math.round(g.sold / g.back)} came back, most of them weeks later. It still used the maker’s old price. And it let the teapot pay for adverts that had really sold lunch boxes.`,
     wrong: 'I kept the busy one and let go of the one that paid.',
     right: 'I nearly sent the teapot away.',
   },
@@ -112,7 +113,11 @@ export const STEPS: readonly {
     title: 'Its place on the shelf.',
     line: 'A few cents for waiting in the warehouse.',
   },
-  { id: 'commission', title: 'Amazon’s commission.', line: '15 cents of every dollar.' },
+  {
+    id: 'commission',
+    title: 'Amazon’s commission.',
+    line: '15 cents of every dollar, unless it comes back.',
+  },
   {
     id: 'advert',
     title: 'Its own adverts.',
@@ -121,7 +126,7 @@ export const STEPS: readonly {
   {
     id: 'brand',
     title: 'The whole shop’s adverts.',
-    line: 'Where they really led, and to nobody else.',
+    line: 'Each product carries the adverts that really sold it.',
   },
   { id: 'rent', title: 'The workshop rent.', line: 'It comes every month, whatever sells.' },
   { id: 'help', title: 'Help with packing.', line: 'The same few cents for every parcel.' },
@@ -132,9 +137,9 @@ export const STEPS: readonly {
   },
 ];
 export const KINDS: Readonly<Record<Kind, string>> = {
-  measured: 'Measured. It stands on a line for this sale.',
-  shared: 'Shared. A real bill, split over all products.',
-  assumed: 'Assumed. A guess until every parcel is opened.',
+  measured: 'Printed on a line for this very sale.',
+  shared: 'A real bill for the whole shop, and this is its part.',
+  assumed: 'A guess, until the last parcel is back.',
 };
 
 /** What one load says when it is touched. */

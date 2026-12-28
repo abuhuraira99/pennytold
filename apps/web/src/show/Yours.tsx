@@ -7,6 +7,7 @@ import { phone } from '../harbour/look.ts';
 import { Water, type Afloat } from '../harbour/Water.tsx';
 import { freight } from '../january/freight.ts';
 import { cents, say } from '../words.ts';
+import { Swatch } from './Swatch.tsx';
 
 /** Three parcels everyone can picture, instead of six fields. */
 const PARCELS: readonly { id: string; label: string; like: string; parcel: Parcel }[] = [
@@ -29,6 +30,12 @@ const PARCELS: readonly { id: string; label: string; like: string; parcel: Parce
     parcel: { sides: [20, 16, 12], ounces: 190 },
   },
 ];
+const WHERE: Readonly<Record<string, string>> = {
+  maker: 'What it cost you',
+  commission: 'Amazon’s commission',
+  delivery: 'Packing and delivery',
+  shelf: 'The shelf',
+};
 const number = (s: string): number | null => {
   const n = Number(s.trim().replace(/^\$/, '').replace(',', '.'));
   return s.trim() !== '' && Number.isFinite(n) && n > 0 ? n : null;
@@ -101,9 +108,24 @@ export function Yours(p: { onBack: () => void }): JSX.Element {
               : `You would lose ${say(left)}.`}
         </h1>
         <p>
-          From one sale on Amazon in the US, with the fees that apply from 15 January. Adverts,
-          returns and shared bills aren’t in it yet.
+          One sale on Amazon in the US, with the fees from 15 January 2027. Adverts, returns and
+          rent come on top.
         </p>
+        {result && left !== null ? (
+          <ul class="where" aria-label="Where the price goes">
+            {freight(result).loads.map((l) => (
+              <li key={l.id}>
+                <Swatch kind={l.kind} />
+                <span>{WHERE[l.id] ?? l.id}</span>
+                <b class="num">{(l.cents / 100).toFixed(2)}</b>
+              </li>
+            ))}
+            <li class="all">
+              <span>{left >= 0 ? 'Yours' : 'Missing'}</span>
+              <b class="num">{(freight(result).left / 100).toFixed(2).replace('-', '−')}</b>
+            </li>
+          </ul>
+        ) : null}
       </div>
       <form class="sheet three-fields" onSubmit={(e) => e.preventDefault()}>
         {(

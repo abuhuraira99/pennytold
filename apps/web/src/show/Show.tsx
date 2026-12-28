@@ -3,12 +3,11 @@ import type { JSX } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Mark } from '../harbour/Frame.tsx';
 import { phone } from '../harbour/look.ts';
-import { boxArt } from '../harbour/ship.ts';
 import { calm } from '../harbour/svg.ts';
 import shops from './shops.json' with { type: 'json' };
 import { Stage, type Places } from './stage.ts';
+import { Swatch } from './Swatch.tsx';
 import { KINDS, say, STEPS, story, TALES, usd, WHO, type Goods, type Told } from './tales.ts';
-import type { Kind } from './words.ts';
 import type { Yours as YoursPage } from './Yours.tsx';
 
 /** The fee tables are only needed when somebody tries a product of their own. */
@@ -18,9 +17,20 @@ const loadYours = () =>
 if ('requestIdleCallback' in window) requestIdleCallback(() => void loadYours(), { timeout: 4000 });
 else setTimeout(() => void loadYours(), 2000);
 
-const ALL = shops as readonly Told[];
+/** Some dashboards are right. Two of those stand between the others, so that nobody learns a trick. */
+const TURN = [
+  'hollow-pine',
+  'copper-lane',
+  'little-harbour',
+  'quiet-fox',
+  'blue-ladder',
+  'second-kettle',
+];
+const ALL = [...(shops as readonly Told[])].sort((a, b) => TURN.indexOf(a.id) - TURN.indexOf(b.id));
 type Phase = 'choose' | 'telling' | 'told' | 'later' | 'yours';
 const PACE = 1750;
+/** Cents go by faster than dollars. */
+const QUICK: ReadonlySet<string> = new Set(['shelf', 'rent', 'help']);
 
 /** Another shop on every visit, in turn, so that nobody learns a trick. */
 function firstShop(): number {
@@ -38,15 +48,6 @@ function firstShop(): number {
 }
 const whole = (cents: number) =>
   `${cents < 0 ? '−' : ''}$${Math.round(Math.abs(cents) / 100).toLocaleString('en-US')}`;
-export const Swatch = ({ kind }: { kind: Kind }): JSX.Element => (
-  <svg
-    class="sw"
-    viewBox="-1 -1 28 15"
-    aria-hidden="true"
-    dangerouslySetInnerHTML={{ __html: boxArt(kind, 26, 13) }}
-  />
-);
-
 export function Show(): JSX.Element {
   const [at, setAt] = useState(firstShop);
   const shop = ALL[at] as Told;
@@ -124,7 +125,7 @@ export function Show(): JSX.Element {
           setStep(step + 1);
         }
       },
-      step === 0 ? 900 : PACE,
+      step === 0 ? 3400 : QUICK.has(STEPS[step - 1]?.id ?? '') ? 1150 : PACE,
     );
     return () => clearTimeout(t);
   }, [phase, step, playing]);
@@ -155,7 +156,12 @@ export function Show(): JSX.Element {
     if (n === STEPS.length) setPhase('told');
   };
   const again = (next: boolean) => {
-    if (next) setAt((at + 1) % ALL.length);
+    if (next) {
+      const to = (at + 1) % ALL.length;
+      setAt(to);
+      // A link that somebody copies now opens the shop they see.
+      history.replaceState(null, '', `?shop=${ALL[to]?.id ?? ''}`);
+    }
     setPicked(null);
     setStep(0);
     setMonth(0);
@@ -175,13 +181,13 @@ export function Show(): JSX.Element {
     if (phase === 'choose')
       return {
         h: 'One of these three goes tonight.',
-        p: `${shop.owner} runs ${shop.shop} and can pay to restock two products, not three. This is what the dashboard says about September. Which one would you drop?`,
+        p: `${shop.owner} runs ${shop.shop}, a small shop on Amazon, and has money to order two of these again, not three. This is what ${shop.owner}’s sales dashboard says about September. Which one would you drop?`,
       };
     if (phase === 'telling')
       return step === 0
         ? {
             h: 'Now count along.',
-            p: 'One sale of each. Everyone who gets a part of the price brings it aboard.',
+            p: 'One sale of each. Everyone who gets a part of the price loads it on. When the water reaches the round white mark, nothing is left.',
           }
         : { h: s?.title ?? '', p: s?.line ?? '' };
     if (phase === 'told') {
@@ -201,7 +207,7 @@ export function Show(): JSX.Element {
       p:
         month < 2
           ? `The till at the end of ${name}, with your choice and with the other one.`
-          : `Without the ${pick?.name.toLowerCase()}, ${shop.owner} ${a >= 0 ? `has ${whole(a)} in the till` : `is ${whole(-a)} short`}. Without the ${other?.name.toLowerCase()} it would be ${b >= 0 ? whole(b) : `${whole(-b)} short`}.`,
+          : `Without the ${pick?.name.toLowerCase()}, ${shop.owner} ${a >= 0 ? `has ${whole(a)} in the till` : `is ${whole(-a)} short`}. Without the ${other?.name.toLowerCase()}, ${shop.owner} would ${b >= 0 ? `have ${whole(b)}` : `be ${whole(-b)} short`}.`,
       ...(month === 2
         ? { quote: (right ? TALES[shop.id]?.right : TALES[shop.id]?.wrong) ?? '' }
         : {}),
@@ -215,7 +221,10 @@ export function Show(): JSX.Element {
   const leftNow = (g: Goods) =>
     g.price - g.parts.reduce((a, p) => a + (on.has(p.id) ? p.cents : 0), 0);
   const col = (i: number) => (small ? undefined : { left: `${places?.centres[i] ?? 0}px` });
-  const tableTop = places ? places.water + (small ? 34 : 56) : 0;
+  // A ship without a cent left lies deep, so its name stands lower.
+  const tableTop = places
+    ? places.water + (small ? 34 : 56) + (phase === 'later' ? (small ? 14 : 30) : 0)
+    : 0;
 
   const Own = yours.value;
   const aside = (
@@ -225,7 +234,23 @@ export function Show(): JSX.Element {
           {story(goods, part)} <span>{KINDS[part.kind]}</span>
         </>
       ) : phase === 'told' ? (
-        'Touch a container or a line to hear about it.'
+        <span class="legend">
+          <i>
+            <Swatch kind="measured" /> printed
+          </i>
+          <i>
+            <Swatch kind="shared" /> shared
+          </i>
+          <i>
+            <Swatch kind="assumed" /> a guess
+          </i>
+          <em>Touch any of them to hear about it.</em>
+        </span>
+      ) : phase === 'later' && month === 2 ? (
+        <span>
+          The till holds what the other two left. The rent and the shop’s adverts stay the same with
+          one product less, so those two have to carry them.
+        </span>
       ) : phase === 'choose' ? (
         <span>The shops are invented. The fees are Amazon’s, and the sums are real.</span>
       ) : null}
@@ -363,6 +388,18 @@ export function Show(): JSX.Element {
                       cells={shop.products.map((g) => g.sold.toLocaleString('en-US'))}
                       col={col}
                     />
+                    <Line
+                      label="Came back so far"
+                      cls="mid"
+                      cells={shop.products.map((g) => String(g.early))}
+                      col={col}
+                    />
+                    <Line
+                      label="Price"
+                      cls="mid"
+                      cells={shop.products.map((g) => usd(g.price))}
+                      col={col}
+                    />
                     <div class="tr go">
                       <span class="th" />
                       {shop.products.map((g, i) => (
@@ -381,6 +418,7 @@ export function Show(): JSX.Element {
                   </>
                 ) : (
                   <>
+                    {small && phase === 'told' ? aside : null}
                     <div class="tr big left">
                       <span class="th">What is left</span>
                       {shop.products.map((g, i) => (
@@ -390,6 +428,12 @@ export function Show(): JSX.Element {
                         </span>
                       ))}
                     </div>
+                    <Line
+                      label="Sold for"
+                      cls="sold"
+                      cells={shop.products.map((g) => (g.price / 100).toFixed(2))}
+                      col={col}
+                    />
                     {STEPS.map((x) => {
                       const kind =
                         shop.products[0]?.parts.find((p) => p.id === x.id)?.kind ?? 'measured';
@@ -401,14 +445,25 @@ export function Show(): JSX.Element {
                           class={`tr part${on.has(x.id) ? ' on' : ''}${lit || (phase === 'telling' && s?.id === x.id && step > 0) ? ' now' : ''}`}
                           disabled={phase !== 'told'}
                           aria-pressed={lit}
-                          onClick={() => setTouched(lit ? null : { sku: go.sku, load: x.id })}
+                          onClick={(ev) => {
+                            // A figure speaks about its own product, the words in front about the one that goes.
+                            const sku =
+                              (ev.target as Element).closest<HTMLElement>('.td')?.dataset.sku ??
+                              go.sku;
+                            setTouched(lit && touched?.sku === sku ? null : { sku, load: x.id });
+                          }}
                         >
                           <span class="th">
                             <Swatch kind={kind} />
                             {WHO[x.id]}
                           </span>
                           {shop.products.map((g, i) => (
-                            <span class="td num" key={g.sku} style={col(i)}>
+                            <span
+                              class={`td num${lit && touched?.sku === g.sku ? ' spoken' : ''}`}
+                              key={g.sku}
+                              data-sku={g.sku}
+                              style={col(i)}
+                            >
                               {((g.parts.find((p) => p.id === x.id)?.cents ?? 0) / 100).toFixed(2)}
                             </span>
                           ))}
@@ -419,7 +474,7 @@ export function Show(): JSX.Element {
                 )}
               </>
             )}
-            {small ? aside : null}
+            {small && phase !== 'told' ? aside : null}
           </div>
           {small ? null : aside}
         </>

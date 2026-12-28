@@ -21,6 +21,8 @@ export interface Told {
     readonly price: number;
     readonly sold: number;
     readonly back: number;
+    /** Returns that had arrived when the month ended. That is all a dashboard can know then. */
+    readonly early: number;
     /** What an ordinary dashboard says about September, in cents. */
     readonly dashboard: number;
     /** One September sale, taken apart. The parts and what is left are exactly the price. */
@@ -69,6 +71,9 @@ export function tell(s: Shop): Told {
       price: p.price,
       sold: n,
       back: t.returned,
+      early: h.events.filter(
+        (e) => e.kind === 'refund' && e.sku === p.sku && e.day < 92 && e.sold >= 62,
+      ).length,
       dashboard: Math.round(u.profit),
       parts,
       left: p.price - spent,

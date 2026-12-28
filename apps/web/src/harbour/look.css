@@ -319,6 +319,13 @@ noscript {
 .grab {
   fill: transparent;
 }
+/* With the cover off, a touch is meant for a container and not for the ship. */
+.open .grab {
+  pointer-events: none;
+}
+.open .box.on {
+  cursor: pointer;
+}
 .slots rect {
   fill: color-mix(in srgb, var(--paper) 46%, transparent);
   stroke: var(--hull);
