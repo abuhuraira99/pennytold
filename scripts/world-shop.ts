@@ -8,7 +8,10 @@ import * as w from '@pennytold/worlds';
 export function shopOf(
   h: w.History,
   asOfDay: number,
-  o: { adsReport?: boolean } = {},
+  o: {
+    adsReport?: boolean;
+    /** A month that isn't over, whose bills are known already. */ running?: string;
+  } = {},
 ): { shop: e.Shop; ledger: e.Ledger } {
   const b = h.business;
   const ledger = new e.Ledger();
@@ -47,8 +50,13 @@ export function shopOf(
   const bills: e.Bill[] = [];
   for (const month of months.cells.keys()) {
     const end = w.daysBetween(b.start, `${e.monthAfter(month)}-01`);
-    if (end > asOfDay + 1) continue;
-    const named = h.ads.get(month) ?? new Map<string, number>();
+    if (end > asOfDay + 1 && month !== o.running) continue;
+    // An advert report of a running month ends on the day it was made.
+    const first = w.daysBetween(b.start, `${month}-01`);
+    const gone = Math.min(1, (asOfDay + 1 - first) / (end - first));
+    const named = new Map(
+      [...(h.ads.get(month) ?? [])].map(([sku, c]) => [sku, Math.round(c * gone)] as const),
+    );
     const sum = [...named.values()].reduce((a, x) => a + x, 0);
     if (o.adsReport !== false && sum > 0)
       bills.push({
@@ -72,14 +80,17 @@ export function shopOf(
       stays: true,
       loose: 0,
     });
-    const freight = b.products.reduce(
-      (a, p) =>
-        a +
-        ((p.good.sides[0] * p.good.sides[1] * p.good.sides[2]) / 1728) *
-          b.freightPerFoot *
-          (months.cells.get(month)?.get(p.sku)?.units ?? 0),
-      0,
-    );
+    const freight =
+      month === o.running
+        ? w.freightOf(h, month)
+        : b.products.reduce(
+            (a, p) =>
+              a +
+              ((p.good.sides[0] * p.good.sides[1] * p.good.sides[2]) / 1728) *
+                b.freightPerFoot *
+                (months.cells.get(month)?.get(p.sku)?.units ?? 0),
+            0,
+          );
     bills.push({
       id: 'freight',
       name: 'Freight',

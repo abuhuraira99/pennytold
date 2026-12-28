@@ -139,6 +139,14 @@ const NOTHING = 0.2;
  */
 const EDGE = 0.035;
 const AIR = 0.01;
+/**
+ * A bill for the whole month is cut to the sales in the files. How large that part should be hangs on
+ * the sales still to come, and before a holiday the pace so far says little about them. As a share of
+ * the part: `cut` always, and `ahead` for as much of the month as nobody has seen.
+ */
+export const PART = { cut: 0.09, ahead: 0.35 } as const;
+export const partOff = (b: Pick<Bill, 'cents' | 'whole'>): number =>
+  b.whole ? PART.cut + PART.ahead * (1 - b.cents / b.whole) : 0;
 /** Limits of the share of returned goods that can be sold again, when nobody knows it. */
 export const RESOLD = { best: 0.5, low: 0.15, high: 0.85 } as const;
 
@@ -260,9 +268,18 @@ export function results(shop: Shop, month: string, asOf = shop.today): Result[] 
   const own = work.map((w) => chance(`${month}|${w.cell.sku}`));
   const drawn = work.map(() => new Float64Array(DRAWS));
   const weights = new Float64Array(work.length);
+  const running = bills.some((b) => b.whole);
   for (let d = 0; d < DRAWS; d++) {
-    parts.forEach(({ bill, keys, whole }) => {
-      if (bill.exact || keys.length === 0) return;
+    // One guess about the rest of the month for all bills. Nine times out of ten it lies within `partOff`.
+    const rest = running ? dice.bell() / 1.645 : 0;
+    parts.forEach(({ bill, keys, whole, best }) => {
+      if (bill.exact) {
+        if (bill.whole)
+          for (let i = 0; i < work.length; i++)
+            (drawn[i] as Float64Array)[d]! -= (best[i] ?? 0) * partOff(bill) * rest;
+        return;
+      }
+      if (keys.length === 0) return;
       // Which way of sharing is right? Mostly the fitting one, sometimes a mix.
       const pull = keys.map((_, i) => dice.gamma(i === 0 ? 1.6 : 0.5));
       const all = pull.reduce((a, b) => a + b, 0) || 1;
@@ -277,7 +294,8 @@ export function results(shop: Shop, month: string, asOf = shop.today): Result[] 
         weights[i] = x;
         sum += x;
       }
-      const size = bill.expected ? whole * Math.exp(0.18 * dice.bell()) : whole;
+      const size =
+        (bill.expected ? whole * Math.exp(0.18 * dice.bell()) : whole) * (1 + partOff(bill) * rest);
       if (sum > 0)
         for (let i = 0; i < work.length; i++)
           (drawn[i] as Float64Array)[d]! -= (size * (weights[i] as number)) / sum;

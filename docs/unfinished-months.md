@@ -8,6 +8,8 @@ Amazon lets go of the money for a sale about a week after it was delivered. A pa
 
 Pennytold looks at the last twelve days before the end of the newest payout and compares them with the pace of the four weeks before. If clearly more is missing than chance explains, each bill counts only with the part that belongs to the visible sales, and the page says how many sales are still held. Such a month is called "so far", and it is not compared with a whole one.
 
+How much will still be sold in a running month is a guess from the pace so far, and before a holiday a poor one. So the range is wider the more of the month lies ahead.
+
 ## A payout that isn't there
 
 Every payout names its first and last day, so a missing one leaves a hole. A sale is paid out up to two weeks after it was made, so the hole takes sales from the two weeks before it as well. A month that lost sales this way is called "so far". It gets no verdicts, isn't compared with another month, and no fee is worked out for it, because the bills of a whole month on half of its sales say nothing.

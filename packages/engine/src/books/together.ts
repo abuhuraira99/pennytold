@@ -1,6 +1,6 @@
 import type { Micros } from '../money.ts';
 import type { Range } from './decide.ts';
-import type { Result } from './results.ts';
+import { partOff, type Result } from './results.ts';
 
 /** How far off a whole shop may be, chosen on invented businesses with a known truth. */
 const OFF = {
@@ -8,8 +8,6 @@ const OFF = {
   returns: 0.4,
   /** A bill that hasn't come. */
   bill: 0.35,
-  /** Bills cut to the sales in the files, while others are still held back. */
-  part: 0.09,
   /** Cents nobody can trace: which delivery a returned unit went back to, rounding of invoices. */
   dust: 0.007,
 } as const;
@@ -39,7 +37,7 @@ export function together(
     }
     for (const s of r.shares) {
       if (s.bill.expected) bills += s.best;
-      if (s.bill.whole !== undefined) part += s.best;
+      if (s.bill.whole !== undefined && s.bill.whole !== 0) part += s.best * partOff(s.bill);
     }
   }
   const spread: Micros = Math.round(
@@ -48,7 +46,7 @@ export function together(
       OFF.returns * toCome,
       resold,
       OFF.bill * bills,
-      OFF.part * part,
+      part,
       OFF.dust * salesOf(known),
     ),
   );

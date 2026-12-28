@@ -50,7 +50,7 @@ A range should hold the truth nine times out of ten. Sales that Amazon still hol
 
 | Look at July  | Truth inside | Below | Above | Range as a share of sales | Error of the best estimate | Error of the usual way | Whole shop inside |
 | ------------- | ------------ | ----- | ----- | ------------------------- | -------------------------- | ---------------------- | ----------------- |
-| 9 days after  | 91.8%        | 4.9%  | 3.3%  | 29.4%                     | 6.1%                       | 8.2%                   | 76 of 80          |
+| 9 days after  | 93.5%        | 4.2%  | 2.3%  | 31.0%                     | 6.1%                       | 8.2%                   | 78 of 80          |
 | 25 days after | 90.9%        | 3.8%  | 5.3%  | 29.3%                     | 5.9%                       | 8.2%                   | 79 of 80          |
 | 60 days after | 94.2%        | 2.5%  | 3.3%  | 29.0%                     | 5.7%                       | 8.2%                   | 79 of 80          |
 
@@ -60,7 +60,22 @@ Of 79 products called "makes money however you count", 2 lost money. Of 200 call
 
 ### What went wrong before
 
-The width was set on a tuning set. A second set showed 86%, so it was widened, and a third showed 90%. Then the first trial with whole payout files, as a seller really has them, showed a flaw all three had missed: the test had cut payouts in the middle and so could see sales that Amazon was still holding. With real files a shop's newest month came out far too low, because all of its rent and adverts lay on two thirds of its sales. Two rules were added ([unfinished months](unfinished-months.md)), the test was changed to whole files, and the table above is from a fourth set. It was measured again after the [review](#what-a-review-found) below changed the engine, and not used to tune anything.
+The width was set on a tuning set. A second set showed 86%, so it was widened, and a third showed 90%. Then the first trial with whole payout files, as a seller really has them, showed a flaw all three had missed: the test had cut payouts in the middle and so could see sales that Amazon was still holding. With real files a shop's newest month came out far too low, because all of its rent and adverts lay on two thirds of its sales. Two rules were added ([unfinished months](unfinished-months.md)), the test was changed to whole files, and the table above is from a fourth set. It was measured again after the [review](#what-a-review-found) and after the [sealed test](#businesses-with-a-sealed-answer) below changed the engine, and not used to tune anything.
+
+### Months that are still running
+
+`node scripts/measure-running.ts mole 60`
+
+A bill for rent covers the whole month, and on the 20th only a part of the sales is in a file. Each bill is cut to that part, and how large it should be hangs on sales nobody has seen yet.
+
+| Looked at                                     | Sales in a file | Single products inside | Whole shop inside | Range of the shop, as a share of sales | Error of the best estimate |
+| --------------------------------------------- | --------------- | ---------------------- | ----------------- | -------------------------------------- | -------------------------- |
+| 24 June                                       | 46.7%           | 93.5%                  | 60 of 60          | 13.9%                                  | 1.2%                       |
+| 23 July                                       | 38.9%           | 92.7%                  | 60 of 60          | 15.3%                                  | 1.4%                       |
+| 19 August                                     | 29.3%           | 93.4%                  | 60 of 60          | 16.7%                                  | 1.1%                       |
+| 31 July, with a payout that ended on the 22nd | 38.9%           | 84.1%                  | 60 of 60          | 16.8%                                  | 3.6%                       |
+
+For the whole shop the range is wider than it had to be here. The sealed test shows why it was made so. The last row is weaker because the advert report was made nine days after the last payout, so it holds adverts for sales that aren't in a file. Download both on the same day.
 
 ## Better decisions?
 
@@ -77,16 +92,16 @@ The width was set on a tuning set. A second set showed 86%, so it was widened, a
 | ------- | --------------- | ------------ | --------- | ------------------------------- |
 | Usual   | 103             | 47           | 0         | $39,635                         |
 | Careful | 114             | 34           | 0         | $35,457                         |
-| Sure    | 1               | 3            | 427       | $59,909                         |
-| Leaning | 55              | 63           | 0         | $22,804                         |
+| Sure    | 0               | 2            | 444       | $67,425                         |
+| Leaning | 57              | 62           | 0         | $22,747                         |
 
-"Sure" is worse than the usual way when every open question is answered with "keep it": 155 of the 427 open products should have gone. It almost never sends a good product away, and that is all it can promise. "Leaning" made the cheapest mistakes, and still 118 of them.
+"Sure" is worse than the usual way when every open question is answered with "keep it": 166 of the 444 open products should have gone. It sent no good product away here, and that is all it can promise. "Leaning" made the cheapest mistakes, and still 119 of them.
 
 Is the lean honest? Of the products said to be better gone in so many of ten ways, this many really were:
 
 | Said | 0-1       | 1-2      | 2-3      | 3-4      | 4-5      | 5-6      | 6-7      | 7-8      | 8-9      | 9-10       |
 | ---- | --------- | -------- | -------- | -------- | -------- | -------- | -------- | -------- | -------- | ---------- |
-| Were | 11 of 182 | 13 of 71 | 12 of 54 | 17 of 45 | 10 of 27 | 13 of 27 | 10 of 31 | 22 of 30 | 22 of 29 | 192 of 197 |
+| Were | 10 of 174 | 13 of 74 | 10 of 49 | 18 of 50 | 11 of 29 | 11 of 27 | 14 of 35 | 25 of 34 | 25 of 32 | 185 of 189 |
 
 Good at both ends, rough in the middle.
 
@@ -106,7 +121,20 @@ Payouts come every two weeks, so day 7 and day 14 look at the same files here.
 
 ## Businesses with a sealed answer
 
-@@SEALED@@
+Forty businesses were made separately, without sight of the engine, with their own rules for costs, seasons and bills. The answers stayed closed while the engine was built, and a program scored them once. For each shop it looked at one month that was over and at the newest one, which in most cases was still running.
+
+|                               | Month that is over | Newest month |
+| ----------------------------- | ------------------ | ------------ |
+| Single products, truth inside | 97.5% of 478       | 96.8% of 441 |
+| Range as a share of sales     | 29.3%              | 34.7%        |
+| Error of the best estimate    | 3.8%               | 5.0%         |
+| **Whole shop, truth inside**  | 34 of 40           | **23 of 40** |
+
+All 582 payouts matched to the penny, no line was unknown, and all 38,082 units were read right. Of 214 products called "makes money however you count", 3 didn't. Of 84 called "loses", 4 made some. Dropping by the lean was right for 807 of 919 products, and its mistakes cost $3,859 a month, against $31,712 for keeping everything.
+
+23 of 40 is bad. The page says "nine times out of ten" there. The newest months were seen in the middle of November, with sales growing towards the holidays, and the engine took the pace so far for the pace of the whole month. The best estimate can't know better, but the range has to say so. Nothing in my own tests had looked at a running month, so nothing had shown it.
+
+Since then the range grows with the part of the month that nobody has seen, for single products and for the shop. The size was chosen on my tuning set, and the table for running months above is from a set used for nothing else. The sealed businesses were not scored again, because a test that has been seen isn't one any more. So the 23 stands, and that the new range would hold there isn't proven.
 
 ## What a review found
 
