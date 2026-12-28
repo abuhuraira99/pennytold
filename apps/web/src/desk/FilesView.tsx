@@ -5,6 +5,7 @@ import type * as e from '@pennytold/engine';
 import { noteSentence } from '../january/words.ts';
 import { many, usd } from '../words.ts';
 import { Files } from './Door.tsx';
+import { Head } from './Head.tsx';
 import { addFiles, download, open, removeFiles, settle } from './state.ts';
 import { FILE, keyWords, monthName, PLACE, REFUSED, trouble } from './words.ts';
 
@@ -14,19 +15,22 @@ export function FilesView(): JSX.Element {
   const o = open.value;
   if (!o) return <span />;
   const v = o.over;
+  if (v.lines === 0) return <NoPayout reports={v.reports} />;
   const missing = v.gaps.length + v.noCost.length + v.unknown.length;
   return (
     <section class="page files-page">
-      <div class="page-say">
-        <h1>{missing === 0 ? 'Nothing is missing' : 'What is still missing'}</h1>
-        <p>
-          {many(v.reports.length, 'file')} and {many(v.lines, 'line')}, up to{' '}
-          {v.today ? `${Number(v.today.slice(8))} ${monthName(v.today)}` : 'no day yet'}.
-          {v.currencies.length > 1
-            ? ` Payouts in ${v.currencies.join(' and ')} are kept apart. The products show ${o.stored.settings.home}.`
-            : ''}
-        </p>
-      </div>
+      <Head>
+        <div class="page-say">
+          <h1>{missing === 0 ? 'Nothing is missing' : 'What is still missing'}</h1>
+          <p>
+            {many(v.reports.length, 'file')} and {many(v.lines, 'line')}, up to{' '}
+            {v.today ? `${Number(v.today.slice(8))} ${monthName(v.today)}` : 'no day yet'}.
+            {v.currencies.length > 1
+              ? ` Payouts in ${v.currencies.join(' and ')} are kept apart. The products show ${o.stored.settings.home}.`
+              : ''}
+          </p>
+        </div>
+      </Head>
       <div class="files-in">
         {v.gaps.length > 0 ? (
           <div class="sheet slip">
@@ -55,6 +59,35 @@ export function FilesView(): JSX.Element {
         <Costs noCost={v.noCost} settings={o.stored.settings} />
         <Bills settings={o.stored.settings} months={v.months} />
         <FileList reports={v.reports} />
+      </div>
+    </section>
+  );
+}
+/** Somebody chose a file, and it holds no sales. */
+function NoPayout({ reports }: { reports: readonly e.FileReport[] }): JSX.Element {
+  const known = reports.filter((r) => r.kind !== 'unknown');
+  return (
+    <section class="page files-page">
+      <Head>
+        <div class="page-say">
+          <h1>{known.length > 0 ? 'The payouts are still missing' : 'This isn’t a payout file'}</h1>
+          <p>
+            {known.length > 0
+              ? `${known.map((r) => FILE[r.kind]).join(' and ')} ${known.length === 1 ? 'is' : 'are'} here. The sales are in the payout files.`
+              : 'It holds none of the columns a payout has.'}
+          </p>
+        </div>
+      </Head>
+      <div class="files-in">
+        <div class="sheet slip">
+          <h2>Where to find it</h2>
+          <p>
+            In Seller Central open Payments, then “Reports repository” or “All statements”, and
+            download the flat file “V2” of each payout. It ends in .txt.
+          </p>
+          <Files label="Choose another" onFiles={(f) => void addFiles(f)} />
+        </div>
+        <FileList reports={reports} />
       </div>
     </section>
   );
@@ -110,7 +143,6 @@ function FileList({ reports }: { reports: readonly e.FileReport[] }): JSX.Elemen
           </li>
         ))}
       </ul>
-      <Files label="Add files" onFiles={(f) => void addFiles(f)} />
     </div>
   );
 }

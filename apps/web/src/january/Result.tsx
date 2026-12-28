@@ -1,10 +1,11 @@
 import { useSignal } from '@preact/signals';
 import type { ComponentChildren, JSX } from 'preact';
-import { useMemo } from 'preact/hooks';
+import { useEffect, useMemo } from 'preact/hooks';
 import type * as e from '@pennytold/engine';
 import type { Micros } from '@pennytold/fees';
 import { Mark } from '../harbour/Frame.tsx';
 import { ShoreList, type Column } from '../harbour/ShoreList.tsx';
+import { Find, Narrow, Order } from '../harbour/Tools.tsx';
 import type { Tide } from '../harbour/shore.ts';
 import { cents, many, say, short, usd, whole } from '../words.ts';
 import { DropBox } from './DropBox.tsx';
@@ -40,13 +41,13 @@ import {
 import { boxSentence, closeSentence, headline, KIND, noteSentence, PILE, signed } from './words.ts';
 import type { Row } from './worker.ts';
 
-const SORTS: readonly { by: Sort; label: string; up: boolean }[] = [
-  { by: 'first', label: 'Look at these first', up: true },
-  { by: 'month', label: 'Costs you most', up: true },
-  { by: 'left', label: 'What is left', up: true },
-  { by: 'change', label: 'Biggest change', up: true },
-  { by: 'box', label: 'Nearly a smaller box', up: true },
-  { by: 'name', label: 'Name', up: true },
+const SORTS: readonly { id: Sort; label: string }[] = [
+  { id: 'first', label: 'Look at these first' },
+  { id: 'month', label: 'Costs you most' },
+  { id: 'left', label: 'What is left' },
+  { id: 'change', label: 'Biggest change' },
+  { id: 'box', label: 'Nearly a smaller box' },
+  { id: 'name', label: 'Name' },
 ];
 const ORDER: readonly Pile[] = ['nowLosing', 'alreadyLosing', 'thinner', 'fine', 'cantTell'];
 /** The strip between the two waterlines is what the tide took. */
@@ -96,6 +97,8 @@ const COLUMNS: readonly Column<Row>[] = [
 ];
 
 export function Result(): JSX.Element {
+  // Whoever comes from further down the first page starts at the answer.
+  useEffect(() => scrollTo(0, 0), []);
   const list = view.value;
   const t = tally.value;
   const full = useSignal(false);
@@ -119,46 +122,24 @@ export function Result(): JSX.Element {
       </div>
       <Files />
       <div class="tools">
-        <div class="pills groups" role="group" aria-label="Show only">
-          <button
-            type="button"
-            aria-pressed={pile.value === null}
-            onClick={() => (pile.value = null)}
-          >
-            All <b class="num">{t?.count.toLocaleString('en-US')}</b>
-          </button>
-          {ORDER.filter((p) => (t?.piles[p] ?? 0) > 0).map((p) => (
-            <button
-              key={p}
-              type="button"
-              aria-pressed={pile.value === p}
-              title={PILE[p].says}
-              onClick={() => (pile.value = p)}
-            >
-              {PILE[p].label} <b class="num">{t?.piles[p].toLocaleString('en-US')}</b>
-            </button>
-          ))}
-        </div>
-        <Find />
-      </div>
-      <div class="sorts" role="group" aria-label="Order">
-        {SORTS.map((s) => {
-          const on = sort.value.by === s.by;
-          return (
-            <button
-              key={s.by}
-              type="button"
-              aria-pressed={on}
-              class={on && !sort.value.up ? 'down' : ''}
-              onClick={() => (sort.value = { by: s.by, up: on ? !sort.value.up : s.up })}
-            >
-              {s.label}
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M4 9.5l4-4 4 4" />
-              </svg>
-            </button>
-          );
-        })}
+        <Narrow
+          options={ORDER.filter((p) => (t?.piles[p] ?? 0) > 0).map((p) => ({
+            id: p,
+            label: PILE[p].label,
+            says: PILE[p].says,
+            count: t?.piles[p] ?? 0,
+          }))}
+          value={pile.value}
+          all={t?.count ?? 0}
+          onPick={(p) => (pile.value = p)}
+        />
+        <Order
+          options={SORTS}
+          value={sort.value.by}
+          up={sort.value.up}
+          onPick={(by, up) => (sort.value = { by, up })}
+        />
+        <Find value={search.value} onInput={(x) => (search.value = x)} />
       </div>
       <ShoreList
         rows={list}
@@ -177,7 +158,7 @@ export function Result(): JSX.Element {
         order={order}
         empty={
           <p>
-            No product fits.{' '}
+            {search.value ? `Nothing here is called “${search.value}”. ` : 'No product fits. '}
             <button
               type="button"
               class="link"
@@ -222,24 +203,6 @@ function Summary({ t }: { t: e.Tally }): JSX.Element {
   );
 }
 
-function Find(): JSX.Element {
-  return (
-    <label class="find">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="10.5" cy="10.5" r="6" />
-        <path d="M15 15l5 5" />
-      </svg>
-      <input
-        type="search"
-        placeholder="Name or SKU"
-        aria-label="Find a product"
-        value={search.value}
-        onInput={(ev) => (search.value = ev.currentTarget.value)}
-      />
-    </label>
-  );
-}
-
 /** What was read, what was odd about it, and the two things nobody measured. */
 function Files(): JSX.Element {
   const missing = tally.value?.piles.cantTell ?? 0;
@@ -255,49 +218,53 @@ function Files(): JSX.Element {
   };
   return (
     <div class="filebar">
-      <ul class="chips">
-        {files.value.map((f) => (
-          <li key={f.name} class={f.kind === 'unknown' ? 'odd' : ''}>
-            <span>
-              {KIND[f.kind]}
-              <small> {f.kind === 'unknown' ? f.name : many(f.rows, 'line')}</small>
-            </span>
-            <button
-              type="button"
-              aria-label={`Remove ${f.name}`}
-              onClick={() => removeFile(f.name)}
-            >
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
-              </svg>
-            </button>
-          </li>
-        ))}
-        <li class="plain">
-          <button
-            type="button"
-            onClick={() => (more.value = !more.value)}
-            aria-expanded={more.value}
-          >
-            {more.value ? 'Close' : 'Add files and assumptions'}
-          </button>
-        </li>
-        <li class="plain">
-          <button type="button" onClick={clear}>
-            Start again
-          </button>
-        </li>
+      <div class="chips">
+        <button
+          type="button"
+          class="choose-files"
+          onClick={() => (more.value = !more.value)}
+          aria-expanded={more.value}
+        >
+          {many(files.value.length, 'file')}
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M4 6.5l4 4 4-4" />
+          </svg>
+        </button>
         {noCost > 0 ? (
-          <li class="plain need">
-            <span>
-              {many(noCost, 'product')} {noCost === 1 ? 'has' : 'have'} no cost.
-            </span>
-            <button type="button" onClick={costSheet}>
+          <span class="need">
+            {many(noCost, 'product')} {noCost === 1 ? 'has' : 'have'} no cost.{' '}
+            <button type="button" class="link" onClick={costSheet}>
               Get a sheet to fill in
             </button>
-          </li>
+          </span>
         ) : null}
-      </ul>
+      </div>
+      {more.value ? (
+        <ul class="chips opened">
+          {files.value.map((f) => (
+            <li key={f.name} class={f.kind === 'unknown' ? 'odd' : ''}>
+              <span>
+                {KIND[f.kind]}
+                <small> {f.kind === 'unknown' ? f.name : many(f.rows, 'line')}</small>
+              </span>
+              <button
+                type="button"
+                aria-label={`Remove ${f.name}`}
+                onClick={() => removeFile(f.name)}
+              >
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
+                </svg>
+              </button>
+            </li>
+          ))}
+          <li class="plain">
+            <button type="button" onClick={clear}>
+              Start again
+            </button>
+          </li>
+        </ul>
+      ) : null}
       {notes.length > 0 || strangers.value.length > 0 || missing > noCost ? (
         <ul class="notes">
           {notes.map((n) => (

@@ -42,7 +42,7 @@ export class Stage {
       water,
       quay: [small ? -20 : left - 46, width + 30],
       quayHeight: small ? 8 : 15,
-      sun: small ? [0.86, 0.52] : [0.8, 0.5],
+      sun: small ? [0.8, 0.93] : [0.63, 0.34],
       swell: small ? 1 : 1.7,
     });
     const lengths = bays.map((b) => b * box + 102 * k);
@@ -139,6 +139,29 @@ export class Stage {
       this.ships[i]?.point(sku === null || g.sku === sku ? load : null),
     );
   }
+  /** One ship leaves the bay to the right. The others wait. */
+  sail(sku: string | null): Promise<void> {
+    const i = this.shop?.products.findIndex((g) => g.sku === sku) ?? -1;
+    const s = this.ships[i];
+    if (!s || calm()) return Promise.resolve();
+    this.ships.forEach((x, k) => {
+      if (k !== i) x.tarpaulin(true);
+      if (k !== i) x.el.classList.remove('open');
+    });
+    const from = s.x;
+    const start = performance.now();
+    return new Promise((ok) => {
+      const go = (now: number) => {
+        const p = Math.min(1, (now - start) / 1100);
+        // Slowly off the quay, and faster once she is free.
+        s.x = from + p * p * (this.bay.svg.clientWidth - from + 80);
+        this.bay.wake();
+        if (p < 1) requestAnimationFrame(go);
+        else ok();
+      };
+      requestAnimationFrame(go);
+    });
+  }
   /** Two ships, one for each choice, lying as deep as the till is full. */
   later(
     width: number,
@@ -152,7 +175,7 @@ export class Stage {
       width,
       height,
       water,
-      sun: small ? [0.88, 0.62] : [0.93, 0.4],
+      sun: small ? [0.88, 0.93] : [0.93, 0.42],
       swell: small ? 1.1 : 2,
     });
     this.cranes = [];

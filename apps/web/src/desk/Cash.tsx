@@ -3,6 +3,7 @@ import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import type * as e from '@pennytold/engine';
 import { usd, whole as money } from '../words.ts';
+import { Head } from './Head.tsx';
 import { change, month, open } from './state.ts';
 import { MonthPick } from './Client.tsx';
 import { dayName, monthName, step } from './words.ts';
@@ -61,24 +62,23 @@ export function Cash(): JSX.Element {
   const big = [...steps].sort((a, b) => Math.abs(b.cents) - Math.abs(a.cents))[0];
   return (
     <section class="page cash">
-      <MonthPick />
-      <div class="page-say">
-        <h1>
-          {w.profit >= 0 ? `You made ${money(m(w.profit))}` : `You lost ${money(m(-w.profit))}`},
-          and the bank {w.bank >= 0 ? `got ${money(m(w.bank))}` : `is down ${money(m(-w.bank))}`}
-        </h1>
-        {o.stored.paid[month.value] ? null : (
+      <Head>
+        <MonthPick />
+        <div class="page-say">
+          <h1>
+            {w.profit >= 0 ? `You made ${money(m(w.profit))}` : `You lost ${money(m(-w.profit))}`},
+            and the bank {w.bank >= 0 ? `got ${money(m(w.bank))}` : `is down ${money(m(-w.bank))}`}
+          </h1>
           <p>
-            You haven’t said what you paid from the bank in {monthName(month.value)}, so nothing is
-            counted for it. Fill it in below.
+            {!o.stored.paid[month.value]
+              ? `What you paid from the bank in ${monthName(month.value)} isn’t in it. You can say so below. `
+              : ''}
+            {big
+              ? `The largest piece between the two: ${step(big.id, big.cents).label.toLowerCase()}, ${money(Math.abs(m(big.cents)))}.`
+              : 'Both are the same.'}
           </p>
-        )}
-        <p>
-          {big
-            ? `The largest piece between the two: ${step(big.id, big.cents).label.toLowerCase()}, ${money(Math.abs(m(big.cents)))}.`
-            : 'Both are the same.'}
-        </p>
-      </div>
+        </div>
+      </Head>
       <div class="sheet fall">
         <ol>
           {rows.map((r) => (
@@ -96,15 +96,19 @@ export function Cash(): JSX.Element {
                   }}
                 />
               </i>
-              <span class="num">
+              <span
+                class="num"
+                title={
+                  r.id === 'bank' && rounding !== 0
+                    ? `${usd(Math.abs(m(rounding)))} of it is rounding of shares of a cent`
+                    : undefined
+                }
+              >
                 {r.whole ? usd(m(r.cents)) : `${r.cents > 0 ? '+' : ''}${usd(m(r.cents))}`}
               </span>
             </li>
           ))}
         </ol>
-        {rounding !== 0 ? (
-          <p class="small">{usd(Math.abs(m(rounding)))} is rounding of shares of a cent.</p>
-        ) : null}
       </div>
       <Paid key={month.value} paid={paid} />
       {g.arrivals.length > 0 ? (

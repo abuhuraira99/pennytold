@@ -1,8 +1,10 @@
 import { useSignal } from '@preact/signals';
-import type { JSX } from 'preact';
+import type { ComponentChildren, JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import type * as e from '@pennytold/engine';
 import { many, say, usd } from '../words.ts';
+import { Head } from './Head.tsx';
+import { Tick } from './Tick.tsx';
 import { go, open, view } from './state.ts';
 import { dayName } from './words.ts';
 
@@ -21,102 +23,134 @@ export function Looks(): JSX.Element {
   const has = (k: e.Recognised) => o?.over.reports.some((r) => r.kind === k) ?? false;
   return (
     <section class="page looks-page">
-      <div class="page-say">
-        <h1>
-          {total === 0 ? 'No charge looks odd' : `${many(total, 'thing')} worth a second look`}
-        </h1>
-        <p>
-          Each one says what was charged and what we expected. Whether Amazon pays anything back is
-          Amazon’s decision, and there are time limits for asking.
-        </p>
-      </div>
-      <div class="sheet slip">
-        <h2>Charged for a larger size</h2>
-        {g.size.length === 0 ? (
+      <Head>
+        <div class="page-say">
+          <h1>
+            {total === 0 ? 'No charge looks odd' : `${many(total, 'thing')} worth a second look`}
+          </h1>
           <p>
-            {has('feePreview')
-              ? 'Every delivery fee fits the sizes in your Fee Preview file.'
-              : 'Add a Fee Preview file, and each delivery fee is compared with the size of the product.'}
+            {total === 0
+              ? 'Nothing here needs a letter to Amazon.'
+              : 'Whether Amazon pays anything back is Amazon’s decision, and there are time limits for asking.'}
           </p>
-        ) : (
-          <ul class="look-list">
-            {g.size.map((s) => (
-              <li key={s.sku}>
-                <button
-                  type="button"
-                  class="link"
-                  onClick={() => go({ tab: 'products', sku: s.sku })}
-                >
-                  {name(s.sku)}
-                </button>
-                <span>
-                  {say(m(s.difference) / s.units)} more than expected on each delivery since{' '}
-                  {dayName(s.since)}
-                </span>
-                <b class="num">
-                  {usd(m(s.difference))} over {many(s.units, 'delivery', 'deliveries')}
-                </b>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p class="small">
-          Measure one in its packaging. If your figures are right, you can ask Amazon to measure it
-          again.
-        </p>
-      </div>
-      <div class="sheet slip">
-        <h2>Refunded, and never came back</h2>
-        {g.returns.length === 0 ? (
-          <p>
-            {has('returns')
-              ? 'Every refund older than 60 days has a return.'
-              : 'Add the customer returns report, and refunds without a return show up here.'}
-          </p>
-        ) : (
-          <>
-            <ul class="look-list">
-              {g.returns.slice(0, 40).map((s) => (
-                <li key={s.order + s.sku}>
-                  <span>{name(s.sku)}</span>
-                  <span class="num">
-                    Order {s.order}, refunded {dayName(s.refunded)}
-                  </span>
-                  <b class="num">{usd(m(Math.abs(s.cents)))}</b>
-                </li>
-              ))}
-            </ul>
-            {g.returns.length > 40 ? (
-              <p class="small">40 of {many(g.returns.length, 'refund')}.</p>
+        </div>
+      </Head>
+      {g.size.length > 0 ? (
+        <Found
+          title="Charged for a larger size"
+          money={usd(m(g.size.reduce((a, s) => a + s.difference, 0)))}
+          what={`more than expected, for ${many(g.size.length, 'product')}`}
+          then="Measure one in its packaging. If your figures are right, you can ask Amazon to measure it again."
+        >
+          {g.size.map((s) => (
+            <li key={s.sku}>
+              <button
+                type="button"
+                class="link"
+                onClick={() => go({ tab: 'products', sku: s.sku })}
+              >
+                {name(s.sku)}
+              </button>
+              <span>
+                {say(m(s.difference) / s.units)} too much on each delivery since {dayName(s.since)}
+              </span>
+              <b class="num">
+                {usd(m(s.difference))} over {many(s.units, 'delivery', 'deliveries')}
+              </b>
+            </li>
+          ))}
+        </Found>
+      ) : null}
+      {g.returns.length > 0 ? (
+        <Found
+          title="Refunded, and never came back"
+          money={usd(m(g.returns.reduce((a, s) => a + Math.abs(s.cents), 0)))}
+          what={`given back for ${many(g.returns.length, 'parcel')} nobody has seen again`}
+          then="Some customers may keep what they were refunded for. Check the order before you ask."
+        >
+          {g.returns.slice(0, 40).map((s) => (
+            <li key={s.order + s.sku}>
+              <span>{name(s.sku)}</span>
+              <span class="num">
+                Order {s.order}, refunded {dayName(s.refunded)}
+              </span>
+              <b class="num">{usd(m(Math.abs(s.cents)))}</b>
+            </li>
+          ))}
+        </Found>
+      ) : null}
+      {g.lost.length > 0 ? (
+        <Found
+          title="Lost or damaged at Amazon"
+          money={many(
+            g.lost.reduce((a, s) => a + s.units - s.paidFor, 0),
+            'unit',
+          )}
+          what="that nobody has paid for"
+          then="Amazon sometimes finds them again. Look once more before you ask."
+        >
+          {g.lost.map((s) => (
+            <li key={s.sku}>
+              <span>{name(s.sku)}</span>
+              <span>
+                {many(s.units, 'unit')} since {dayName(s.since)}, {s.paidFor} paid for
+              </span>
+              <b class="num">{many(s.units - s.paidFor, 'unit')} open</b>
+            </li>
+          ))}
+        </Found>
+      ) : null}
+      {g.size.length === 0 || g.returns.length === 0 || g.lost.length === 0 ? (
+        <div class="sheet slip">
+          <h2>{total === 0 ? 'Three things checked' : 'Also checked'}</h2>
+          <ul class="checked">
+            {g.size.length === 0 ? (
+              <Checked
+                done={has('feePreview')}
+                yes="Every delivery fee fits the size of its product."
+                no="Delivery fees against sizes. It needs your Fee Preview file."
+              />
             ) : null}
-          </>
-        )}
-        <p class="small">
-          Some customers may keep what they were refunded for. Check the order before you ask.
-        </p>
-      </div>
-      <div class="sheet slip">
-        <h2>Lost or damaged at Amazon</h2>
-        {g.lost.length === 0 ? (
-          <p>
-            {has('lost')
-              ? 'Everything that was lost has been found or paid for.'
-              : 'Add the inventory ledger or adjustments report, and units nobody paid for show up here.'}
-          </p>
-        ) : (
-          <ul class="look-list">
-            {g.lost.map((s) => (
-              <li key={s.sku}>
-                <span>{name(s.sku)}</span>
-                <span>
-                  {many(s.units, 'unit')} since {dayName(s.since)}, {s.paidFor} paid for
-                </span>
-                <b class="num">{many(s.units - s.paidFor, 'unit')} open</b>
-              </li>
-            ))}
+            {g.returns.length === 0 ? (
+              <Checked
+                done={has('returns')}
+                yes="Every refund older than 60 days has a parcel that came back."
+                no="Refunds without a return. It needs the customer returns report."
+              />
+            ) : null}
+            {g.lost.length === 0 ? (
+              <Checked
+                done={has('lost')}
+                yes="Everything that was lost has been found or paid for."
+                no="Lost and damaged stock. It needs the inventory ledger."
+              />
+            ) : null}
           </ul>
-        )}
-      </div>
+        </div>
+      ) : null}
     </section>
   );
 }
+
+const Found = (p: {
+  title: string;
+  money: string;
+  what: string;
+  then: string;
+  children: ComponentChildren;
+}): JSX.Element => (
+  <div class="sheet slip found">
+    <h2>{p.title}</h2>
+    <p class="lead">
+      <b class="num">{p.money}</b> {p.what}
+    </p>
+    <ul class="look-list">{p.children}</ul>
+    <p class="small">{p.then}</p>
+  </div>
+);
+const Checked = (p: { done: boolean; yes: string; no: string }): JSX.Element => (
+  <li class={p.done ? 'done' : 'wants'}>
+    <Tick on={p.done} />
+    <span>{p.done ? p.yes : p.no}</span>
+  </li>
+);

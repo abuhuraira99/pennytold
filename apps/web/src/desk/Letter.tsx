@@ -6,6 +6,8 @@ import type * as e from '@pennytold/engine';
 import { many, usd, whole as money } from '../words.ts';
 import { change, download, month, open, view } from './state.ts';
 import { MonthPick } from './Client.tsx';
+import { Water } from '../harbour/Water.tsx';
+import type { Drawn } from '../letterhead.ts';
 import { letterPage } from './letter-page.ts';
 import { monthName, question } from './words.ts';
 
@@ -23,6 +25,32 @@ const Say = ({ p }: { p: e.Paragraph }): JSX.Element => (
     )}
   </>
 );
+
+/** The month as one ship: what twenty dollars of sales had to carry. */
+function carried(m: string): Drawn | null {
+  const v = view.value;
+  const part = (x: number) => Math.max(0, Math.round((x / (v?.sales || 1)) * 2000));
+  const mix = v?.rows.reduce(
+    (a, x) => ({
+      measured: a.measured + x.mix.measured,
+      shared: a.shared + x.mix.shared,
+      assumed: a.assumed + x.mix.assumed,
+    }),
+    { measured: 0, shared: 0, assumed: 0 },
+  );
+  return v && mix && v.sales > 0
+    ? {
+        label: `${monthName(m)}: what $20 of sales carried`,
+        price: 2000,
+        share: v.total.best / v.sales,
+        loads: (['measured', 'shared', 'assumed'] as const).map((kind) => ({
+          id: kind,
+          kind,
+          cents: part(mix[kind]),
+        })),
+      }
+    : null;
+}
 
 /** The letter an agency sends at the end of a month, and the agreement its fee comes from. */
 export function LetterView(): JSX.Element {
@@ -42,35 +70,15 @@ export function LetterView(): JSX.Element {
   }, [view.value]);
   const l = got.value;
   if (!l || !o) return <p class="empty-say">Writing the letter</p>;
+  const drawn = carried(l.month);
+  const ship = drawn ? [{ ...drawn, id: 'month' }] : null;
   const send = async () => {
-    const v = view.value;
-    const part = (x: number) => Math.max(0, Math.round((x / (v?.sales || 1)) * 2000));
-    const mix = v?.rows.reduce(
-      (a, x) => ({
-        measured: a.measured + x.mix.measured,
-        shared: a.shared + x.mix.shared,
-        assumed: a.assumed + x.mix.assumed,
-      }),
-      { measured: 0, shared: 0, assumed: 0 },
-    );
     const text = await letterPage(l, {
       client: o.name,
       own: own.value,
       from: from.value,
       bill: (id) => names.value.find((b) => b.id === id)?.name ?? id,
-      ship:
-        v && mix && v.sales > 0
-          ? {
-              label: `${monthName(l.month)}: what $20 of sales carried`,
-              price: 2000,
-              share: v.total.best / v.sales,
-              loads: (['measured', 'shared', 'assumed'] as const).map((kind) => ({
-                id: kind,
-                kind,
-                cents: part(mix[kind]),
-              })),
-            }
-          : null,
+      ship: carried(l.month),
     });
     download(
       `${o.name}-${l.month}.html`.toLowerCase().replace(/[^a-z0-9.]+/g, '-'),
@@ -82,6 +90,18 @@ export function LetterView(): JSX.Element {
     <section class="page letter-page">
       <MonthPick />
       <article class="sheet letter">
+        {ship ? (
+          <div class="letter-sea">
+            <Water
+              ships={ship}
+              water={0.62}
+              from={0.02}
+              to={0.5}
+              scale={0.95}
+              label={ship[0]?.label ?? ''}
+            />
+          </div>
+        ) : null}
         <p class="small">
           {o.name}, {monthName(l.month)} {l.month.slice(0, 4)}
         </p>

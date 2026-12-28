@@ -2,7 +2,6 @@ import { signal, useSignal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import type * as e from '@pennytold/engine';
-import { Mark } from '../harbour/Frame.tsx';
 import { many, say, short, usd, whole as money } from '../words.ts';
 import { change, month, open } from './state.ts';
 import { dayName, percent } from './words.ts';
@@ -99,22 +98,63 @@ function Note(q: {
   );
 }
 
-function Price({ p }: { p: ProductView }): JSX.Element {
-  const now = Math.round(p.row.price / 10_000) * 10_000;
-  const price = useSignal(now);
-  const got = useSignal<{
-    price: number;
-    r: { repriced: e.Repriced; fee: number; share: number } | null;
-  } | null>(null);
+/** The price somebody tries, and what the worker says about it. The ship lies by it too. */
+export const tried = signal<{
+  readonly sku: string;
+  readonly price: number;
+  readonly r: { repriced: e.Repriced; fee: number; share: number } | null;
+} | null>(null);
+const priceNow = (p: ProductView) => Math.round(p.row.price / 10_000) * 10_000;
+/** What one sale would leave at the tried price. */
+export const leftAt = (p: ProductView): number =>
+  (each(p.row)?.best ?? 0) +
+  (tried.value?.sku === p.row.sku ? (tried.value.r?.repriced.perSale ?? 0) : 0);
+
+/** The slider on the water, right under the ship that answers to it. */
+export function PriceOnWater({ p }: { p: ProductView }): JSX.Element | null {
+  const now = priceNow(p);
+  const mine = tried.value?.sku === p.row.sku ? tried.value : null;
   useEffect(() => {
-    price.value = now;
+    tried.value = null;
+    return () => (tried.value = null);
   }, [p.row.sku, month.value]);
-  useEffect(() => {
-    const at = price.value;
-    void open.value?.room.ask('reprice', [p.row.sku, month.value, at]).then((r) => {
-      if (price.value === at) got.value = { price: at, r };
+  if (!p.hasSize || !p.row.left) return null;
+  const at = mine?.price ?? now;
+  const left = leftAt(p);
+  const move = (price: number) => {
+    tried.value = { sku: p.row.sku, price, r: mine?.r ?? null };
+    void open.value?.room.ask('reprice', [p.row.sku, month.value, price]).then((r) => {
+      if (tried.value?.sku === p.row.sku && tried.value.price === price)
+        tried.value = { sku: p.row.sku, price, r };
     });
-  }, [price.value, p]);
+  };
+  return (
+    <div class="sheet on-water">
+      <label class="slide">
+        <span>Try a price</span>
+        <output class="num">{usd(at)}</output>
+        <input
+          type="range"
+          min={Math.max(100, Math.floor((now * 0.6) / 10_000))}
+          max={Math.ceil((now * 1.6) / 10_000)}
+          value={Math.round(at / 10_000)}
+          aria-valuetext={`${usd(at)}, ${left >= 0 ? `${say(left)} left` : `${say(left)} lost`}`}
+          onInput={(ev) => {
+            what.value = 'price';
+            move(Number(ev.currentTarget.value) * 10_000);
+          }}
+        />
+      </label>
+      <p aria-live="polite">
+        {left >= 0 ? 'keeps' : 'loses'}
+        <b class="num">{say(left)}</b>a sale
+      </p>
+    </div>
+  );
+}
+function Price({ p }: { p: ProductView }): JSX.Element {
+  const now = priceNow(p);
+  const mine = tried.value?.sku === p.row.sku ? tried.value : null;
   if (!p.hasSize)
     return (
       <p>
@@ -122,55 +162,38 @@ function Price({ p }: { p: ProductView }): JSX.Element {
         changes with the price.
       </p>
     );
-  const r = got.value?.r;
-  const left = (each(p.row)?.best ?? 0) + (r?.repriced.perSale ?? 0);
-  const moved = price.value !== now;
+  const r = mine?.r;
+  if (!mine || !r || mine.price === now)
+    return (
+      <p>
+        Move the price under the ship. The commission and Amazon’s delivery fee move with it, and
+        here you see what it does to a month.
+      </p>
+    );
+  const { repriced } = r;
   return (
-    <div class="trying">
-      <label class="slide">
-        <span>Price</span>
-        <output class="num">{usd(price.value)}</output>
-        <input
-          type="range"
-          min={Math.max(100, Math.floor((now * 0.6) / 10_000))}
-          max={Math.ceil((now * 1.6) / 10_000)}
-          value={Math.round(price.value / 10_000)}
-          aria-valuetext={`${usd(price.value)}, ${left >= 0 ? `${say(left)} left` : `${say(left)} lost`}`}
-          onInput={(ev) => (price.value = Number(ev.currentTarget.value) * 10_000)}
-        />
-      </label>
-      <Mark size={96} share={r?.share ?? left / now} fine />
-      <div class="stack">
-        <p class="lead">
-          {left >= 0 ? 'You would keep ' : 'You would lose '}
-          <b class="num">{say(left)}</b> {left >= 0 ? 'of every sale' : 'on every sale'}
-        </p>
-        {r && moved ? (
-          <>
-            <p>
-              If as many are sold as now, that is {money(Math.abs(r.repriced.same))}{' '}
-              {r.repriced.same < 0 ? 'less' : 'more'} a month.
-              {r.repriced.canLose !== null
-                ? ` It still pays off if you lose up to ${percent(r.repriced.canLose)} of the sales.`
-                : r.repriced.perSale < 0
-                  ? ` You would have to sell more to make up for it.`
-                  : ''}
-            </p>
-            <p>
-              If customers react the way they usually do: {range(r.repriced.reacting).toLowerCase()}{' '}
-              a month.
-            </p>
-            <Note
-              p={p}
-              what="price"
-              expected={r.repriced.reacting}
-              text={`Price from ${usd(now)} to ${usd(price.value)}`}
-            />
-          </>
-        ) : (
-          <p>Move the price. The commission and Amazon’s delivery fee move with it.</p>
-        )}
-      </div>
+    <div class="stack">
+      <p class="lead">
+        <b class="num">{money(Math.abs(repriced.same))}</b> {repriced.same < 0 ? 'less' : 'more'} a
+        month at {usd(mine.price)}, if as many are sold as now
+      </p>
+      <p>
+        {repriced.canLose === null
+          ? repriced.perSale < 0
+            ? 'You would have to sell more to make up for it.'
+            : ''
+          : repriced.canLose > 0.995
+            ? 'Each sale loses money now, so even a few sales at this price are better than all of them today.'
+            : `It still pays off if you lose up to ${percent(repriced.canLose)} of the sales.`}{' '}
+        If customers react the way they usually do: {range(repriced.reacting).toLowerCase()} a
+        month.
+      </p>
+      <Note
+        p={p}
+        what="price"
+        expected={repriced.reacting}
+        text={`Price from ${usd(now)} to ${usd(mine.price)}`}
+      />
     </div>
   );
 }

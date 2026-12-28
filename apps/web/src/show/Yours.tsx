@@ -42,7 +42,7 @@ const number = (s: string): number | null => {
 };
 
 /** The last step: one of your own products, in three answers. It leads into the January check. */
-export function Yours(p: { onBack: () => void }): JSX.Element {
+export function Yours(): JSX.Element {
   const price = useSignal('24.99');
   const cost = useSignal('7.50');
   const size = useSignal('shoe');
@@ -82,6 +82,23 @@ export function Yours(p: { onBack: () => void }): JSX.Element {
     [result],
   );
   const link = `/january/?price=${encodeURIComponent(price.value)}&cost=${encodeURIComponent(cost.value)}&long=${chosen.parcel.sides[0]}&wide=${chosen.parcel.sides[1]}&thin=${chosen.parcel.sides[2]}&ounces=${chosen.parcel.ounces}`;
+  // Beside the ship where there is room, and in the sheet on a phone.
+  const where =
+    result && left !== null ? (
+      <ul class="where" aria-label="Where the price goes">
+        {freight(result).loads.map((l) => (
+          <li key={l.id}>
+            <Swatch kind={l.kind} />
+            <span>{WHERE[l.id] ?? l.id}</span>
+            <b class="num">{(l.cents / 100).toFixed(2)}</b>
+          </li>
+        ))}
+        <li class="all">
+          <span>{left >= 0 ? 'Yours' : 'Missing'}</span>
+          <b class="num">{(freight(result).left / 100).toFixed(2).replace('-', '−')}</b>
+        </li>
+      </ul>
+    ) : null;
   return (
     <div class="yours">
       <Water
@@ -111,21 +128,7 @@ export function Yours(p: { onBack: () => void }): JSX.Element {
           One sale on Amazon in the US, with the fees from 15 January 2027. Adverts, returns and
           rent come on top.
         </p>
-        {result && left !== null ? (
-          <ul class="where" aria-label="Where the price goes">
-            {freight(result).loads.map((l) => (
-              <li key={l.id}>
-                <Swatch kind={l.kind} />
-                <span>{WHERE[l.id] ?? l.id}</span>
-                <b class="num">{(l.cents / 100).toFixed(2)}</b>
-              </li>
-            ))}
-            <li class="all">
-              <span>{left >= 0 ? 'Yours' : 'Missing'}</span>
-              <b class="num">{(freight(result).left / 100).toFixed(2).replace('-', '−')}</b>
-            </li>
-          </ul>
-        ) : null}
+        {phone.value ? null : where}
       </div>
       <form class="sheet three-fields" onSubmit={(e) => e.preventDefault()}>
         {(
@@ -165,13 +168,11 @@ export function Yours(p: { onBack: () => void }): JSX.Element {
             ))}
           </div>
         </fieldset>
+        {phone.value ? where : null}
         <div class="acts">
           <a class="btn" href={link}>
             See what January does to it
           </a>
-          <button type="button" class="btn quiet" onClick={p.onBack}>
-            Another shop
-          </button>
         </div>
       </form>
     </div>

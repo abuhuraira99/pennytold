@@ -30,6 +30,13 @@ export function colours(): Colours {
   };
 }
 
+/** Where an amount stands on a shore of this width. The marks above a list use the same sum. */
+export function onShore(width: number, cents: number, reach = 2750): number {
+  const zero = Math.round(width * 0.5);
+  const k = (width * 0.5 - 14) / Math.sqrt(reach);
+  return zero + clamp(Math.sign(cents) * Math.sqrt(Math.abs(cents)) * k, 6 - zero, zero - 6);
+}
+
 /**
  * One side of one long ship, turned upright. The load line runs straight down through all products
  * and the water beside it is one line from row to row. The scale is a square root, so that cents
@@ -40,6 +47,8 @@ export class Shore {
   private colour: Colours = colours();
   private to: (readonly [number, number, number] | null)[] = [];
   private from: (readonly [number, number, number] | null)[] | null = null;
+  /** Which rows run off the scale, and to which side. */
+  private over: number[] = [];
   private started = 0;
   private width = 0;
   private zero = 0;
@@ -72,6 +81,9 @@ export class Shore {
   /** New products or another order. The shore flows from the old line to the new one. */
   set(list: readonly (Tide | null)[], firstSeen = 0, flow = true): void {
     const old = this.to;
+    this.over = list.map((t) =>
+      t && Math.sqrt(Math.abs(t[1])) * this.k > this.zero - 6 ? Math.sign(t[1]) : 0,
+    );
     this.to = list.map((t) =>
       t ? ([this.off(t[0]), this.off(t[1]), this.off(t[2])] as const) : null,
     );
@@ -179,7 +191,19 @@ export class Shore {
     for (let i = a; i <= z; i++) {
       const y = Y(i);
       if (!this.to[i]) this.gap(g, i, y, row);
-      else if (i === selected) {
+      const over = this.over[i] ?? 0;
+      if (over !== 0) {
+        // This one goes on beyond the edge.
+        const x = over < 0 ? 7 : w - 7;
+        g.fillStyle = over < 0 ? C.ink : C.paper;
+        g.beginPath();
+        g.moveTo(x - over * -5, y);
+        g.lineTo(x - over * 1, y - 5);
+        g.lineTo(x - over * 1, y + 5);
+        g.closePath();
+        g.fill();
+      }
+      if (this.to[i] && i === selected) {
         g.strokeStyle = C.paper;
         g.lineWidth = 2.5;
         g.fillStyle = C.act;
@@ -191,30 +215,21 @@ export class Shore {
     }
     return this.from !== null;
   }
-  /** Nobody knows where the water is here: the ship is cut, with soft corners, and the line is dotted. */
-  private gap(g: CanvasRenderingContext2D, i: number, y: number, row: number): void {
+  /** Nobody knows where the water is here, so the shore lies in fog. */
+  private gap(g: CanvasRenderingContext2D, _: number, y: number, row: number): void {
     const C = this.colour;
     const w = this.width;
-    g.fillStyle = C.paper;
+    g.fillStyle = C.side;
     g.fillRect(0, y - row / 2, w, row + 0.5);
-    for (const [dy, s, j] of [
-      [-row / 2, -1, i - 1],
-      [row / 2, 1, i + 1],
-    ] as const) {
-      if (!this.to[j]) continue;
-      for (const [cx, q] of [
-        [0, 1],
-        [w, -1],
-      ] as const) {
-        const by = y + dy;
-        g.beginPath();
-        g.moveTo(cx, by);
-        g.lineTo(cx, by + s * 16);
-        g.quadraticCurveTo(cx, by, cx + q * 16, by);
-        g.closePath();
-        g.fill();
-      }
-    }
+    const mist = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+    mist.addColorStop(0, C.paper);
+    mist.addColorStop(1, 'transparent');
+    g.save();
+    g.translate(this.zero, y);
+    g.scale(w * 0.42, row * 0.46);
+    g.fillStyle = mist;
+    g.fillRect(-1, -1, 2, 2);
+    g.restore();
     g.strokeStyle = C.soft;
     g.lineWidth = 2;
     g.lineCap = 'round';
@@ -249,7 +264,7 @@ export class Shore {
       const part = this.to
         .slice(Math.floor((b * n) / bins), Math.max(1, Math.floor(((b + 1) * n) / bins)))
         .filter((t) => t !== null);
-      return w / 2 + (part.length ? part.reduce((s, t) => s + t[1], 0) / part.length : 0) * q;
+      return part.length ? w / 2 + (part.reduce((s, t) => s + t[1], 0) / part.length) * q : w;
     });
     g.beginPath();
     g.moveTo(w, 0);

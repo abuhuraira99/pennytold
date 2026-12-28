@@ -52,9 +52,16 @@ test('every shown sum adds up to the cent, for every product and month', async (
     for (let i = 0; i < 3; i++) {
       await list.press('Enter');
       await expect(page.locator('.part.sum')).toBeVisible();
-      const all = (await page.locator('.parts .part .num').allTextContents()).map(number);
-      const sum = all.slice(0, -1).reduce((a, x) => a + Math.round(x * 100), 0);
-      expect(sum).toBe(Math.round((all.at(-1) ?? NaN) * 100));
+      // Open every kind, then add up the lines, the kinds and the whole.
+      const closed = page.locator('.part.group[aria-expanded=false]');
+      while ((await closed.count()) > 0) await closed.first().click();
+      const cents = async (sel: string) =>
+        (await page.locator(sel).allTextContents()).map((s) => Math.round(number(s) * 100));
+      const sum = (list: number[]) => list.reduce((a, x) => a + x, 0);
+      const [price] = await cents('.part.head .num');
+      const [left] = await cents('.part.sum .num');
+      expect((price ?? NaN) + sum(await cents('.part.one .num'))).toBe(left);
+      expect((price ?? NaN) + sum(await cents('.part.group .num'))).toBe(left);
       await page.getByRole('button', { name: 'All products' }).click();
       await list.press('ArrowDown');
     }
@@ -68,10 +75,7 @@ test('from the profit to the bank, and every payout to the penny', async ({ page
     const all = (await page.locator('.fall li > .num').allTextContents()).map((s) =>
       Math.round(number(s) * 100),
     );
-    const rounding = await page
-      .locator('.fall > .small')
-      .textContent()
-      .catch(() => null);
+    const rounding = await page.locator('.fall [title*=rounding]').count();
     const off = Math.abs(all.slice(0, -1).reduce((a, x) => a + x, 0) - (all.at(-1) ?? 0));
     expect(off).toBeLessThanOrEqual(rounding ? 5 : 0);
   };
@@ -101,10 +105,10 @@ test('from the profit to the bank, and every payout to the penny', async ({ page
 test('try a price, write the decision down, and find it again', async ({ page }) => {
   await openSample(page, 'hollow-pine');
   await page.getByRole('listbox').press('Enter');
-  const slider = page.locator('.slide input');
+  const slider = page.locator('.on-water input');
   await slider.focus();
   for (let i = 0; i < 5; i++) await slider.press('PageUp');
-  await expect(page.locator('.decide')).toContainText('If as many are sold as now');
+  await expect(page.locator('.decide')).toContainText('if as many are sold as now');
   await page.getByRole('button', { name: 'I’ll do this, write it down' }).click();
   await expect(page.locator('.written li')).toContainText('Price from $24.99 to');
   await expect(page.locator('.written .backs i')).toHaveCount(3);
@@ -418,7 +422,7 @@ for (const [name, width, height] of [
       await look(`${colours} why`);
       await page.getByRole('listbox').press('Enter');
       await expect(page.locator('.breakdown')).toBeVisible();
-      await page.locator('button.part').first().click();
+      await page.locator('button.part.one').first().click();
       await look(`${colours} product`);
       for (const t of [
         'Where the money is',

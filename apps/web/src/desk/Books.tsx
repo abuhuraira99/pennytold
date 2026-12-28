@@ -3,6 +3,8 @@ import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import type * as e from '@pennytold/engine';
 import { many, usd } from '../words.ts';
+import { Head } from './Head.tsx';
+import { Tick } from './Tick.tsx';
 import { download, month, open } from './state.ts';
 import { ACCOUNT, dayName, monthName, PLACE } from './words.ts';
 
@@ -60,22 +62,24 @@ export function Books(): JSX.Element {
   };
   return (
     <section class="page books-page">
-      <div class="page-say">
-        <h1>
-          {right === pays.length
-            ? pays.length === 1
-              ? 'The payout matches to the penny'
-              : `All ${pays.length} payouts match to the penny`
-            : `${many(pays.length - right, 'payout')} of ${pays.length} ${pays.length - right === 1 ? 'doesn’t' : 'don’t'} match`}
-        </h1>
-        <p>
-          {o.over.lines.toLocaleString('en-US')} lines were read. Added up, they have to give what
-          the file says was paid.{' '}
-          {o.over.unaccounted === 0
-            ? 'Not one cent is without a place.'
-            : `${usd(m(o.over.unaccounted))} has no place yet. That is a mistake on our side.`}
-        </p>
-      </div>
+      <Head>
+        <div class="page-say">
+          <h1>
+            {right === pays.length
+              ? pays.length === 1
+                ? 'The payout matches to the penny'
+                : `All ${pays.length} payouts match to the penny`
+              : `${many(pays.length - right, 'payout')} of ${pays.length} ${pays.length - right === 1 ? 'doesn’t' : 'don’t'} match`}
+          </h1>
+          <p>
+            {o.over.lines.toLocaleString('en-US')} lines were read. Added up, they have to give what
+            the file says was paid.{' '}
+            {o.over.unaccounted === 0
+              ? 'Not one cent is without a place.'
+              : `${usd(m(o.over.unaccounted))} has no place yet. That is a mistake on our side.`}
+          </p>
+        </div>
+      </Head>
       <div class="sheet slip wide">
         <ul class="pays">
           {pays.map((p) => {
@@ -96,23 +100,34 @@ export function Books(): JSX.Element {
                       {many(p.lines, 'line')}, paid {dayName(p.deposit)}
                     </small>
                   </span>
-                  <span class="num">
-                    {usd(m(p.sum))}
-                    <small>added up</small>
-                  </span>
-                  <span class="num">
-                    {p.stated === null ? 'not stated' : usd(m(p.stated))}
-                    <small>in the file</small>
-                  </span>
-                  <span class={p.stated === null || p.stated === p.sum ? 'ok' : 'bad'}>
-                    {p.stated === null
-                      ? 'Nothing to compare'
-                      : p.stated === p.sum
-                        ? 'The same'
-                        : `${usd(m(p.sum - p.stated))} apart`}
-                  </span>
+                  <span class="num">{usd(m(p.sum))}</span>
+                  {p.stated === null || p.stated === p.sum ? (
+                    <span class="ok">
+                      <Tick on={p.stated !== null} />
+                      <span class="unseen">
+                        {p.stated === null ? 'Nothing to compare with' : 'The same as in the file'}
+                      </span>
+                    </span>
+                  ) : (
+                    <span class="bad">
+                      {usd(m(p.sum - p.stated))} apart, the file says {usd(m(p.stated))}
+                    </span>
+                  )}
+                  <svg class="chev" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M4 6.5l4 4 4-4" />
+                  </svg>
                 </button>
-                {on ? <Inside id={p.id} entries={mine} /> : null}
+                {on ? (
+                  <>
+                    <p class="both num">
+                      {usd(m(p.sum))} added up,{' '}
+                      {p.stated === null
+                        ? 'and the file gives no sum'
+                        : `${usd(m(p.stated))} in the file`}
+                    </p>
+                    <Inside id={p.id} entries={mine} />
+                  </>
+                ) : null}
               </li>
             );
           })}

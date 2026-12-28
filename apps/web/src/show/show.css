@@ -185,9 +185,6 @@
 .tr.go .td {
   font-size: 17px;
 }
-.tr.left .lens {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--paper) 85%, transparent);
-}
 .tr.left .num {
   min-width: 3.2em;
   text-align: right;
@@ -228,7 +225,6 @@
 }
 .tr.month.now {
   opacity: 1;
-  background: color-mix(in srgb, var(--paper) 14%, transparent);
 }
 .tr.month .th {
   font-weight: 600;
@@ -603,5 +599,63 @@
   }
   .sizes small {
     font-size: 13px;
+  }
+}
+
+/* Three equal choices. The one somebody points at becomes the main one. */
+.drop-it {
+  background: var(--paper);
+  color: var(--ink);
+}
+@media (hover: hover) {
+  .drop-it:hover {
+    background: var(--act);
+    color: var(--on-act);
+  }
+}
+.drop-it:focus-visible {
+  background: var(--act);
+  color: var(--on-act);
+}
+/* While a ship sails out, the words let her go. */
+.leaving .figures,
+.leaving .aside,
+.leaving .say {
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.phase-later .quote {
+  font-size: 28px;
+  line-height: 1.2;
+  margin-top: 16px;
+  animation: hear 0.5s 0.6s var(--out) backwards;
+}
+@keyframes hear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (max-width: 760px) {
+  .phase-later .quote {
+    font-size: 22px;
+  }
+  /* Room for the last lines above the buttons that stay at the foot. */
+  .phase-told .figures {
+    padding-bottom: 96px;
+  }
+  .phase-told {
+    height: max(1040px, 100dvh);
+  }
+  .tr.names .td {
+    text-align: center;
+  }
+  .tr.big .td {
+    font-size: 17px;
+  }
+  .where {
+    grid-column: 1 / -1;
+    margin: 0;
+    max-width: none;
   }
 }

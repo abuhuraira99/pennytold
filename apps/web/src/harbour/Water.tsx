@@ -15,6 +15,9 @@ interface Props {
   readonly ships: readonly Afloat[];
   /** The surface, as a share of the height. */
   readonly water: number;
+  /** Pixels of water under the surface, for pictures whose height isn't known. Stronger than `water`. */
+  readonly depth?: number;
+  readonly sun?: readonly [number, number];
   /** Where the ships lie, as a share of the width. */
   readonly from: number;
   readonly to: number;
@@ -22,6 +25,7 @@ interface Props {
   readonly quay?: boolean;
   readonly label: string;
   readonly onPoint?: (load: string | null) => void;
+  readonly onTouch?: (load: string) => void;
   readonly point?: string | null;
 }
 /** Containers of a price in tiers that look right: wide enough for the freight, never a tower. */
@@ -43,7 +47,7 @@ export function Water(p: Props): JSX.Element {
     const { w, h } = size.current;
     if (!b || w === 0) return;
     const k = (p.scale ?? 1) * (w < 700 ? 0.62 : Math.min(1.25, Math.max(0.85, w / 1440)));
-    const y = Math.round(h * p.water);
+    const y = p.depth === undefined ? Math.round(h * p.water) : h - p.depth;
     const x1 = w * p.from;
     const x2 = w * p.to;
     b.draw({
@@ -51,7 +55,8 @@ export function Water(p: Props): JSX.Element {
       height: h,
       water: y,
       swell: w < 700 ? 1 : 1.7,
-      sun: w < 700 ? [0.84, 0.42] : [0.82, 0.42],
+      // On a phone the sun has half gone behind the hill, clear of the words.
+      sun: p.sun ?? (w < 700 ? [0.8, 0.93] : [0.66, 0.44]),
       ...(p.quay ? { quay: [x1 - 60, w + 40] as const } : {}),
     });
     ships.current.clear();
@@ -132,7 +137,10 @@ export function Water(p: Props): JSX.Element {
       role="img"
       aria-label={p.label}
       onPointerOver={over}
-      onClick={over}
+      onClick={(e) => {
+        const load = (e.target as Element).closest<SVGElement>('.box')?.dataset.load;
+        if (load) p.onTouch?.(load);
+      }}
     />
   );
 }

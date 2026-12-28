@@ -1,5 +1,6 @@
 import { useSignal } from '@preact/signals';
 import type { JSX } from 'preact';
+import { Mark } from '../harbour/Frame.tsx';
 import { phone } from '../harbour/look.ts';
 import { Water, type Afloat } from '../harbour/Water.tsx';
 import { whole as money } from '../words.ts';
@@ -78,6 +79,7 @@ export function Door(): JSX.Element {
   return (
     <section class="door">
       <Water
+        sun={phone.value ? [0.8, 0.93] : [0.5, 0.36]}
         ships={phone.value ? SHOWN.slice(0, 1) : SHOWN}
         water={0.56}
         from={0.02}
@@ -197,26 +199,32 @@ export function Clients(): JSX.Element {
   const list = [...listed.value].sort(
     (a, b) => urgency(b) - urgency(a) || a.name.localeCompare(b.name),
   );
-  const ships = list.slice(0, phone.value ? 2 : 4).flatMap((c) => shipOf(c) ?? []);
+  const coming = busy.value?.startsWith('Making') ?? false;
+  const ships = list.slice(0, phone.value ? 2 : 6).flatMap((c) => shipOf(c) ?? []);
   const busyOnes = list.filter((c) => c.summary && needs(c.summary).length > 0).length;
   const naming = useSignal(false);
+  const [first, ...rest] = list;
+  // One client leads when it needs something. Otherwise all are alike.
+  const lead = !coming && first?.summary && needs(first.summary).length > 0 ? first : null;
   return (
     <section class="clients">
       {ships.length > 0 ? (
         <Water
           ships={ships}
-          water={0.62}
-          from={0.02}
-          to={0.98}
-          scale={0.8}
+          water={0.6}
+          from={0.015}
+          to={0.985}
+          scale={phone.value ? 0.8 : ships.length > 4 ? 0.5 : 0.72}
           label={`${ships.length} clients as ships. The deeper one lies, the less is left.`}
         />
       ) : null}
       <div class="clients-say">
         <h1>
-          {busyOnes === 0
-            ? 'Nothing is waiting for you'
-            : `${busyOnes} of ${list.length} clients need a look`}
+          {coming
+            ? 'Six ships are coming in'
+            : busyOnes === 0
+              ? 'Nothing is waiting for you'
+              : `${busyOnes} of ${list.length} clients need a look`}
         </h1>
         <div class="acts">
           <button
@@ -235,34 +243,74 @@ export function Clients(): JSX.Element {
         </div>
       </div>
       {ships.length > 0 ? (
-        <ol class="ship-names" aria-hidden="true" style={{ '--n': ships.length }}>
+        <ol class="ship-names" style={{ '--n': ships.length }}>
           {ships.map((s) => (
-            <li key={s.id}>{list.find((c) => c.id === s.id)?.name}</li>
+            <li key={s.id}>
+              <button type="button" onClick={() => come(s.id)}>
+                {list.find((c) => c.id === s.id)?.name}
+              </button>
+            </li>
           ))}
         </ol>
       ) : null}
       <div class="clients-in">
         {naming.value ? <NewClient /> : null}
         <Problem />
-        <ul class="client-list">
-          {list.map((c) => (
+        {lead ? <Lead c={lead} /> : null}
+        <ul class="sheet client-list">
+          {(lead ? rest : list).map((c) => (
             <ClientRow key={c.id} c={c} />
           ))}
         </ul>
         {isSample.value ? (
           <p class="small">
-            These six are invented, with files in Amazon’s own layout. Close the page and they are
-            gone.
+            {coming ? 'They are' : 'These six are'} invented, with files in Amazon’s own layout.
+            Close the page and they are gone.
           </p>
         ) : null}
       </div>
     </section>
   );
 }
+/** The client that needs somebody most, with the reason in a sentence. */
+function Lead({ c }: { c: Listed }): JSX.Element {
+  const s = c.summary;
+  if (!s) return <span />;
+  const [one, ...more] = needs(s);
+  return (
+    <div class="sheet lead-client client">
+      <button type="button" onClick={() => come(c.id)}>
+        <Mark
+          size={84}
+          share={markOf(s)}
+          low={markOf(s, s.left.low)}
+          high={markOf(s, s.left.high)}
+        />
+        <span class="lead-say">
+          <b class="client-title">{c.name}</b>
+          <span>
+            {one}
+            {more.length > 0 ? `, ${more.slice(0, 2).join(', ')}` : ''}. {monthName(s.month)}{' '}
+            {s.left.best >= 0 ? 'left' : 'cost'} {money(Math.abs(s.left.best))}
+            {s.versusLast !== null && !s.held
+              ? `, ${money(Math.abs(s.versusLast) * 10_000)} ${s.versusLast < 0 ? 'less' : 'more'} than the month before`
+              : ''}
+            .
+          </span>
+        </span>
+        <span class="lead-money num">{money(s.left.best)}</span>
+      </button>
+      <Remove c={c} />
+    </div>
+  );
+}
+/** A fifth of the sales fills the mark. */
+const markOf = (s: NonNullable<Listed['summary']>, x: number = s.left.best): number =>
+  s.sales > 0 ? Math.max(-0.4, Math.min(0.5, x / s.sales)) : 0;
 function NewClient(): JSX.Element {
   const name = useSignal('');
   return (
-    <div class="sheet slip">
+    <div class="sheet slip add-client">
       <label class="field">
         <span>What is this client called?</span>
         <span class="box-in">
@@ -273,6 +321,9 @@ function NewClient(): JSX.Element {
           />
         </span>
       </label>
+      <p class="small">
+        The payouts, and what the goods cost. Fee Preview, adverts and returns make it better.
+      </p>
       <Files
         label="Choose their files"
         onFiles={(f) =>
@@ -287,12 +338,19 @@ function NewClient(): JSX.Element {
 function ClientRow({ c }: { c: Listed }): JSX.Element {
   const s = c.summary;
   const todo = s ? needs(s) : [];
-  const sure = useSignal(false);
   return (
-    <li class="sheet client">
+    <li class="client">
       <button type="button" class="client-open" onClick={() => come(c.id)}>
+        <Mark
+          size={44}
+          fine={false}
+          share={s ? markOf(s) : 0}
+          low={s ? markOf(s, s.left.low) : undefined}
+          high={s ? markOf(s, s.left.high) : undefined}
+          fog={!s}
+        />
         <span class="client-name">
-          <b>{c.name}</b>
+          <b class="client-title">{c.name}</b>
           <small>
             {s
               ? `${monthName(s.month)}, ${s.finished >= 0.99 ? 'finished' : `${percent(s.finished)} finished`}`
@@ -311,43 +369,41 @@ function ClientRow({ c }: { c: Listed }): JSX.Element {
         ) : (
           <span />
         )}
-        <span class="client-moved num">
-          {s?.versusLast != null && !s.held
-            ? `${money(Math.abs(s.versusLast) * 10_000)} ${s.versusLast < 0 ? 'less' : 'more'} than the month before`
-            : ''}
-        </span>
         <span class="client-todo">
-          {todo.length > 0 ? (
-            todo.slice(0, 3).map((t) => <i key={t}>{t}</i>)
-          ) : (
-            <em>Nothing waiting</em>
-          )}
+          {todo.length > 0
+            ? todo.slice(0, 3).join(', ')
+            : s && s.left.best < 0
+              ? 'Lost money, and nothing in the files is missing'
+              : 'Nothing to do'}
         </span>
       </button>
-      {c.kept || !isSample.value ? (
-        sure.value ? (
-          <span class="sure">
-            Delete {c.name}, with all files and costs?
-            <button type="button" class="link" onClick={() => void forget(c.id)}>
-              Delete for good
-            </button>
-            <button type="button" class="link" onClick={() => (sure.value = false)}>
-              Keep it
-            </button>
-          </span>
-        ) : (
-          <button
-            type="button"
-            class="client-off"
-            aria-label={`Delete ${c.name}`}
-            onClick={() => (sure.value = true)}
-          >
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M4.500 4.500l7 7M11.500 4.500l-7 7" />
-            </svg>
-          </button>
-        )
-      ) : null}
+      <Remove c={c} />
     </li>
+  );
+}
+function Remove({ c }: { c: Listed }): JSX.Element | null {
+  const sure = useSignal(false);
+  if (!c.kept && isSample.value) return null;
+  return sure.value ? (
+    <span class="sure">
+      Delete {c.name}, with all files and costs?
+      <button type="button" class="link" onClick={() => void forget(c.id)}>
+        Delete for good
+      </button>
+      <button type="button" class="link" onClick={() => (sure.value = false)}>
+        Keep it
+      </button>
+    </span>
+  ) : (
+    <button
+      type="button"
+      class="client-off"
+      aria-label={`Delete ${c.name}`}
+      onClick={() => (sure.value = true)}
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
+      </svg>
+    </button>
   );
 }

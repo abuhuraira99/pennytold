@@ -1,7 +1,6 @@
 import { signal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Mark } from '../harbour/Frame.tsx';
 import { phone } from '../harbour/look.ts';
 import { calm } from '../harbour/svg.ts';
 import shops from './shops.json' with { type: 'json' };
@@ -56,6 +55,7 @@ export function Show(): JSX.Element {
   const [playing, setPlaying] = useState(true);
   const [picked, setPicked] = useState<string | null>(null);
   const [month, setMonth] = useState(0);
+  const [leaving, setLeaving] = useState(false);
   const [touched, setTouched] = useState<{ sku: string; load: string } | null>(null);
   const [places, setPlaces] = useState<Places | null>(null);
   const room = useRef<HTMLDivElement>(null);
@@ -258,7 +258,7 @@ export function Show(): JSX.Element {
   );
 
   return (
-    <section class={`show phase-${phase}`}>
+    <section class={`show phase-${phase}${leaving ? ' leaving' : ''}`}>
       <div
         class="room"
         ref={room}
@@ -272,7 +272,7 @@ export function Show(): JSX.Element {
         }
       />
       {phase === 'yours' ? (
-        Own && <Own onBack={() => again(true)} />
+        Own && <Own />
       ) : (
         <>
           <div class="say" aria-live="polite">
@@ -324,10 +324,16 @@ export function Show(): JSX.Element {
                 <button
                   type="button"
                   class="btn"
+                  disabled={leaving}
                   onClick={() => {
                     setMonth(0);
                     setTouched(null);
-                    setPhase('later');
+                    setLeaving(true);
+                    // The one that was dropped sails out before the months begin.
+                    void stage.sail(picked).then(() => {
+                      setLeaving(false);
+                      setPhase('later');
+                    });
                   }}
                 >
                   See three months pass
@@ -406,7 +412,7 @@ export function Show(): JSX.Element {
                         <span class="td" key={g.sku} style={col(i)}>
                           <button
                             type="button"
-                            class="btn"
+                            class="btn drop-it"
                             aria-label={`Drop it, the ${g.name.toLowerCase()}`}
                             onClick={() => drop(g.sku)}
                           >
@@ -423,7 +429,6 @@ export function Show(): JSX.Element {
                       <span class="th">What is left</span>
                       {shop.products.map((g, i) => (
                         <span class="td" key={g.sku} style={col(i)}>
-                          <Mark size={small ? 28 : 46} share={leftNow(g) / g.price} fine={false} />
                           <b class="num">{usd(leftNow(g))}</b>
                         </span>
                       ))}

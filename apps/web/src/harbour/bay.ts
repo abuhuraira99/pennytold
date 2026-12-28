@@ -1,5 +1,5 @@
 import type { Segment, Ship } from './ship.ts';
-import { calm, clamp, group, NS, rep } from './svg.ts';
+import { calm, clamp, group, NS } from './svg.ts';
 
 export interface View {
   readonly width: number;
@@ -73,7 +73,8 @@ export class Crane {
     );
     this.cable = this.rope.querySelector('path') as SVGPathElement;
     this.spreader = this.rope.querySelector('.sp') as SVGGElement;
-    this.home = ship.x + ship.aft + ship.bays * ship.boxWidth * 0.62;
+    // It waits ahead of the freight, clear of the wheelhouse.
+    this.home = ship.x + ship.aft + ship.bays * ship.boxWidth + 26 * ship.scale;
     this.x = this.goal = this.home;
   }
   /** Brings one load aboard, up to four containers in a lift. */
@@ -200,7 +201,7 @@ export class Bay {
   private cranesAt!: SVGGElement;
   private back!: SVGPathElement;
   private front!: SVGPathElement;
-  private skin!: SVGPathElement;
+  private skin?: SVGPathElement;
   private settled = false;
   private started = false;
 
@@ -234,11 +235,10 @@ export class Bay {
       ${terminal(W * 0.655, 1.05 * m, false)}${terminal(W * 0.7, 1.05 * m, true)}${terminal(W * 0.745, 1.05 * m, false)}<path d="M${W * 0.6} ${y - 7}H${W * 0.82}" class="far" stroke-width="5"/>
       ${
         quay
-          ? `<rect x="${quay[0]}" y="${y - this.quayHeight}" width="${quay[1] - quay[0]}" height="60" rx="9" class="q1"/><rect x="${quay[0]}" y="${y - this.quayHeight}" width="${quay[1] - quay[0]}" height="6" rx="3" class="q2"/>${rep(Math.floor((quay[1] - quay[0]) / 70), (i) => `<path d="M${quay[0] + 34 + i * 70} ${y - this.quayHeight}v-5m-4 0h8" class="boll" stroke-width="3"/>`)}`
+          ? `<rect x="${quay[0]}" y="${y - this.quayHeight}" width="${quay[1] - quay[0]}" height="60" rx="9" class="q1"/><rect x="${quay[0]}" y="${y - this.quayHeight}" width="${quay[1] - quay[0]}" height="6" rx="3" class="q2"/>`
           : ''
       }
       <g class="cranes"></g><path class="back"/>
-      <g>${rep(W > 700 ? 9 : 4, (i) => `<path d="M${((i * 0.618 + 0.09) % 1) * W} ${y + 26 + ((i * 53) % Math.max(20, H - y - 60))}h${40 + ((i * 37) % 90)}" class="gl" stroke-width="2" opacity="${0.1 + (i % 3) * 0.05}"/>`)}</g>
       <g class="fleet"></g><path class="front"/><path class="skin"/><g class="air"></g>`;
     const get = (c: string) => s.querySelector(c) as SVGGElement & SVGPathElement;
     this.fleet = get('.fleet');
@@ -276,7 +276,8 @@ export class Bay {
     this.wake();
   }
   wake(): void {
-    if (this.frame) return;
+    // Nothing to move before the first picture is drawn.
+    if (this.frame || !this.skin) return;
     this.last = performance.now();
     this.frame = requestAnimationFrame(this.step);
   }
@@ -368,7 +369,7 @@ export class Bay {
       points.push(`${x} ${(this.surface + d).toFixed(2)}`);
     }
     const line = `M${points.join('L')}`;
-    this.skin.setAttribute('d', line);
+    this.skin?.setAttribute('d', line);
     const body = `${line}V${this.height + 20}H${-st}z`;
     this.front.setAttribute('d', body);
     this.back.setAttribute('d', body);

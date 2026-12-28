@@ -4,6 +4,8 @@ import { useEffect } from 'preact/hooks';
 import type * as e from '@pennytold/engine';
 import { Mark } from '../harbour/Frame.tsx';
 import { ShoreList, type Column } from '../harbour/ShoreList.tsx';
+import { Find, Narrow, Order } from '../harbour/Tools.tsx';
+import { phone } from '../harbour/look.ts';
 import type { Tide } from '../harbour/shore.ts';
 import { cents, many, say, usd, whole as money } from '../words.ts';
 import { go, month, only, open, pick, product, search, showMonth, sku, view } from './state.ts';
@@ -21,12 +23,12 @@ import {
 import type { MonthView, ProductRow } from './worker.ts';
 
 type Sort = 'month' | 'left' | 'units' | 'unsure' | 'name';
-const SORTS: readonly { by: Sort; label: string }[] = [
-  { by: 'month', label: 'Costs you most' },
-  { by: 'left', label: 'What you keep' },
-  { by: 'units', label: 'Sells most' },
-  { by: 'unsure', label: 'Least sure' },
-  { by: 'name', label: 'Name' },
+const SORTS: readonly { id: Sort; label: string }[] = [
+  { id: 'month', label: 'Costs you most' },
+  { id: 'left', label: 'What you keep' },
+  { id: 'units', label: 'Sells most' },
+  { id: 'unsure', label: 'Least sure' },
+  { id: 'name', label: 'Name' },
 ];
 const ORDER: readonly e.Verdict[] = ['makes', 'depends', 'loses', 'cantTell'];
 const sort = signal<{ by: Sort; up: boolean }>({ by: 'month', up: true });
@@ -89,14 +91,15 @@ const COLUMNS: readonly Column<ProductRow>[] = [
     from: 860,
     cell: (r) => r.units.toLocaleString('en-US'),
   },
-  { key: 'price', label: 'Price', width: 76, right: true, from: 940, cell: (r) => usd(r.price) },
+  { key: 'price', label: 'Price', width: 76, right: true, from: 1010, cell: (r) => usd(r.price) },
 ];
 
 export function Products(): JSX.Element {
   const v = view.value;
   const list = shown.value;
   useEffect(() => {
-    if (!sku.value && list[0]) void pick(list[0].sku);
+    // The panel never speaks about a product that isn't in the list any more.
+    if (!list.some((r) => r.sku === sku.value)) void pick(list[0]?.sku ?? null);
   }, [list, sku.value]);
   if (!v)
     return (
@@ -110,57 +113,23 @@ export function Products(): JSX.Element {
       <MonthSay v={v} />
       <Convoy />
       <div class="tools">
-        <div class="pills groups" role="group" aria-label="Show only">
-          <button
-            type="button"
-            aria-pressed={only.value === null}
-            onClick={() => (only.value = null)}
-          >
-            All <b class="num">{v.rows.length.toLocaleString('en-US')}</b>
-          </button>
-          {ORDER.filter((x) => count(x) > 0).map((x) => (
-            <button
-              key={x}
-              type="button"
-              aria-pressed={only.value === x}
-              onClick={() => (only.value = x)}
-            >
-              {VERDICT[x].group} <b class="num">{count(x).toLocaleString('en-US')}</b>
-            </button>
-          ))}
-        </div>
-        <label class="find">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="10.500" cy="10.500" r="6" />
-            <path d="M15 15l5 5" />
-          </svg>
-          <input
-            type="search"
-            placeholder="Name or SKU"
-            aria-label="Find a product"
-            value={search.value}
-            onInput={(ev) => (search.value = ev.currentTarget.value)}
-          />
-        </label>
-      </div>
-      <div class="sorts" role="group" aria-label="Order">
-        {SORTS.map((s) => {
-          const on = sort.value.by === s.by;
-          return (
-            <button
-              key={s.by}
-              type="button"
-              aria-pressed={on}
-              class={on && !sort.value.up ? 'down' : ''}
-              onClick={() => (sort.value = { by: s.by, up: on ? !sort.value.up : true })}
-            >
-              {s.label}
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M4 9.500l4-4 4 4" />
-              </svg>
-            </button>
-          );
-        })}
+        <Narrow
+          options={ORDER.filter((x) => count(x) > 0).map((x) => ({
+            id: x,
+            label: VERDICT[x].group,
+            count: count(x),
+          }))}
+          value={only.value}
+          all={v.rows.length}
+          onPick={(x) => (only.value = x)}
+        />
+        <Order
+          options={SORTS}
+          value={sort.value.by}
+          up={sort.value.up}
+          onPick={(by, up) => (sort.value = { by, up })}
+        />
+        <Find value={search.value} onInput={(x) => (search.value = x)} />
       </div>
       <ShoreList
         rows={list}
@@ -176,7 +145,7 @@ export function Products(): JSX.Element {
         order={`${sort.value.by}${sort.value.up}|${only.value}|${search.value}|${month.value}`}
         empty={
           <p>
-            No product fits.{' '}
+            {search.value ? `Nothing here is called “${search.value}”. ` : 'No product fits. '}
             <button
               type="button"
               class="link"
@@ -215,28 +184,18 @@ function MonthSay({ v }: { v: MonthView }): JSX.Element {
           {t.low < 0 && t.high > 0
             ? `Anything from losing ${money(Math.abs(t.low))} to keeping ${money(t.high)}`
             : `Somewhere between ${money(t.low)} and ${money(t.high)}`}
-          , out of {money(v.sales)} in sales.
-          {t.without > 0
-            ? ` ${many(t.without, 'product')} without a cost ${t.without === 1 ? 'isn’t' : 'aren’t'} in it.`
-            : ''}{' '}
-          {f.held > 0
-            ? `About ${many(f.held, 'more sale')} ${f.held === 1 ? 'is' : 'are'} still held back by Amazon. They are in no payout yet, and not in this figure. `
-            : ''}
-          {f.share < 0.99 ? (
-            <>
-              The month is {percent(f.share)} finished
-              {f.refundsToCome >= 0.5
-                ? `. About ${many(Math.round(f.refundsToCome), 'return')} will still come, and ${money(f.toCome)} is already taken off for ${Math.round(f.refundsToCome) === 1 ? 'it' : 'them'}`
-                : ''}
-              {f.bills.length > 0
-                ? `. ${f.bills.join(' and ')} ${f.bills.length === 1 ? 'hasn’t' : 'haven’t'} been billed yet, so that part is an estimate`
-                : ''}
-              .
-            </>
-          ) : (
-            'The month is finished.'
-          )}
+          , out of {money(v.sales)} in sales. {phone.value ? null : <Rest t={t} f={f} />}
         </p>
+        {phone.value && (f.share < 0.99 || f.held > 0 || t.without > 0) ? (
+          <details>
+            <summary>
+              {f.held > 0 ? 'Not all of it is here yet' : `${percent(f.share)} finished`}
+            </summary>
+            <p>
+              <Rest t={t} f={f} />
+            </p>
+          </details>
+        ) : null}
         {v.moved ? <Since m={v.moved} /> : null}
       </div>
       {last && last.by !== 0 && f.held === 0 ? (
@@ -252,6 +211,33 @@ function MonthSay({ v }: { v: MonthView }): JSX.Element {
       ) : null}
       {why.value && last ? <Why v={v} last={last} /> : null}
     </div>
+  );
+}
+/** What is still open about the month. */
+function Rest({ t, f }: { t: MonthView['total']; f: MonthView['finished'] }): JSX.Element {
+  return (
+    <>
+      {t.without > 0
+        ? ` ${many(t.without, 'product')} without a cost ${t.without === 1 ? 'isn’t' : 'aren’t'} in it.`
+        : ''}{' '}
+      {f.held > 0
+        ? `About ${many(f.held, 'more sale')} ${f.held === 1 ? 'is' : 'are'} still held back by Amazon. They are in no payout yet, and not in this figure. `
+        : ''}
+      {f.share < 0.99 ? (
+        <>
+          The month is {percent(f.share)} finished
+          {f.refundsToCome >= 0.5
+            ? `. About ${many(Math.round(f.refundsToCome), 'return')} will still come, and ${money(f.toCome)} is already taken off for ${Math.round(f.refundsToCome) === 1 ? 'it' : 'them'}`
+            : ''}
+          {f.bills.length > 0
+            ? `. ${f.bills.join(' and ')} ${f.bills.length === 1 ? 'hasn’t' : 'haven’t'} been billed yet, so that part is an estimate`
+            : ''}
+          .
+        </>
+      ) : (
+        'The month is finished.'
+      )}
+    </>
   );
 }
 function Since({ m }: { m: e.Moved }): JSX.Element {
@@ -318,6 +304,9 @@ export const signed = (m: number): string => `${m > 0 ? '+' : ''}${money(m)}`;
 function Convoy(): JSX.Element | null {
   const c = open.value?.over.convoy.slice(-7) ?? [];
   if (c.length < 2) return null;
+  // The best or worst month of this client fills the small mark. A percent or two would show nothing.
+  const most = Math.max(...c.map((m) => (m.sales ? Math.abs(m.best / m.sales) : 0)), 0.01);
+  const part = (m: (typeof c)[number], x: number) => (m.sales ? (x / m.sales / most) * 0.24 : 0);
   return (
     <div class="convoy" role="group" aria-label="Month">
       {c.map((m) => (
@@ -330,9 +319,9 @@ function Convoy(): JSX.Element | null {
         >
           <Mark
             size={44}
-            share={m.sales ? m.best / m.sales : 0}
-            low={m.sales ? m.low / m.sales : 0}
-            high={m.sales ? m.high / m.sales : 0}
+            share={part(m, m.best)}
+            low={part(m, m.low)}
+            high={part(m, m.high)}
             fine={false}
           />
           <span>

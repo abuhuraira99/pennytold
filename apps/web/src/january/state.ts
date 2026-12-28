@@ -1,4 +1,4 @@
-import { computed, signal } from '@preact/signals';
+import { computed, effect, signal } from '@preact/signals';
 import type * as e from '@pennytold/engine';
 import type { Micros } from '@pennytold/fees';
 import type { Ask, Row, Tell } from './worker.ts';
@@ -211,4 +211,16 @@ export const view = computed<readonly Row[]>(() => {
         return Number(x === null) - Number(y === null) || (a.id < b.id ? -1 : 1);
       return (x < y ? -1 : x > y ? 1 : 0) * (up ? 1 : -1) || (a.id < b.id ? -1 : 1);
     });
+});
+
+/** The panel never speaks about a product that isn't in the list any more. */
+effect(() => {
+  const list = view.value;
+  if (rows.value.length === 0 || list.some((r) => r.id === selected.value)) return;
+  const first = list[0];
+  if (first) select(first.id);
+  else {
+    selected.value = null;
+    opened.value = null;
+  }
 });

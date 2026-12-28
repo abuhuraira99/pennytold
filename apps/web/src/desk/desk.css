@@ -79,9 +79,7 @@
 }
 .client-list {
   list-style: none;
-  padding: 0;
-  display: grid;
-  gap: 8px;
+  padding: 8px;
 }
 .client {
   position: relative;
@@ -93,18 +91,16 @@
   flex: 1;
   min-width: 0;
   display: grid;
-  grid-template-columns: minmax(150px, 1fr) minmax(200px, 1.1fr) minmax(170px, 1fr) minmax(
-      220px,
-      1.7fr
-    );
-  gap: 8px 24px;
+  grid-template-columns: 44px minmax(150px, 1fr) minmax(210px, 1.1fr) minmax(240px, 1.7fr);
+  gap: 8px 20px;
   align-items: center;
   text-align: left;
-  padding: 16px 12px 16px 28px;
-  border-radius: var(--sheet);
+  padding: 12px 12px 12px 16px;
+  border-radius: 20px;
 }
-.client-open:focus-visible {
-  border-radius: var(--sheet);
+.client-open:focus-visible,
+.lead-client > button:first-child:focus-visible {
+  border-radius: 20px;
 }
 .client small,
 .pays small,
@@ -118,33 +114,15 @@
   color: var(--soft);
   font-weight: 500;
 }
-.client-name b {
+.client-title {
   font-size: 20px;
 }
 .client-left b {
   font-size: 24px;
   line-height: 1.2;
 }
-.client-moved {
-  font-size: 15px;
-}
 .client-todo {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.client-todo i {
-  font-style: normal;
-  font-size: 15px;
-  font-weight: 600;
-  background: var(--tint);
-  border-radius: 99px;
-  padding: 4px 12px;
-}
-.client-todo em {
-  font-style: normal;
-  color: var(--soft);
-  font-size: 15px;
+  font-size: 16px;
 }
 .client-off {
   width: 34px;
@@ -170,7 +148,10 @@
   max-width: 300px;
 }
 @media (hover: hover) {
-  .client-open:hover .client-name b {
+  .client-open:hover {
+    background: var(--tint);
+  }
+  .client button:hover .client-title {
     color: var(--act2);
   }
   .client-off:hover {
@@ -188,7 +169,7 @@
   display: flex;
   align-items: center;
   gap: 20px;
-  padding: 0 28px;
+  padding: 0 var(--edge);
 }
 .client-bar > b {
   font-size: 21px;
@@ -217,10 +198,10 @@
   margin-left: 8px;
 }
 .client-view > .problem {
-  margin: 12px 28px 0;
+  margin: 12px var(--edge) 0;
 }
 .notice {
-  margin: 12px 28px 0;
+  margin: 12px var(--edge) 0;
   padding: 16px 24px;
   display: flex;
   align-items: center;
@@ -259,7 +240,7 @@
   padding-top: 16px;
   height: calc(100dvh - 84px - 46px);
   min-height: 720px;
-  grid-template-rows: auto auto auto auto minmax(340px, 1fr);
+  grid-template-rows: auto auto auto minmax(340px, 1fr);
 }
 .month-say {
   align-items: start;
@@ -340,13 +321,29 @@
 }
 .diverge .gain {
   left: 50%;
-  background: var(--quay);
   border-radius: 7px;
+  background-color: var(--steel);
+  background-image: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--steel2) 75%, transparent) 0 1.5px,
+    transparent 1.5px 5px
+  );
 }
 .diverge .loss {
   right: 50%;
-  background: var(--sea1);
   border-radius: 7px;
+  background-color: var(--shared);
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      color-mix(in srgb, var(--hull) 42%, transparent) 0 1px,
+      transparent 1px 6px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--hull) 42%, transparent) 0 1px,
+      transparent 1px 6px
+    );
 }
 .diverge .all,
 .plain-rows .all {
@@ -407,14 +404,14 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 400px;
   gap: 0 28px;
-  padding: 16px 28px 40px;
+  padding: 16px var(--edge) 40px;
   align-items: start;
 }
 /* The sky of the product goes up to the top of the page, behind the names. */
 .one-product > .water {
   position: absolute;
   inset: -132px 0 auto;
-  height: 692px;
+  height: 700px;
   overflow: hidden;
 }
 .client-bar {
@@ -424,8 +421,32 @@
 .one-product > :not(.water) {
   position: relative;
 }
+.on-water {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: end;
+  justify-self: start;
+  width: min(620px, 100%);
+  margin-bottom: 28px;
+  padding: 12px 28px 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px;
+  gap: 28px;
+  align-items: center;
+  z-index: 2;
+}
+.on-water p {
+  line-height: 1.25;
+}
+.on-water p b {
+  display: block;
+  font-size: 28px;
+  line-height: 1.1;
+}
 .one-say {
-  min-height: 452px;
+  grid-column: 1;
+  grid-row: 1;
+  min-height: 600px;
   max-width: 760px;
   padding-top: 8px;
   pointer-events: none;
@@ -488,27 +509,10 @@
   height: 14px;
   overflow: visible;
 }
-.kinds {
-  list-style: none;
-  padding: 0 12px;
-  display: flex;
-  gap: 16px;
-  font-size: 14px;
-  color: var(--soft);
-}
-.kinds li {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
 .one-more {
   display: grid;
   gap: 20px;
   grid-column: 1;
-}
-.hint {
-  color: var(--paper);
-  padding: 36px 2px 16px;
 }
 .behind,
 .decide {
@@ -601,7 +605,7 @@
   display: grid;
   grid-template-columns: minmax(200px, 1fr) 96px minmax(240px, 1.2fr);
   gap: 20px 28px;
-  align-items: center;
+  align-items: start;
 }
 .trying.two {
   grid-template-columns: minmax(220px, 1fr) minmax(240px, 1.2fr);
@@ -666,9 +670,8 @@
 
 /* Pages of a client */
 .page {
-  padding: 20px 28px 48px;
-  max-width: 1320px;
-  margin: 0 auto;
+  padding: 0 var(--edge) 48px;
+  max-width: 1440px;
   display: grid;
   gap: 20px;
   align-items: start;
@@ -724,24 +727,43 @@
 }
 .fall i {
   position: relative;
-  height: 24px;
+  align-self: stretch;
+  min-height: 36px;
 }
 .fall em {
   position: absolute;
-  top: -12px;
-  bottom: -12px;
+  top: -8px;
+  bottom: -8px;
   width: 2px;
+  margin-left: -1px;
   background: var(--tint2);
 }
 .fall i b {
   position: absolute;
-  top: 0;
-  bottom: 0;
+  top: 50%;
+  height: 28px;
+  margin-top: -14px;
   border-radius: 10px;
-  background: var(--sea1);
+  background-color: var(--shared);
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      color-mix(in srgb, var(--hull) 42%, transparent) 0 1px,
+      transparent 1px 6px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--hull) 42%, transparent) 0 1px,
+      transparent 1px 6px
+    );
 }
 .fall .up i b {
-  background: var(--quay);
+  background-color: var(--steel);
+  background-image: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--steel2) 75%, transparent) 0 1.5px,
+    transparent 1.5px 5px
+  );
 }
 .fall .whole i b {
   background: var(--ink);
@@ -1052,10 +1074,6 @@ textarea:focus-visible {
     grid-column: auto;
     margin-bottom: 20px;
   }
-  .hint {
-    color: var(--ink);
-    padding: 0;
-  }
   .cash,
   .letter-page,
   .books-page {
@@ -1245,4 +1263,305 @@ textarea:focus-visible {
 }
 .entries td:first-child {
   width: 50%;
+}
+
+/* The head of a page lies on the sky, with still water under it */
+.page-head {
+  position: relative;
+  grid-column: 1 / -1;
+  padding: 16px 0 128px;
+  margin-bottom: -76px;
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+.page-head > .water {
+  position: absolute;
+  inset: -132px calc(-1 * var(--edge)) 0;
+  overflow: hidden;
+}
+.page-head .stage {
+  height: 100%;
+}
+.page-head > :not(.water) {
+  position: relative;
+}
+.page > .sheet,
+.page > .letter-side,
+.page > .files-in {
+  position: relative;
+}
+.page > .sheet.coming,
+.page > .sheet:not(.fall) {
+  align-self: start;
+}
+/* Costs by how they are known */
+.part.group {
+  font-weight: 600;
+  min-height: 40px;
+}
+.part.one {
+  min-height: 30px;
+  font-size: 16px;
+}
+.part.one .num {
+  font-size: 16px;
+  font-weight: 500;
+}
+.chev {
+  width: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.2s var(--out);
+}
+.part .chev {
+  vertical-align: -2px;
+  margin-left: 6px;
+  color: var(--soft);
+}
+[aria-expanded='true'] > .chev,
+[aria-expanded='true'] > span > .chev {
+  transform: rotate(180deg);
+}
+/* A client that leads */
+.lead-client {
+  padding: 8px;
+}
+.lead-client > button:first-child {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+  gap: 24px;
+  align-items: center;
+  text-align: left;
+  padding: 16px 24px 16px 16px;
+  border-radius: 20px;
+}
+.lead-client .client-title {
+  display: block;
+  font-size: 24px;
+  margin-bottom: 4px;
+}
+.lead-say {
+  font-size: 18px;
+  max-width: 62ch;
+}
+.lead-money {
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.ship-names button {
+  color: inherit;
+  font-weight: 600;
+  padding: 4px 14px;
+  border-radius: 99px;
+}
+@media (hover: hover) {
+  .lead-client > button:first-child:hover {
+    background: var(--tint);
+  }
+  .ship-names button:hover {
+    background: color-mix(in srgb, var(--paper) 18%, transparent);
+  }
+}
+.add-client {
+  grid-template-columns: 420px minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 24px;
+}
+.add-client .small {
+  align-self: center;
+}
+/* Books */
+.pays li > button {
+  grid-template-columns: minmax(0, 1fr) 140px minmax(28px, auto) 16px;
+}
+.pays li > button > .num {
+  font-size: 19px;
+}
+.tick {
+  width: 28px;
+  display: block;
+}
+.tick circle {
+  fill: none;
+  stroke: var(--tint2);
+  stroke-width: 2;
+}
+.tick path {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tick.yes circle {
+  fill: var(--sea1);
+  stroke: none;
+}
+.both {
+  padding: 0 20px 4px;
+}
+/* What was checked */
+.found .lead {
+  margin: 0;
+}
+.checked {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.checked li {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.checked .wants {
+  color: var(--soft);
+}
+/* The letter, as it is sent */
+.letter {
+  overflow: hidden;
+}
+.letter-sea {
+  margin: -40px -48px 12px;
+  height: 190px;
+}
+.letter-sea .water,
+.letter-sea .stage {
+  height: 100%;
+}
+.letter .plain-rows li:nth-child(odd) {
+  background: none;
+}
+.letter > h1 + p {
+  font-size: 20px;
+  line-height: 1.4;
+}
+.letter .asks li {
+  background: none;
+  padding: 0;
+}
+details summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 8px 0;
+}
+details p {
+  margin: 0 !important;
+}
+@media (max-width: 1040px) {
+  .on-water {
+    grid-row: 2;
+    align-self: start;
+    margin-bottom: 20px;
+  }
+  .one-say {
+    min-height: 430px;
+  }
+  .page-head {
+    padding-bottom: 116px;
+  }
+  .add-client {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .add-client .btn {
+    justify-self: start;
+  }
+}
+@media (max-width: 760px) {
+  /* Inside a client its name takes the place of the pages of the site. */
+  :root:has(.client-view) .top nav {
+    display: none;
+  }
+  .client-view {
+    padding-top: 74px;
+  }
+  .client-view .client-bar {
+    padding-bottom: 8px;
+  }
+  .client-open {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    padding: 12px 4px 12px 8px;
+  }
+  .client-todo {
+    grid-column: 2 / -1;
+  }
+  .lead-client > button:first-child {
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 8px 16px;
+    padding: 12px;
+  }
+  .lead-client .lens {
+    width: 56px;
+    height: 56px;
+  }
+  .lead-money {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    font-size: 32px;
+  }
+  .lead-say {
+    grid-column: 1 / -1;
+    font-size: 16px;
+  }
+  .on-water {
+    padding: 16px 18px 12px;
+    grid-template-columns: minmax(0, 1fr) 96px;
+    gap: 16px;
+  }
+  .on-water p b {
+    font-size: 21px;
+  }
+  .letter-sea {
+    margin: -28px -20px 8px;
+    height: 160px;
+  }
+  .pays li > button {
+    grid-template-columns: minmax(0, 1fr) auto 28px 16px;
+    gap: 12px;
+    padding: 10px 8px;
+  }
+  .pays li > button > :nth-child(3),
+  .pays li > button > :nth-child(4) {
+    display: block;
+    grid-column: auto;
+  }
+  .pays li > button > .bad {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .month-say .btn.quiet {
+    min-height: 40px;
+    padding: 6px 16px;
+    font-size: 15px;
+  }
+}
+
+.page > .pills {
+  margin-top: 16px;
+}
+
+@media (max-width: 1240px) {
+  /* The bar of a client can take two lines here, and the sky has to reach the top all the same. */
+  .page-head > .water {
+    top: -240px;
+  }
+  .one-product > .water {
+    top: -240px;
+    height: 808px;
+  }
+}
+@media (max-width: 760px) {
+  .one-product > .water {
+    height: 708px;
+  }
 }

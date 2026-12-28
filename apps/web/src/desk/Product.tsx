@@ -9,6 +9,7 @@ import { cents, many, say, short, usd, whole as money } from '../words.ts';
 import { go, month, open, product, settle, showMonth, sku } from './state.ts';
 import {
   dayName,
+  hangsOn,
   keyWords,
   KIND,
   leanSentence,
@@ -19,7 +20,7 @@ import {
   turnSentence,
 } from './words.ts';
 import { each, rangeSentence } from './Products.tsx';
-import { Decide } from './Decide.tsx';
+import { Decide, leftAt, PriceOnWater, tried } from './Decide.tsx';
 import type { PartView, ProductView } from './worker.ts';
 
 const pointed = signal<string | null>(null);
@@ -39,13 +40,15 @@ export function Product(): JSX.Element {
       {
         id: p.row.sku,
         price: Math.round(cents(p.row.price)),
-        share: x ? x.best / p.row.price : 0,
+        share: x
+          ? leftAt(p) / (tried.value?.sku === p.row.sku ? tried.value.price : p.row.price)
+          : 0,
         loads: p.parts
           .filter((q) => q.each < 0)
           .map((q) => ({ id: q.id, cents: Math.round(cents(-q.each)), kind: q.kind })),
       },
     ];
-  }, [p]);
+  }, [p, tried.value]);
   if (!p) return <p class="empty-say">Opening the product</p>;
   const r = p.row;
   const part = p.parts.find((q) => q.id === (chosen.value ?? pointed.value));
@@ -53,13 +56,19 @@ export function Product(): JSX.Element {
     <section class="one-product">
       <Water
         ships={ships}
-        water={phone.value ? 0.8 : 0.72}
+        water={0.72}
+        depth={phone.value ? 120 : 196}
         from={0.03}
         to={phone.value ? 0.97 : 0.56}
         scale={phone.value ? 1.1 : 1.25}
         label={`${r.name} as a cargo ship`}
         point={chosen.value ?? pointed.value}
         onPoint={(id) => (pointed.value = id)}
+        onTouch={(id) => {
+          const k = p.parts.find((q) => q.id === id)?.kind;
+          if (k) openKinds.value = new Set([...openKinds.value, k]);
+          chosen.value = id;
+        }}
       />
       <div class="one-say">
         <button type="button" class="link" onClick={() => go({ sku: null })}>
@@ -77,13 +86,15 @@ export function Product(): JSX.Element {
           {x ? rangeSentence(x) : ''}
         </p>
       </div>
+      {x ? <PriceOnWater p={p} /> : null}
       <aside class="sheet breakdown">
         {x || r.units === 0 ? null : <CostField id={r.sku} />}
         {r.verdict === 'depends' && x ? (
           <div class="stack verdict">
-            <h2>It depends</h2>
-            <p>{turnSentence(r, p.rate)}</p>
-            <p>{leanSentence(r.odds)}</p>
+            <h2>It turns on {hangsOn(r)}</h2>
+            <p>
+              {turnSentence(r, p.rate).replace(/^It turns on [^.]*\. ?/, '')} {leanSentence(r.odds)}
+            </p>
             <p class="find-out">Worth finding out: {question(r)}</p>
           </div>
         ) : null}
@@ -92,20 +103,9 @@ export function Product(): JSX.Element {
           chosen={chosen.value}
           onChoose={(id) => (chosen.value = chosen.value === id ? null : id)}
         />
-        <ul class="kinds">
-          {(['measured', 'shared', 'assumed'] as const).map((k) => (
-            <li key={k} title={KIND[k].says}>
-              <Sample kind={k} /> {KIND[k].label}
-            </li>
-          ))}
-        </ul>
       </aside>
       <div class="one-more">
-        {part && chosen.value ? (
-          <Behind key={part.id} p={p} part={part} />
-        ) : (
-          <p class="hint">Touch a container or a line, and it says where the figure comes from.</p>
-        )}
+        {part && chosen.value ? <Behind key={part.id} p={p} part={part} /> : <span />}
         <History p={p} />
         {x ? <Decide p={p} /> : null}
       </div>
@@ -130,6 +130,13 @@ export const Sample = ({ kind }: { kind: e.Kind }): JSX.Element => (
   </svg>
 );
 
+/** Which kinds are opened. Stays while somebody walks from product to product. */
+const openKinds = signal<ReadonlySet<e.Kind>>(new Set(['measured']));
+const GROUP: Readonly<Record<e.Kind, string>> = {
+  measured: 'Printed for this product',
+  shared: 'Its part of shared bills',
+  assumed: 'Estimates',
+};
 function Parts(q: {
   p: ProductView;
   chosen: string | null;
@@ -146,24 +153,56 @@ function Parts(q: {
         <span>One sale brings in</span>
         <span class="num">{usd(p.shown.price * 10_000)}</span>
       </div>
-      {p.parts.map((c, i) => (
-        <button
-          key={c.id}
-          type="button"
-          class="part"
-          aria-pressed={q.chosen === c.id}
-          onClick={() => q.onChoose(c.id)}
-          onPointerEnter={() => (pointed.value = c.id)}
-          onFocus={() => (pointed.value = c.id)}
-        >
-          <Sample kind={c.kind} />
-          <span>
-            {c.name}
-            <span class="hide">, {KIND[c.kind].label}</span>
-          </span>
-          <span class="num">{usd((p.shown.parts[i] ?? 0) * 10_000).replace('$', '')}</span>
-        </button>
-      ))}
+      {(['measured', 'shared', 'assumed'] as const).map((k) => {
+        const mine = p.parts
+          .map((c, i) => ({ c, cents: p.shown.parts[i] ?? 0 }))
+          .filter((q) => q.c.kind === k);
+        if (mine.length === 0) return null;
+        const isOpen = openKinds.value.has(k);
+        return (
+          <div key={k} class="kind">
+            <button
+              type="button"
+              class="part group"
+              aria-expanded={isOpen}
+              title={KIND[k].says}
+              onClick={() => {
+                const next = new Set(openKinds.value);
+                if (!next.delete(k)) next.add(k);
+                openKinds.value = next;
+              }}
+            >
+              <Sample kind={k} />
+              <span>
+                {GROUP[k]}
+                <svg class="chev" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M4 6.5l4 4 4-4" />
+                </svg>
+              </span>
+              <span class="num">
+                {usd(mine.reduce((a, q) => a + q.cents, 0) * 10_000).replace('$', '')}
+              </span>
+            </button>
+            {isOpen
+              ? mine.map(({ c, cents: shown }) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    class="part one"
+                    aria-pressed={q.chosen === c.id}
+                    onClick={() => q.onChoose(c.id)}
+                    onPointerEnter={() => (pointed.value = c.id)}
+                    onFocus={() => (pointed.value = c.id)}
+                  >
+                    <span />
+                    <span>{c.name}</span>
+                    <span class="num">{usd(shown * 10_000).replace('$', '')}</span>
+                  </button>
+                ))
+              : null}
+          </div>
+        );
+      })}
       {x ? (
         <div class="part sum">
           <span />

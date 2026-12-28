@@ -1,7 +1,8 @@
 import type { ComponentChildren, JSX } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { look } from './look.ts';
-import { Shore, type Tide } from './shore.ts';
+import { onShore, Shore, type Tide } from './shore.ts';
+import { Water, type Afloat } from './Water.tsx';
 
 export interface Column<T> {
   readonly key: string;
@@ -32,6 +33,7 @@ interface Props<T> {
 }
 /** Width of the column with the names. Also written down in look.css. */
 const NAME = 212;
+const NONE: readonly Afloat[] = [];
 const TICKS = [-1000, -200, 0, 200, 1000];
 
 /**
@@ -144,6 +146,9 @@ export function ShoreList<T>(p: Props<T>): JSX.Element {
   const first = Math.max(0, Math.floor(top / row) - 3);
   const last = Math.min(p.rows.length, Math.ceil((top + size.h) / row) + 3);
   const mapHeight = map.current?.clientHeight ?? 0;
+  // When everything is in sight there is nothing to look over.
+  const fits = size.h > 0 && total <= size.h + 1;
+  const nothing = p.rows.length === 0;
   const grid = {
     '--sea': `${seaWidth}px`,
     '--cols': columns
@@ -154,18 +159,17 @@ export function ShoreList<T>(p: Props<T>): JSX.Element {
   };
 
   return (
-    <div class={`book sheet${narrow ? ' narrow' : ''}`} style={grid}>
+    <div
+      class={`book sheet${narrow ? ' narrow' : ''}${fits ? ' fits' : ''}${nothing ? ' nothing' : ''}`}
+      style={grid}
+    >
       <div class="colhead" aria-hidden="true">
         <span>Product</span>
         <span class="scale">
           {TICKS.filter(
             (c) => c === 0 || (seaWidth >= 300 ? true : seaWidth >= 170 && Math.abs(c) !== 200),
           ).map((c) => (
-            <i
-              class="num"
-              key={c}
-              style={{ left: `${shore.current && size.w ? shore.current.x(c) : seaWidth / 2}px` }}
-            >
+            <i class="num" key={c} style={{ left: `${onShore(seaWidth, c, p.reach)}px` }}>
               {c === 0 ? '0' : `${c < 0 ? '−' : ''}$${Math.abs(c) / 100}`}
             </i>
           ))}
@@ -216,11 +220,16 @@ export function ShoreList<T>(p: Props<T>): JSX.Element {
                 </div>
               );
             })}
-            {p.rows.length === 0 ? <div class="none">{p.empty}</div> : null}
+            {nothing ? (
+              <div class="none">
+                <Water ships={NONE} water={0.55} from={0} to={1} quay label="An empty quay" />
+                {p.empty}
+              </div>
+            ) : null}
           </div>
         </div>
       </div>
-      {narrow ? null : (
+      {narrow || fits ? null : (
         <div
           class="map"
           ref={map}

@@ -86,7 +86,7 @@ export function question(r: ProductRow): string {
   return `how much of “${r.reasonName}” is really for this product?`;
 }
 export const leanSentence = (odds: number | null): string =>
-  odds === null ? '' : `Counted ${100} fair ways, it makes money in ${Math.round(odds * 100)}.`;
+  odds === null ? '' : `Money is left in ${Math.round(odds * 100)} of 100 fair counts.`;
 
 export const PART: Readonly<Record<e.MonthPart, { readonly more: string; readonly less: string }>> =
   {
