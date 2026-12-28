@@ -18,7 +18,9 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["node", "vite/client"]
+    "types": ["node", "vite/client"],
+    "incremental": true,
+    "tsBuildInfoFile": "node_modules/.cache/tsc.json"
   },
   "include": ["packages", "apps", "scripts", "tests", "*.ts", "*.js"],
   "exclude": ["node_modules", "**/dist"]

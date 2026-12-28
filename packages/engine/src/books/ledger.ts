@@ -139,6 +139,12 @@ export class Ledger {
     return i;
   }
 
+  /** Somebody says what an unknown line is. Every line of that name follows. */
+  explain(kind: number, place: Place | null): void {
+    const k = this.kinds[kind];
+    if (k) this.kinds[kind] = { ...k, place };
+  }
+
   /** `day` is a day count. `payout` is the position the payout will have in `payouts`. */
   add(
     payout: number,
