@@ -1,0 +1,449 @@
+import { shareOut, toMicros, type Cents, type Micros } from '../money.ts';
+import { chance, quantile } from './chance.ts';
+import { costOfSales, type Batch, type CostOfSales } from './costs.ts';
+import {
+  billMissing,
+  forecastReturns,
+  learnDelay,
+  shopRate,
+  type ReturnsForecast,
+} from './later.ts';
+import { dayNumber } from './ledger.ts';
+import { daysIn, type Cell, type Months } from './months.ts';
+import type { Place } from './places.ts';
+
+/** Fair ways to share a bill. */
+export type Key = 'sales' | 'units' | 'bulk' | 'space' | 'equal';
+export type Kind = 'measured' | 'shared' | 'assumed';
+
+/** A real bill that covers many products. */
+export interface Bill {
+  readonly id: string;
+  readonly name: string;
+  readonly month: string;
+  /** What it cost, as a positive number. */
+  readonly cents: Cents;
+  /** Reasonable ways to share it, the most fitting one first. */
+  readonly keys: readonly Key[];
+  /** Exact shares, when a report says them. Then nothing is a guess. */
+  readonly exact?: ReadonlyMap<string, Cents> | undefined;
+  /** It would have to be paid with one product less, too. */
+  readonly stays: boolean;
+  /** How far a product's true part may lie from any of the ways. */
+  readonly loose: number;
+  /** Taken out of a payout by the marketplace, so the owner never pays it by hand. */
+  readonly fromPayout?: boolean | undefined;
+  /** The bill hasn't come yet and this is what it will probably be. */
+  readonly expected?: boolean | undefined;
+}
+
+export interface ProductFacts {
+  readonly sku: string;
+  readonly name: string;
+  readonly cubicFeet: number | null;
+  /** Average units on the shelf, per month. */
+  readonly onShelf?: ReadonlyMap<string, number> | undefined;
+  /** Share of returned units that could be sold again, when a returns report says so. */
+  readonly resold?: number | undefined;
+}
+export interface Shop {
+  readonly months: Months;
+  readonly products: ReadonlyMap<string, ProductFacts>;
+  readonly batches: readonly Batch[];
+  readonly bills: readonly Bill[];
+  /** What the files know up to. */
+  readonly today: string;
+}
+
+/** Something nobody measured, with its likely limits. */
+export interface Guess {
+  readonly id: 'toCome' | 'resold' | 'cost' | `bill:${string}`;
+  readonly best: number;
+  readonly low: number;
+  readonly high: number;
+}
+export interface Share {
+  readonly bill: Bill;
+  readonly best: Micros;
+  readonly by: Readonly<Partial<Record<Key, Micros>>>;
+  readonly kind: Kind;
+}
+export type Verdict = 'makes' | 'loses' | 'depends' | 'cantTell';
+export interface Reason {
+  /** The one thing the answer hangs on. */
+  readonly id: Guess['id'];
+  /** The value at which nothing is left. For returns a rate, for a bill the cents per sale. */
+  readonly turnsAt: number | null;
+  /** The amount of money for the month that this one question can move. */
+  readonly swing: Micros;
+  /** It can turn the answer by itself. */
+  readonly alone: boolean;
+}
+export interface Result {
+  readonly sku: string;
+  readonly month: string;
+  readonly units: number;
+  /** Money the file shows for these sales, by place, in micros of the whole month. */
+  readonly printed: Readonly<Partial<Record<Place, Micros>>>;
+  readonly cost: CostOfSales;
+  /** Cost of the sold units, or null when any of it is missing. */
+  readonly goods: Micros | null;
+  /** What returned goods that can be sold again are worth. */
+  readonly goodsBack: Micros;
+  readonly shares: readonly Share[];
+  readonly returns: ReturnsForecast;
+  /** What returns that haven't arrived will probably take. */
+  readonly toCome: Micros;
+  /** For the whole month, micros. */
+  readonly left: { readonly best: Micros; readonly low: Micros; readonly high: Micros } | null;
+  readonly verdict: Verdict;
+  readonly reasons: readonly Reason[];
+  readonly mix: { readonly measured: Micros; readonly shared: Micros; readonly assumed: Micros };
+}
+
+const DRAWS = 400;
+/** How often a product turns out to have no part in a bill that can't be traced. */
+const NOTHING = 0.2;
+/**
+ * The drawn range alone held 8 times out of 10 on the tuning businesses, because files never tell
+ * everything. These two numbers widen it to the 9 times it promises. They were set on the tuning
+ * set only. How they do on businesses that were not used is in docs/measurements.md.
+ */
+const EDGE = 0.045;
+const AIR = 0.008;
+/** Limits of the share of returned goods that can be sold again, when nobody knows it. */
+export const RESOLD = { best: 0.5, low: 0.15, high: 0.85 } as const;
+
+interface Work {
+  cell: Cell;
+  printed: Partial<Record<Place, Micros>>;
+  sum: Micros;
+  cost: CostOfSales;
+  goods: Micros | null;
+  unitCost: Micros;
+  forecast: ReturnsForecast;
+  /** What one more refund takes, before the value of the goods. */
+  perReturn: Micros;
+  resold: { best: number; low: number; high: number; known: boolean };
+  keys: Record<Key, number>;
+}
+
+/** The results of all products for one month. */
+export function results(shop: Shop, month: string, asOf = shop.today): Result[] {
+  const { months } = shop;
+  const today = dayNumber(asOf);
+  const row = months.cells.get(month);
+  if (!row) return [];
+  const delay = learnDelay(
+    [...months.sales.back.values()].flat().filter(([, on]) => on <= today),
+    today,
+  );
+  const rate = shopRate(months, today, delay);
+  const work: Work[] = [];
+  for (const cell of row.values()) {
+    const facts = shop.products.get(cell.sku);
+    const printed: Partial<Record<Place, Micros>> = {};
+    let sum = 0;
+    for (const [place, cents] of Object.entries(cell.by) as [Place, Cents][]) {
+      printed[place] = toMicros(cents);
+      sum += toMicros(cents);
+    }
+    const cost = costOfSales(shop.batches, months.sales, cell.sku, month, today);
+    const forecast = forecastReturns(months, cell.sku, month, today, delay, rate);
+    const units = Math.max(1, cell.units);
+    const price = (printed.price ?? 0) / units;
+    // Commission of units that came back was returned, so use the part per kept unit.
+    const keptUnits = Math.max(1, cell.units - cell.returned);
+    const commission = -(printed.commission ?? 0) / keptUnits;
+    const known = facts?.resold;
+    const feet = facts?.cubicFeet ?? null;
+    work.push({
+      cell,
+      printed,
+      sum,
+      cost,
+      forecast,
+      goods: cost.missing > 0 || (cost.known === 0 && cell.units > 0) ? null : cost.total,
+      unitCost: cost.known > 0 ? cost.total / cost.known : 0,
+      perReturn: price - commission + Math.min(commission * 0.2, 5_000_000),
+      resold:
+        known !== undefined
+          ? { best: known, low: known, high: known, known: true }
+          : { ...RESOLD, known: false },
+      keys: {
+        sales: Math.max(0, cell.by.price ?? 0),
+        units: cell.units,
+        bulk: feet === null ? 0 : feet * cell.units,
+        space: feet === null ? 0 : feet * (facts?.onShelf?.get(month) ?? cell.units),
+        equal: cell.units > 0 ? 1 : 0,
+      },
+    });
+  }
+  const bills = allBills(shop, month, today);
+  const total = { sales: 0, units: 0, bulk: 0, space: 0, equal: 0 } as Record<Key, number>;
+  for (const w of work) for (const k of Object.keys(total) as Key[]) total[k] += w.keys[k];
+
+  // Best shares: the most fitting way, and every penny of the bill given out.
+  const parts = bills.map((bill) => {
+    const usable = bill.keys.filter((k) => total[k] > 0);
+    const keys =
+      usable.length > 0
+        ? usable
+        : (['sales', 'units', 'equal'] as const).filter((k) => total[k] > 0).slice(0, 1);
+    const main = keys[0];
+    const whole = toMicros(bill.cents);
+    const best = bill.exact
+      ? work.map((w) => toMicros(bill.exact?.get(w.cell.sku) ?? 0))
+      : ((main
+          ? shareOut(
+              whole,
+              work.map((w) => w.keys[main]),
+            )
+          : null) ?? work.map(() => 0));
+    return { bill, keys, whole, best };
+  });
+
+  // Possible worlds. All products are drawn together, because what one doesn't pay another does.
+  const dice = chance(`${month}|${work.length}`);
+  const drawn = work.map(() => new Float64Array(DRAWS));
+  const weights = new Float64Array(work.length);
+  for (let d = 0; d < DRAWS; d++) {
+    parts.forEach(({ bill, keys, whole }) => {
+      if (bill.exact || keys.length === 0) return;
+      // Which way of sharing is right? Mostly the fitting one, sometimes a mix.
+      const pull = keys.map((_, i) => dice.gamma(i === 0 ? 1.6 : 0.5));
+      const all = pull.reduce((a, b) => a + b, 0) || 1;
+      let sum = 0;
+      for (let i = 0; i < work.length; i++) {
+        const w = work[i] as Work;
+        let x = 0;
+        keys.forEach((k, j) => (x += ((pull[j] ?? 0) / all) * (w.keys[k] / total[k])));
+        // A bill nobody can trace may have nothing at all to do with a product.
+        x *= bill.loose >= 0.5 && dice.next() < NOTHING ? 0 : Math.exp(bill.loose * dice.bell());
+        weights[i] = x;
+        sum += x;
+      }
+      const size = bill.expected ? whole * Math.exp(0.18 * dice.bell()) : whole;
+      if (sum > 0)
+        for (let i = 0; i < work.length; i++)
+          (drawn[i] as Float64Array)[d]! -= (size * (weights[i] as number)) / sum;
+    });
+    for (let i = 0; i < work.length; i++) {
+      const w = work[i] as Work;
+      const r = w.resold.known
+        ? w.resold.best
+        : w.resold.low + (w.resold.high - w.resold.low) * between(dice.next(), dice.next());
+      const more =
+        w.forecast.exposureLeft > 0
+          ? dice.poisson(
+              (dice.gamma(w.forecast.shape) / w.forecast.scale) * w.forecast.exposureLeft,
+            )
+          : 0;
+      // Returned units go back to an unknown batch, bills are rounded. Small, and never quite zero.
+      const dust = (0.012 * (w.goods ?? 0) + 0.003 * Math.abs(w.sum)) * dice.bell();
+      const wrong =
+        w.cost.guessed > 0
+          ? (w.goods ?? 0) * (w.cost.guessed / Math.max(1, w.cost.known)) * 0.12 * dice.bell()
+          : 0;
+      (drawn[i] as Float64Array)[d]! +=
+        r * w.unitCost * (w.cell.returned + more) - more * w.perReturn - wrong + dust;
+    }
+  }
+
+  return work.map((w, i) => {
+    const shares: Share[] = parts.map(({ bill, keys, whole, best }) => ({
+      bill,
+      best: best[i] ?? 0,
+      by: bill.exact
+        ? {}
+        : Object.fromEntries(keys.map((k) => [k, (whole * w.keys[k]) / total[k]])),
+      kind: bill.expected ? 'assumed' : bill.exact ? 'measured' : 'shared',
+    }));
+    const shared = shares.reduce((a, s) => a + s.best, 0);
+    const exact = shares.filter((s) => s.bill.exact).reduce((a, s) => a + s.best, 0);
+    const toCome = Math.round(w.forecast.toCome * (w.perReturn - w.resold.best * w.unitCost));
+    const goodsBack = Math.round(w.resold.best * w.unitCost * w.cell.returned);
+    const mix = {
+      measured: Math.abs(w.goods ?? 0) + Math.abs(w.sum - (w.printed.price ?? 0)) + exact,
+      shared: shares.filter((s) => s.kind === 'shared').reduce((a, s) => a + s.best, 0),
+      assumed:
+        Math.abs(toCome) +
+        goodsBack +
+        shares.filter((s) => s.kind === 'assumed').reduce((a, s) => a + s.best, 0),
+    };
+    const base = {
+      sku: w.cell.sku,
+      month,
+      units: w.cell.units,
+      printed: w.printed,
+      cost: w.cost,
+      goods: w.goods,
+      goodsBack,
+      shares,
+      returns: w.forecast,
+      toCome,
+      mix,
+    };
+    if (w.goods === null) return { ...base, left: null, verdict: 'cantTell' as const, reasons: [] };
+    const best = w.sum - w.goods + goodsBack - toCome - shared;
+    const sorted = (drawn[i] as Float64Array).map((x) => x + w.sum - (w.goods ?? 0) - exact).sort();
+    const air = AIR * Math.abs(w.printed.price ?? 0);
+    const low = Math.min(best, Math.round(quantile(sorted, EDGE) - air));
+    const high = Math.max(best, Math.round(quantile(sorted, 1 - EDGE) + air));
+    const { worst, luckiest, reasons } = press(w, shares, best);
+    const verdict: Verdict =
+      Math.min(low, worst) >= 0 ? 'makes' : Math.max(high, luckiest) < 0 ? 'loses' : 'depends';
+    return {
+      ...base,
+      left: { best, low, high },
+      verdict,
+      reasons: verdict === 'depends' ? reasons : reasons.filter((r) => r.swing > 0),
+    };
+  });
+}
+const between = (a: number, b: number): number => (a + b) / 2;
+
+/** Moves each unknown to both of its limits and sees whether the answer turns. */
+function press(
+  w: Work,
+  shares: readonly Share[],
+  best: Micros,
+): { worst: Micros; luckiest: Micros; reasons: Reason[] } {
+  let worst = best;
+  let luckiest = best;
+  const reasons: Reason[] = [];
+  const add = (id: Reason['id'], down: Micros, up: Micros, turnsAt: number | null) => {
+    // `down` and `up` are what the result would lose or gain at the limits of this one question.
+    worst -= down;
+    luckiest += up;
+    if (down + up <= 0) return;
+    reasons.push({
+      id,
+      swing: down + up,
+      alone: best >= 0 ? best - down < 0 : best + up >= 0,
+      turnsAt,
+    });
+  };
+  for (const s of shares) {
+    const ways = Object.values(s.by);
+    if (s.bill.exact || ways.length === 0) continue;
+    const most = Math.max(...ways, s.best);
+    const least = Math.min(...ways, s.best);
+    const each = Math.max(1, w.cell.units);
+    add(`bill:${s.bill.id}`, most - s.best, s.best - least, Math.round((s.best + best) / each));
+  }
+  const f = w.forecast;
+  const perReturn = w.perReturn - w.resold.best * w.unitCost;
+  if (f.exposureLeft > 0.5) {
+    // Eight times out of ten the number still to come lies between these two.
+    const spread = 1.28 * Math.sqrt(f.toCome + (f.toCome * f.exposureLeft) / f.scale);
+    const fewer = Math.max(0, f.toCome - spread);
+    const more = f.toCome + spread;
+    const sold = Math.max(1, w.cell.units);
+    const turns = perReturn > 0 ? (f.arrived + f.toCome + best / perReturn) / sold : null;
+    add(
+      'toCome',
+      (more - f.toCome) * perReturn,
+      (f.toCome - fewer) * perReturn,
+      turns !== null && turns >= 0 && turns <= 1 ? turns : null,
+    );
+  }
+  const back = (w.cell.returned + f.toCome) * w.unitCost;
+  if (!w.resold.known && back > 0) {
+    const turns = w.resold.best - best / back;
+    add(
+      'resold',
+      (w.resold.best - w.resold.low) * back,
+      (w.resold.high - w.resold.best) * back,
+      turns >= 0 && turns <= 1 ? turns : null,
+    );
+  }
+  if (w.cost.guessed > 0 && w.goods) {
+    const off = w.goods * (w.cost.guessed / Math.max(1, w.cost.known)) * 0.15;
+    add('cost', off, off, null);
+  }
+  reasons.sort((a, b) => Number(b.alone) - Number(a.alone) || b.swing - a.swing);
+  return { worst, luckiest, reasons };
+}
+
+/** The pool of the files and the owner's own bills, as bills of one month. */
+export function allBills(shop: Shop, month: string, today: number): Bill[] {
+  const out: Bill[] = shop.bills.filter((b) => b.month === month);
+  const named = new Set(out.map((b) => b.id));
+  const fromPool = (
+    id: string,
+    place: Place,
+    name: string,
+    keys: readonly Key[],
+    loose: number,
+    stays: boolean,
+  ) => {
+    if (named.has(id)) return;
+    const cents = shop.months.pool
+      .filter((p) => p.month === month && p.place === place)
+      .reduce((a, p) => a + p.cents, 0);
+    if (cents < 0)
+      out.push({ id, name, month, cents: -cents, keys, stays, loose, fromPayout: true });
+  };
+  fromPool('shelf', 'shelf', 'Storage at Amazon', ['space', 'bulk', 'units'], 0.12, false);
+  fromPool('oldStock', 'oldStock', 'Storage for old stock', ['space', 'bulk'], 0.5, false);
+  fromPool('adverts', 'adverts', 'Adverts', ['sales', 'units'], 0.55, false);
+  fromPool('plan', 'plan', 'Amazon’s monthly plan', ['sales', 'equal', 'units'], 0.1, true);
+  fromPool('inbound', 'inbound', 'Sending stock in', ['bulk', 'units'], 0.25, false);
+  fromPool('deals', 'deals', 'Deals and coupons', ['sales', 'units'], 0.5, false);
+  fromPool('removal', 'removal', 'Taking stock back', ['units', 'bulk'], 0.7, false);
+  for (const [place, id, name, keys, loose] of [
+    ['shelf', 'shelf', 'Storage at Amazon', ['space', 'bulk', 'units'], 0.12],
+    ['adverts', 'adverts', 'Adverts', ['sales', 'units'], 0.55],
+  ] as const) {
+    if (out.some((b) => b.id === id)) continue;
+    const m = billMissing(shop.months, month, place, today);
+    if (m && m.likely < 0)
+      out.push({
+        id,
+        name,
+        month,
+        cents: -m.likely,
+        keys,
+        stays: false,
+        loose,
+        expected: true,
+        fromPayout: true,
+      });
+  }
+  return out;
+}
+
+export interface Finished {
+  /** 0 to 1: how much of the late money of this month has arrived. */
+  readonly share: number;
+  readonly refundsToCome: number;
+  readonly toCome: Micros;
+  readonly billsToCome: readonly Bill[];
+}
+export function finished(
+  shop: Shop,
+  month: string,
+  list: readonly Result[],
+  asOf = shop.today,
+): Finished {
+  const refundsToCome = list.reduce((a, r) => a + r.returns.toCome, 0);
+  const toCome = list.reduce((a, r) => a + r.toCome, 0);
+  const billsToCome = allBills(shop, month, dayNumber(asOf)).filter((b) => b.expected);
+  const late = billsToCome.reduce((a, b) => a + toMicros(b.cents), 0) + Math.max(0, toCome);
+  const here =
+    list.reduce((a, r) => a + Math.abs(r.printed.refund ?? 0), 0) +
+    allBills(shop, month, dayNumber(asOf))
+      .filter((b) => !b.expected)
+      .reduce((a, b) => a + toMicros(b.cents), 0);
+  const running = dayNumber(asOf) < dayNumber(`${month}-01`) + daysIn(month);
+  const share = late + here > 0 ? here / (late + here) : 1;
+  return {
+    share: running
+      ? Math.min(share, (dayNumber(asOf) - dayNumber(`${month}-01`) + 1) / daysIn(month))
+      : share,
+    refundsToCome,
+    toCome,
+    billsToCome,
+  };
+}

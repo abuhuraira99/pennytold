@@ -52,13 +52,13 @@ export const SHOPS: readonly Shop[] = [
         item('lunchbox', {
           perDay: 21,
           returns: 0.07,
-          returnsLater: { day: 35, rate: 0.14 },
+          returnsLater: { day: 35, rate: 0.16 },
           returnDays: 34,
           resell: 0.25,
           batches: deliveries(21, [520, 705]),
           price: 2499,
           ads: 190,
-          brandPull: 7,
+          brandPull: 2.6,
         }),
         item('teapot', {
           perDay: 4.2,

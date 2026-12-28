@@ -340,7 +340,8 @@ export function live(
         if (!t || t.units === 0) return 0;
         if (bill.cause === 'space') return volumeDays.get(month)?.get(p.sku) ?? 0;
         if (bill.cause === 'units') return t.units;
-        if (bill.cause === 'brand') return p.brandPull;
+        // Adverts go where the sales come from, but some products need far more of them than others.
+        if (bill.cause === 'brand') return p.brandPull * t.revenue;
         return 1;
       };
       const all = b.products.reduce((a, p) => a + weight(p), 0);
