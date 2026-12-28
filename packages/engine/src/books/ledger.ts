@@ -59,7 +59,11 @@ class Column<T extends Float64Array | Int32Array | Uint16Array> {
 class Names {
   readonly list: string[] = [];
   private readonly at = new Map<string, number>();
+  // The lines of one order follow each other, so the last name is asked for again and again.
+  private last = '';
+  private lastId = -1;
   id(name: string): number {
+    if (name === this.last && this.lastId >= 0) return this.lastId;
     let i = this.at.get(name);
     if (i === undefined) {
       i = this.list.length;
@@ -68,6 +72,8 @@ class Names {
       this.list.push(own);
       this.at.set(own, i);
     }
+    this.last = this.list[i] as string;
+    this.lastId = i;
     return i;
   }
   find(name: string): number {

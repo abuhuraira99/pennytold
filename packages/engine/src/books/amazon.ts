@@ -146,6 +146,25 @@ function valid(y: number, m: number, d: number): number | null {
   return dayNumber(`${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
 }
 
+/** Where each column stands. Looked up once per file instead of a million times. */
+interface Places {
+  readonly id: number;
+  readonly total: number;
+  readonly currency: number;
+  readonly start: number;
+  readonly end: number;
+  readonly deposit: number;
+  readonly amount: number;
+  readonly transaction: number;
+  readonly type: number;
+  readonly line: number;
+  readonly day: number;
+  readonly time: number;
+  readonly sku: number;
+  readonly order: number;
+  readonly quantity: number;
+}
+
 interface Open {
   position: number;
   id: string;
@@ -166,14 +185,14 @@ export class SettlementReader {
   private rest = '';
   private delimiter = '\t';
   private col: Record<string, number> | null = null;
+  private at: Places | null = null;
   private width = 0;
   private row = 0;
   private decimals: Decimals = null;
   private readonly open = new Map<string, Open>();
   private last: Open | null = null;
   private stopped = false;
-  private lastKind = '';
-  private lastKindId = 0;
+  private readonly kinds = new Map<string, { t: string; a: string; id: number }[]>();
   private lastDay = '';
   private lastDayNumber = 0;
 
@@ -214,26 +233,26 @@ export class SettlementReader {
       this.header(text);
       return;
     }
-    const c = this.col;
+    const c = this.at as Places;
     let cells = text.split(this.delimiter);
     if (this.delimiter !== '\t' && text.includes('"')) cells = unquote(text, this.delimiter);
     if (cells.length < this.width - 6) {
       this.troubles.push({ what: 'shortLine', row: this.row });
       return;
     }
-    const get = (k: string): string => cells[c[k] ?? -1] ?? '';
-    const id = get('settlement-id');
+    const get = (i: number): string => (i < 0 ? '' : (cells[i] ?? ''));
+    const id = get(c.id);
     let p = this.last && this.last.id === id ? this.last : this.open.get(id);
     if (!p) p = this.begin(id);
     this.last = p;
-    const stated = get('total-amount');
-    const digits = minorDigits(p.currency || get('currency') || 'USD');
+    const stated = get(c.total);
+    const digits = minorDigits(p.currency || get(c.currency) || 'USD');
     if (stated !== '') {
       // The first row of a payout carries its dates and its total, and no money of its own.
-      p.currency = get('currency') || p.currency;
-      p.start = get('settlement-start-date');
-      p.end = get('settlement-end-date');
-      p.deposit = get('deposit-date');
+      p.currency = get(c.currency) || p.currency;
+      p.start = get(c.start);
+      p.end = get(c.end);
+      p.deposit = get(c.deposit);
       const total = toMinor(stated, minorDigits(p.currency || 'USD'), this.decimals);
       if (!total) this.troubles.push({ what: 'badAmount', row: this.row, text: stated });
       else {
@@ -241,9 +260,9 @@ export class SettlementReader {
         p.stated = total.amount;
       }
     }
-    const raw = get('amount');
+    const raw = get(c.amount);
     if (raw === '') {
-      if (stated === '' && get('transaction-type') !== '')
+      if (stated === '' && get(c.transaction) !== '')
         this.troubles.push({ what: 'badAmount', row: this.row, text: '' });
       return;
     }
@@ -253,13 +272,16 @@ export class SettlementReader {
       return;
     }
     this.learn(value.decimals, raw);
-    const [t, a, d] = [get('transaction-type'), get('amount-type'), get('amount-description')];
-    const kindKey = `${t}\t${a}\t${d}`;
-    if (kindKey !== this.lastKind) {
-      this.lastKind = kindKey;
-      this.lastKindId = this.ledger.kindId(t, a, d);
+    const [t, a, d] = [get(c.transaction), get(c.type), get(c.line)];
+    // Few different kinds, so they are kept by description first.
+    let list = this.kinds.get(d);
+    if (!list) this.kinds.set(d, (list = []));
+    let kind = list.find((k) => k.t === t && k.a === a)?.id;
+    if (kind === undefined) {
+      kind = this.ledger.kindId(t, a, d);
+      list.push({ t, a, id: kind });
     }
-    const when = get('posted-date') || get('posted-date-time');
+    const when = get(c.day) || get(c.time);
     if (when !== this.lastDay) {
       const n = toDay(when);
       if (n === null && when !== '')
@@ -272,11 +294,11 @@ export class SettlementReader {
     if (p.skip) return;
     this.ledger.add(
       p.position,
-      this.lastKindId,
+      kind,
       this.lastDayNumber,
-      get('sku'),
-      get('order-id'),
-      Number(get('quantity-purchased')) || 0,
+      get(c.sku),
+      get(c.order),
+      Number(get(c.quantity)) || 0,
       value.amount,
       this.row,
     );
@@ -309,6 +331,24 @@ export class SettlementReader {
       return;
     }
     this.col = col;
+    const at = (name: string): number => col[name] ?? -1;
+    this.at = {
+      id: at('settlement-id'),
+      total: at('total-amount'),
+      currency: at('currency'),
+      start: at('settlement-start-date'),
+      end: at('settlement-end-date'),
+      deposit: at('deposit-date'),
+      amount: at('amount'),
+      transaction: at('transaction-type'),
+      type: at('amount-type'),
+      line: at('amount-description'),
+      day: at('posted-date'),
+      time: at('posted-date-time'),
+      sku: at('sku'),
+      order: at('order-id'),
+      quantity: at('quantity-purchased'),
+    };
     this.width = names.length;
   }
 

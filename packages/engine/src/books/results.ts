@@ -448,10 +448,11 @@ export function finished(
   const toCome = list.reduce((a, r) => a + r.toCome, 0);
   const billsToCome = allBills(shop, month, dayNumber(asOf)).filter((b) => b.expected);
   const late = billsToCome.reduce((a, b) => a + toMicros(b.cents), 0) + Math.max(0, toCome);
+  // Only money that comes late says how finished a month is. Rent and adverts are there on time.
   const here =
     list.reduce((a, r) => a + Math.abs(r.printed.refund ?? 0), 0) +
     allBills(shop, month, dayNumber(asOf))
-      .filter((b) => !b.expected)
+      .filter((b) => !b.expected && (b.id === 'shelf' || b.id === 'oldStock'))
       .reduce((a, b) => a + toMicros(b.cents), 0);
   const running = dayNumber(asOf) < dayNumber(`${month}-01`) + daysIn(month);
   const share = late + here > 0 ? here / (late + here) : 1;

@@ -135,7 +135,15 @@ export interface History {
 
 const DAY = 86_400_000;
 /** Plain calendar arithmetic on days written as 2026-09-01. */
+const DATES = new Map<string, string[]>();
 export function dayAfter(start: string, n: number): string {
+  // Simulations ask for the same few hundred days a million times.
+  let known = DATES.get(start);
+  if (!known) DATES.set(start, (known = []));
+  if (n < 0) return dayFrom(start, n);
+  return (known[n] ??= dayFrom(start, n));
+}
+function dayFrom(start: string, n: number): string {
   return new Date(Date.parse(`${start}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
 }
 export const daysBetween = (a: string, b: string): number =>
