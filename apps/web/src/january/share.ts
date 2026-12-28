@@ -50,7 +50,7 @@ function shoreline(list: readonly Row[], h: number): string {
     return d;
   };
   const H = list.length * h;
-  return `<svg class="sea" viewBox="0 0 ${w} ${H}" width="${w}" height="${H}" aria-hidden="true"><rect width="${w}" height="${H}" fill="#f7e6e0"/><rect x="${x0}" width="${x0}" height="${H}" fill="#ffd5ca"/><path d="M${w} 0${edge((r) => Math.min(r.after ?? 0, r.before ?? 0))}L${w} ${H}z" fill="#1d7682" opacity=".45"/><path d="M${w} 0${edge((r) => r.before ?? 0)}L${w} ${H}z" fill="#1d7682"/><path d="M${x0} 0V${H}" stroke="#06303a" stroke-width="2"/></svg>`;
+  return `<svg class="sea" viewBox="0 0 ${w} ${H}" width="${w}" height="${H}" aria-hidden="true"><rect width="${w}" height="${H}" fill="#f8e0dc"/><rect x="${x0}" width="${x0}" height="${H}" fill="#ffd5ca"/><path d="M${w} 0${edge((r) => Math.min(r.after ?? 0, r.before ?? 0))}L${w} ${H}z" fill="#1d7682" opacity=".45"/><path d="M${w} 0${edge((r) => r.before ?? 0)}L${w} ${H}z" fill="#1d7682"/><path d="M${x0} 0V${H}" stroke="#06303a" stroke-width="2"/></svg>`;
 }
 
 /**
@@ -78,10 +78,10 @@ export function pageText(): string {
   const pile = (n: number, label: string, says: string) =>
     n ? `<li><b>${n.toLocaleString('en-US')}</b> ${label}<span>${says}</span></li>` : '';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>January fees, ${safe(name)}</title><style>
-*{box-sizing:border-box;margin:0}body{font:500 17px/1.5 "Trebuchet MS","Segoe UI",sans-serif;color:#06303a;background:#f7e6e0}
+*{box-sizing:border-box;margin:0}body{font:500 17px/1.5 "Trebuchet MS","Segoe UI",sans-serif;color:#06303a;background:#f8e0dc}
 .sky{background:linear-gradient(#eeb5b0,#fbe7dc);padding:56px 24px 84px}.in{max-width:920px;margin:0 auto}h1{font-size:40px;line-height:1.12;letter-spacing:-.01em;margin:10px 0 14px;text-wrap:balance}h2{font-size:24px;margin:0 0 6px}p{max-width:62ch}
 .card{background:#fffaf7;border-radius:28px;padding:30px 32px;margin:0 auto 22px;max-width:968px;box-shadow:0 20px 48px -22px rgb(6 48 58/.35)}.first{margin-top:-52px}
-ul.p{list-style:none;padding:0;display:grid;gap:10px;margin-top:14px}ul.p li{background:#f7e6e0;border-radius:16px;padding:12px 18px}ul.p b{font-size:24px;margin-right:4px}ul.p span{display:block;font-size:15px;color:#3f6169}
+ul.p{list-style:none;padding:0;display:grid;gap:10px;margin-top:14px}ul.p li{background:#f8e0dc;border-radius:16px;padding:12px 18px}ul.p b{font-size:24px;margin-right:4px}ul.p span{display:block;font-size:15px;color:#3f6169}
 .t{display:grid;grid-template-columns:220px 1fr;gap:0 18px;margin-top:18px;align-items:start}.sea{border-radius:18px;margin-top:40px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}thead th{height:40px;font-size:14px;color:#3f6169;text-align:right;font-weight:600}thead th:first-child,tbody th,.w{text-align:left}tbody tr{height:${H}px}tbody th{font-weight:600;line-height:1.2}small{display:block;font-size:13px;color:#3f6169;font-weight:500}td{text-align:right;padding-left:12px;white-space:nowrap}
 .how p{font-size:15px;color:#3f6169;margin-top:8px}a{color:#9d2f1b}@media(max-width:720px){h1{font-size:30px}.t{grid-template-columns:1fr}.sea{display:none}.w,thead th:last-child{display:none}.card{padding:22px 18px}}@media print{body{background:#fff}.card{box-shadow:none;break-inside:avoid}.sky{padding:20px}}
 </style></head><body><header class="sky"><div class="in"><p>${safe(name)}, ${dayWords(today)}</p><h1>${headline(t, isPast)}</h1><p>${t.withSales > 0 ? `If as much is sold as now, the new Amazon fees ${t.perMonth < 0 ? 'take' : 'leave'} about ${whole(Math.abs(t.perMonth))} ${t.perMonth < 0 ? '' : 'more '}a month.` : ''} The comparison is a normal month under last year’s fees and one under the fees of 2027.</p></div></header>

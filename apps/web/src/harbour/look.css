@@ -27,8 +27,8 @@
   --ink: #06303a;
   --soft: #3f6169;
   --paper: #fffaf7;
-  --tint: #f7e6e0;
-  --tint2: #f1d3cb;
+  --tint: #f8e0dc;
+  --tint2: #f1cdc7;
   --sky1: #eeb5b0;
   --sky2: #fbe7dc;
   --sun: #fff4ec;
@@ -55,6 +55,11 @@
   --crane: #c8462d;
   --crane2: #9d2f1b;
   --shadow: 0 20px 48px -22px rgb(6 48 58 / 0.42);
+  --shine: #fff;
+  --shadow-near: 0 14px 34px -14px rgb(0 0 0 / 0.45);
+  --shadow-thumb: 0 4px 10px -3px rgb(0 0 0 / 0.5);
+  --dusk: linear-gradient(#eeb5b0 50%, #0d5160 50%);
+  --dawn: linear-gradient(#b9d9d6 50%, #97402d 50%);
   --out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --move: cubic-bezier(0.65, 0, 0.35, 1);
   --sheet: 28px;
@@ -334,7 +339,7 @@ noscript {
   opacity: 0.75;
 }
 .b-hi {
-  stroke: #fff;
+  stroke: var(--shine);
   stroke-width: 1;
   opacity: 0.35;
   fill: none;
@@ -422,7 +427,7 @@ noscript {
 .lens {
   display: block;
   border-radius: 50%;
-  box-shadow: 0 14px 34px -14px rgb(0 0 0 / 0.45);
+  box-shadow: var(--shadow-near);
   overflow: hidden;
 }
 .mk2 {
@@ -536,10 +541,10 @@ noscript {
   border-radius: 50%;
 }
 .dot.dusk {
-  background: linear-gradient(#eeb5b0 50%, #0d5160 50%);
+  background: var(--dusk);
 }
 .dot.dawn {
-  background: linear-gradient(#b9d9d6 50%, #97402d 50%);
+  background: var(--dawn);
 }
 .btn {
   white-space: nowrap;
@@ -559,6 +564,25 @@ noscript {
     background-color 0.18s;
 }
 .btn:active {
+  transform: scale(0.97);
+}
+.btn:disabled {
+  background: var(--tint2);
+  color: var(--soft);
+  cursor: not-allowed;
+}
+.btn:disabled:active {
+  transform: none;
+}
+.pills > button,
+.sorts button {
+  transition:
+    transform 0.16s var(--out),
+    background-color 0.18s,
+    color 0.18s;
+}
+.pills > button:active,
+.sorts button:active {
   transform: scale(0.97);
 }
 .btn.quiet {
@@ -663,7 +687,7 @@ input[type='range']::-webkit-slider-thumb {
   margin-top: -9px;
   background: var(--paper);
   border: 8px solid var(--act);
-  box-shadow: 0 4px 10px -3px rgb(0 0 0 / 0.5);
+  box-shadow: var(--shadow-thumb);
 }
 input[type='range']::-moz-range-thumb {
   width: 12px;

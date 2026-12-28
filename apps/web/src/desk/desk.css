@@ -40,11 +40,6 @@
 .stack > .field {
   width: 100%;
 }
-.btn:disabled {
-  background: var(--tint2);
-  color: var(--soft);
-  cursor: default;
-}
 
 /* The clients in the morning */
 .clients {
@@ -69,15 +64,15 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-  margin: 0 -10px;
+  margin: 0 -8px;
   color: var(--paper);
   font-weight: 600;
   text-align: center;
 }
 .clients-in {
-  margin-top: 38px;
+  margin-top: 40px;
   display: grid;
-  gap: 14px;
+  gap: 16px;
 }
 .clients-in > .small {
   text-align: center;
@@ -86,13 +81,13 @@
   list-style: none;
   padding: 0;
   display: grid;
-  gap: 10px;
+  gap: 8px;
 }
 .client {
   position: relative;
   display: flex;
   align-items: center;
-  padding-right: 14px;
+  padding-right: 16px;
 }
 .client-open {
   flex: 1;
@@ -102,10 +97,10 @@
       220px,
       1.7fr
     );
-  gap: 8px 22px;
+  gap: 8px 24px;
   align-items: center;
   text-align: left;
-  padding: 16px 12px 16px 26px;
+  padding: 16px 12px 16px 28px;
   border-radius: var(--sheet);
 }
 .client-open:focus-visible {
@@ -136,7 +131,7 @@
 .client-todo {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 .client-todo i {
   font-style: normal;
@@ -144,7 +139,7 @@
   font-weight: 600;
   background: var(--tint);
   border-radius: 99px;
-  padding: 5px 13px;
+  padding: 4px 12px;
 }
 .client-todo em {
   font-style: normal;
@@ -192,7 +187,7 @@
 .client-bar {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 20px;
   padding: 0 28px;
 }
 .client-bar > b {
@@ -210,7 +205,7 @@
 }
 .pills.soft > * {
   font-size: 15px;
-  padding: 7px 14px;
+  padding: 8px 16px;
 }
 .count {
   font-style: normal;
@@ -219,29 +214,29 @@
   color: var(--on-act);
   border-radius: 99px;
   padding: 1px 8px;
-  margin-left: 7px;
+  margin-left: 8px;
 }
 .client-view > .problem {
   margin: 12px 28px 0;
 }
 .notice {
   margin: 12px 28px 0;
-  padding: 16px 22px;
+  padding: 16px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px 22px;
+  gap: 16px 24px;
   flex-wrap: wrap;
 }
 .notice.plain {
-  padding: 0 0 0 6px;
+  padding: 0 0 0 8px;
   justify-content: start;
 }
 .notice.plain .btn {
   background: var(--paper);
   min-height: 38px;
   font-size: 15px;
-  padding: 6px 16px;
+  padding: 8px 16px;
 }
 .notice.keep {
   align-items: end;
@@ -261,7 +256,7 @@
 /* Products of a month */
 .result.products {
   background: none;
-  padding-top: 14px;
+  padding-top: 16px;
   height: calc(100dvh - 84px - 46px);
   min-height: 720px;
   grid-template-rows: auto auto auto auto minmax(340px, 1fr);
@@ -279,13 +274,13 @@
 .since {
   background: var(--dry);
   border-radius: 16px;
-  padding: 9px 16px;
-  margin-top: 10px;
+  padding: 8px 16px;
+  margin-top: 8px;
   width: fit-content;
 }
 .why {
   flex-basis: 100%;
-  padding: 22px 26px;
+  padding: 24px 28px;
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   gap: 20px 44px;
@@ -359,13 +354,13 @@
 }
 .movers {
   display: grid;
-  gap: 5px;
-  margin-top: 10px !important;
+  gap: 4px;
+  margin-top: 8px !important;
 }
 .movers li {
   display: flex;
   justify-content: space-between;
-  gap: 14px;
+  gap: 16px;
 }
 .convoy {
   grid-column: 1 / -1;
@@ -381,16 +376,17 @@
   min-width: 132px;
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
   text-align: left;
-  padding: 8px 14px 8px 9px;
+  padding: 8px 16px 8px 8px;
   border-radius: 99px;
   background: color-mix(in srgb, var(--paper) 62%, transparent);
   line-height: 1.2;
 }
 .convoy button:disabled {
-  opacity: 0.55;
-  cursor: default;
+  background: none;
+  color: var(--soft);
+  cursor: not-allowed;
 }
 .convoy .lens {
   box-shadow: none;
@@ -402,7 +398,7 @@
 .find-out {
   background: var(--tint);
   border-radius: 16px;
-  padding: 11px 16px;
+  padding: 12px 16px;
 }
 
 /* One product */
@@ -411,7 +407,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 400px;
   gap: 0 28px;
-  padding: 14px 28px 40px;
+  padding: 16px 28px 40px;
   align-items: start;
 }
 /* The sky of the product goes up to the top of the page, behind the names. */
@@ -438,14 +434,14 @@
   pointer-events: auto;
 }
 .one-say h1 {
-  margin: 8px 0 6px;
+  margin: 8px 0 8px;
   font-size: 38px;
 }
 .breakdown {
   grid-template-columns: minmax(0, 1fr);
   padding: 24px;
   display: grid;
-  gap: 18px;
+  gap: 20px;
   grid-row: 1 / 3;
   grid-column: 2;
 }
@@ -502,21 +498,21 @@
 }
 .kinds li {
   display: flex;
-  gap: 7px;
+  gap: 8px;
   align-items: center;
 }
 .one-more {
   display: grid;
-  gap: 18px;
+  gap: 20px;
   grid-column: 1;
 }
 .hint {
   color: var(--paper);
-  padding: 34px 2px 14px;
+  padding: 36px 2px 16px;
 }
 .behind,
 .decide {
-  padding: 24px 26px;
+  padding: 24px 28px;
   display: grid;
   gap: 12px;
 }
@@ -543,7 +539,7 @@
 .lines th,
 .lines td {
   text-align: left;
-  padding: 6px 10px;
+  padding: 8px 8px;
   vertical-align: top;
 }
 .lines th {
@@ -570,7 +566,7 @@
 .lines caption {
   text-align: left;
   font-weight: 600;
-  padding: 8px 10px 4px;
+  padding: 8px 8px 4px;
 }
 .ways {
   display: flex;
@@ -580,7 +576,7 @@
 .ways li {
   background: var(--tint);
   border-radius: 16px;
-  padding: 10px 16px;
+  padding: 8px 16px;
 }
 .ways span {
   display: block;
@@ -593,7 +589,7 @@
 .history {
   background: var(--paper);
   border-radius: var(--sheet);
-  padding: 22px 26px;
+  padding: 24px 28px;
   display: grid;
   gap: 12px;
 }
@@ -604,7 +600,7 @@
 .trying {
   display: grid;
   grid-template-columns: minmax(200px, 1fr) 96px minmax(240px, 1.2fr);
-  gap: 18px 26px;
+  gap: 20px 28px;
   align-items: center;
 }
 .trying.two {
@@ -641,27 +637,27 @@
 }
 .written ul {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   margin-top: 8px;
 }
 .written li {
   background: var(--tint);
   border-radius: 18px;
-  padding: 12px 18px;
+  padding: 12px 20px;
   display: grid;
   gap: 4px;
 }
 .backs {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 .backs i {
   font-style: normal;
   font-size: 15px;
   background: var(--paper);
   border-radius: 99px;
-  padding: 4px 13px;
+  padding: 4px 12px;
 }
 .backs .out {
   background: var(--ink);
@@ -670,11 +666,11 @@
 
 /* Pages of a client */
 .page {
-  padding: 18px 28px 48px;
+  padding: 20px 28px 48px;
   max-width: 1320px;
   margin: 0 auto;
   display: grid;
-  gap: 18px;
+  gap: 20px;
   align-items: start;
 }
 .page > .pills {
@@ -691,9 +687,9 @@
   margin-top: 8px;
 }
 .slip {
-  padding: 24px 26px;
+  padding: 24px 28px;
   display: grid;
-  gap: 14px;
+  gap: 16px;
   align-content: start;
 }
 .slip > .btn {
@@ -708,7 +704,7 @@
   grid-column: 1 / -1;
 }
 .fall {
-  padding: 22px 28px;
+  padding: 24px 28px;
 }
 .fall ol {
   list-style: none;
@@ -719,7 +715,7 @@
   grid-template-columns: minmax(230px, 1fr) minmax(160px, 1.4fr) 128px;
   gap: 24px;
   align-items: center;
-  padding: 7px 0;
+  padding: 8px 0;
 }
 .fall li > .num {
   text-align: right;
@@ -757,7 +753,7 @@
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  padding: 8px 14px;
+  padding: 8px 16px;
   border-radius: 14px;
 }
 .coming li:nth-child(odd),
@@ -767,8 +763,8 @@
 .look-list li {
   display: grid;
   grid-template-columns: minmax(160px, 0.8fr) minmax(0, 1.5fr) auto;
-  gap: 18px;
-  padding: 10px 14px;
+  gap: 20px;
+  padding: 8px 16px;
   border-radius: 14px;
   align-items: baseline;
 }
@@ -787,26 +783,26 @@
 .letter {
   padding: 40px 48px;
   display: grid;
-  gap: 14px;
+  gap: 16px;
 }
 .letter h1 {
   font-size: 40px;
 }
 .letter h2 {
-  margin-top: 14px;
+  margin-top: 16px;
 }
 .letter > p {
   max-width: 64ch;
 }
 .letter-side {
   display: grid;
-  gap: 18px;
+  gap: 20px;
 }
 .plain-rows li {
   display: flex;
   justify-content: space-between;
-  gap: 18px;
-  padding: 7px 14px;
+  gap: 20px;
+  padding: 8px 16px;
   border-radius: 12px;
 }
 .letter-table {
@@ -824,7 +820,7 @@
   text-align: right;
 }
 .letter-table td {
-  padding: 6px 0 6px 12px;
+  padding: 8px 0 8px 12px;
 }
 .letter-table td:first-child {
   font-weight: 600;
@@ -837,7 +833,7 @@
 .asks li {
   background: var(--tint);
   border-radius: 16px;
-  padding: 11px 16px;
+  padding: 12px 16px;
 }
 textarea {
   font: inherit;
@@ -845,7 +841,7 @@ textarea {
   border: 0;
   border-radius: 14px;
   background: var(--tint);
-  padding: 11px 14px;
+  padding: 12px 16px;
   resize: vertical;
   width: 100%;
 }
@@ -855,11 +851,11 @@ textarea:focus-visible {
 .terms {
   padding-left: 20px;
   display: grid;
-  gap: 7px;
+  gap: 8px;
 }
 .check {
   display: flex;
-  gap: 11px;
+  gap: 12px;
   align-items: start;
   cursor: pointer;
 }
@@ -910,7 +906,7 @@ textarea:focus-visible {
   align-items: center;
   text-align: left;
   width: 100%;
-  padding: 10px 18px;
+  padding: 8px 20px;
   border-radius: 18px;
 }
 .pays li > button:focus-visible {
@@ -928,29 +924,29 @@ textarea:focus-visible {
   color: var(--act2);
 }
 .inside {
-  padding: 10px 18px 20px;
+  padding: 8px 20px 20px;
   display: grid;
-  gap: 18px;
+  gap: 20px;
 }
 .outs li,
 .file-list li {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   padding: 8px 0;
 }
 .outs li .btn {
   min-height: 40px;
-  padding: 6px 18px;
+  padding: 8px 20px;
 }
 .files-in {
   columns: 2;
-  column-gap: 18px;
+  column-gap: 20px;
 }
 .files-in > .slip {
   break-inside: avoid;
-  margin-bottom: 18px;
+  margin-bottom: 20px;
 }
 .file-list {
   max-height: 420px;
@@ -970,7 +966,7 @@ textarea:focus-visible {
 .cost-list label {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 130px;
-  gap: 14px;
+  gap: 16px;
   align-items: center;
 }
 .cost-list.unknown label {
@@ -1009,7 +1005,7 @@ textarea:focus-visible {
   }
   .client-bar {
     flex-wrap: wrap;
-    gap: 10px 16px;
+    gap: 8px 16px;
   }
   .client-bar nav {
     order: 5;
@@ -1040,7 +1036,7 @@ textarea:focus-visible {
   }
   .result.products {
     height: auto;
-    padding-top: 14px;
+    padding-top: 16px;
   }
   .one-product {
     grid-template-columns: minmax(0, 1fr);
@@ -1054,7 +1050,7 @@ textarea:focus-visible {
   .breakdown {
     grid-row: auto;
     grid-column: auto;
-    margin-bottom: 18px;
+    margin-bottom: 20px;
   }
   .hint {
     color: var(--ink);
@@ -1071,10 +1067,10 @@ textarea:focus-visible {
 }
 @media (max-width: 760px) {
   .door {
-    padding: 122px 16px 24px;
+    padding: 120px 16px 24px;
   }
   .clients {
-    padding: 122px 16px 24px;
+    padding: 120px 16px 24px;
   }
   .clients-say {
     display: grid;
@@ -1086,7 +1082,7 @@ textarea:focus-visible {
   }
   .client-open {
     grid-template-columns: minmax(0, 1fr) auto;
-    padding: 16px 6px 16px 18px;
+    padding: 16px 8px 16px 20px;
   }
   .client-left small {
     display: none;
@@ -1095,7 +1091,7 @@ textarea:focus-visible {
     grid-column: 1 / -1;
   }
   .client-view {
-    padding-top: 122px;
+    padding-top: 120px;
   }
   .client-bar {
     padding: 0 16px;
@@ -1112,7 +1108,7 @@ textarea:focus-visible {
   .client-bar nav > *,
   .months > * {
     background: var(--paper);
-    padding: 11px 16px !important;
+    padding: 12px 16px !important;
   }
   .client-bar nav > [aria-current],
   .months > [aria-pressed='true'] {
@@ -1125,7 +1121,7 @@ textarea:focus-visible {
   .client-bar > .btn {
     flex: 0 0 auto;
     min-height: 40px;
-    padding: 6px 16px;
+    padding: 8px 16px;
   }
   .notice {
     margin: 12px 16px 0;
@@ -1141,20 +1137,20 @@ textarea:focus-visible {
   }
   .why {
     grid-template-columns: minmax(0, 1fr);
-    padding: 20px 18px;
+    padding: 20px 20px;
   }
   .diverge li {
     grid-template-columns: minmax(0, 1fr) 74px 72px;
-    gap: 10px;
+    gap: 8px;
     padding: 4px 0;
   }
   .fall {
-    padding: 18px;
+    padding: 20px;
   }
   .fall li {
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px 14px;
-    padding: 9px 0;
+    gap: 4px 16px;
+    padding: 8px 0;
   }
   .fall li > i {
     grid-row: 2;
@@ -1164,10 +1160,10 @@ textarea:focus-visible {
   .behind,
   .decide,
   .history {
-    padding: 20px 18px;
+    padding: 20px 20px;
   }
   .letter {
-    padding: 26px 20px;
+    padding: 28px 20px;
   }
   .letter-table .small,
   .letter-table th:last-child {
@@ -1208,7 +1204,7 @@ textarea:focus-visible {
     border-radius: 28px;
   }
   .decide .pills.soft > * {
-    padding: 11px 8px;
+    padding: 12px 8px;
     white-space: normal;
   }
   .trying {
