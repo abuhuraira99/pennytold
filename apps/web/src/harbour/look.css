@@ -16,12 +16,6 @@
   src: url(/fonts/Livvic-700.woff2) format('woff2');
   font-display: swap;
 }
-/* Until Livvic is here, a system face of the same width stands in, so that nothing jumps. */
-@font-face {
-  font-family: 'Livvic stand-in';
-  src: local('Trebuchet MS');
-  size-adjust: 97%;
-}
 
 :root {
   --ink: #06303a;
@@ -110,7 +104,7 @@ html {
   color: var(--ink);
   font:
     500 17px/1.45 Livvic,
-    'Livvic stand-in',
+    'Trebuchet MS',
     sans-serif;
   -webkit-text-size-adjust: 100%;
   overflow-x: clip;

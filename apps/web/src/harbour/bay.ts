@@ -201,6 +201,8 @@ export class Bay {
   private back!: SVGPathElement;
   private front!: SVGPathElement;
   private skin!: SVGPathElement;
+  private settled = false;
+  private started = false;
 
   constructor(svg?: SVGSVGElement) {
     this.svg = svg ?? document.createElementNS(NS, 'svg');
@@ -294,6 +296,16 @@ export class Bay {
     this.frame = 0;
     if (!this.svg.isConnected) return;
     const quiet = calm();
+    // Only the swell is moving: a slow sea needs fewer pictures than freight does.
+    const resting =
+      this.cranes.length === 0 &&
+      Math.abs(this.tideGoal - this.tide) < 0.05 &&
+      this.ships.every((s) => Math.abs(s.speed) < 0.6 && Math.abs(s.goal - s.up) < 0.1);
+    if (resting && !quiet && this.settled && now - this.last < 40) {
+      this.frame = requestAnimationFrame(this.step);
+      return;
+    }
+    this.settled = resting;
     const dt = Math.min(0.034, (now - this.last) / 1000 || 0.016);
     const t = quiet ? 1 : now / 1000;
     this.last = now;
@@ -333,6 +345,16 @@ export class Bay {
     const body = `${line}V${this.height + 20}H${-st}z`;
     this.front.setAttribute('d', body);
     this.back.setAttribute('d', body);
+    // The first picture stands still until the page is ready to be used.
+    if (!this.started) {
+      this.started = true;
+      const go = () => {
+        if (!this.frame) this.wake();
+      };
+      if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 1500 });
+      else setTimeout(go, 400);
+      return;
+    }
     this.frame = requestAnimationFrame(this.step);
   };
 }

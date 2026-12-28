@@ -698,7 +698,7 @@ class Desk {
   ): Promise<{ files: { name: string; bytes: ArrayBuffer }[]; settings: e.Settings }> {
     const w = await import('@pennytold/worlds');
     const b = w.SHOPS.find((x) => x.business.id === id)?.business ?? {
-      ...w.makeBusiness(id, 262, 48),
+      ...w.makeBusiness('shelf-18', 262, 48),
       shop: 'North Shelf',
       owner: 'Sunniva',
     };

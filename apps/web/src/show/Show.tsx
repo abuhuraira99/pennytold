@@ -1,3 +1,4 @@
+import { signal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Mark } from '../harbour/Frame.tsx';
@@ -8,7 +9,14 @@ import shops from './shops.json' with { type: 'json' };
 import { Stage, type Places } from './stage.ts';
 import { KINDS, say, STEPS, story, TALES, usd, WHO, type Goods, type Told } from './tales.ts';
 import type { Kind } from './words.ts';
-import { Yours } from './Yours.tsx';
+import type { Yours as YoursPage } from './Yours.tsx';
+
+/** The fee tables are only needed when somebody tries a product of their own. */
+const yours = signal<typeof YoursPage | null>(null);
+const loadYours = () =>
+  yours.value ? undefined : import('./Yours.tsx').then((m) => (yours.value = m.Yours));
+if ('requestIdleCallback' in window) requestIdleCallback(() => void loadYours(), { timeout: 4000 });
+else setTimeout(() => void loadYours(), 2000);
 
 const ALL = shops as readonly Told[];
 type Phase = 'choose' | 'telling' | 'told' | 'later' | 'yours';
@@ -209,6 +217,7 @@ export function Show(): JSX.Element {
   const col = (i: number) => (small ? undefined : { left: `${places?.centres[i] ?? 0}px` });
   const tableTop = places ? places.water + (small ? 34 : 56) : 0;
 
+  const Own = yours.value;
   const aside = (
     <p class="aside" aria-live="polite">
       {part && goods ? (
@@ -238,7 +247,7 @@ export function Show(): JSX.Element {
         }
       />
       {phase === 'yours' ? (
-        <Yours onBack={() => again(true)} />
+        Own && <Own onBack={() => again(true)} />
       ) : (
         <>
           <div class="say" aria-live="polite">
@@ -361,7 +370,7 @@ export function Show(): JSX.Element {
                           <button
                             type="button"
                             class="btn"
-                            aria-label={`Drop the ${g.name.toLowerCase()}`}
+                            aria-label={`Drop it, the ${g.name.toLowerCase()}`}
                             onClick={() => drop(g.sku)}
                           >
                             Drop it

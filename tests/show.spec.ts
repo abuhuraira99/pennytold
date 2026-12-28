@@ -8,7 +8,7 @@ test('the whole story by keyboard: drop, count, three months, one of yours', asy
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'One of these three goes tonight.',
   );
-  await page.getByRole('button', { name: 'Drop the teapot' }).press('Enter');
+  await page.getByRole('button', { name: 'Drop it, the teapot' }).press('Enter');
   await page.getByRole('button', { name: 'Pause' }).press('Enter');
   const next = page.getByRole('button', { name: 'One step on' });
   await next.press('Enter');
@@ -48,7 +48,7 @@ test('every shop ends where its figures say', async ({ page }) => {
     for (const g of s.products) {
       await page.goto(`/?shop=${s.id}`);
       await page
-        .getByRole('button', { name: `Drop the ${g.name.toLowerCase()}`, exact: true })
+        .getByRole('button', { name: `Drop it, the ${g.name.toLowerCase()}`, exact: true })
         .click();
       await page.getByRole('button', { name: 'To the end' }).click();
       const text = await page.locator('.say').textContent();
@@ -102,7 +102,7 @@ for (const [name, width, height] of [
         ).toBeLessThanOrEqual(0);
       };
       await look1('choose');
-      await page.getByRole('button', { name: 'Drop the stove kettle' }).click();
+      await page.getByRole('button', { name: 'Drop it, the stove kettle' }).click();
       await page.getByRole('button', { name: 'To the end' }).click();
       await look1('told');
       await page.getByRole('button', { name: 'See three months pass' }).click();

@@ -32,6 +32,8 @@ const page = (p: string) => resolve(import.meta.dirname, p);
 export default defineConfig({
   root: import.meta.dirname,
   plugins: [preact(), policy()],
+  // The fee tables are read faster as text than as a program.
+  json: { stringify: true },
   build: {
     target: 'es2023',
     // Preloading by script would need inline code, which the policy forbids.
