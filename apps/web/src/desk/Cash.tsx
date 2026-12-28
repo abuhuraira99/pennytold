@@ -5,9 +5,9 @@ import type * as e from '@pennytold/engine';
 import { usd, whole as money } from '../words.ts';
 import { Amount, typedCents } from '../Amount.tsx';
 import { Head } from './Head.tsx';
-import { GapSay } from './Products.tsx';
+import { BillsSay, GapSay } from './Products.tsx';
 import { change, month, open, today, view } from './state.ts';
-import { MonthPick } from './Client.tsx';
+import { MonthPick } from './months.tsx';
 import { dayName, monthName, PART, step } from './words.ts';
 
 const m = (cents: number) => cents * 10_000;
@@ -89,6 +89,7 @@ export function Cash(): JSX.Element {
         <MonthPick />
         <div class="page-say">
           {gaps.length > 0 ? <GapSay gaps={gaps} /> : null}
+          <BillsSay />
           <h1>
             {w.profit >= 0 ? `You made ${money(m(w.profit))}` : `You lost ${money(m(-w.profit))}`},{' '}
             {told

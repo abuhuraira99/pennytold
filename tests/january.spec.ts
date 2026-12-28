@@ -80,6 +80,32 @@ test('a missing cost can be typed in, and the product leaves its pile', async ({
   await expect(page.getByRole('button', { name: /^No cost yet/ })).toContainText('23');
 });
 
+test('without a cost it asks for one, and a list of deliveries is one', async ({ page }) => {
+  const lines = catalogue('look', 6);
+  const file = (name: string, text: string) => ({
+    name,
+    mimeType: 'text/plain',
+    buffer: Buffer.from(text),
+  });
+  await page.goto(DAY);
+  await page
+    .locator('input[type=file]')
+    .first()
+    .setInputFiles(file('fee-preview.txt', feePreviewFile(lines, '2026-12-28')));
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('What do your products cost?');
+  const deliveries = [
+    'sku,day,units,goods,freight,duty,prep,currency,rate',
+    ...lines.flatMap((l) => [
+      `${l.sku},2026-03-01,30,1.00,0.10,0,0,USD,`,
+      `${l.sku},2026-08-01,30,1.20,0.10,0,0,USD,`,
+    ]),
+  ].join('\n');
+  await page.locator('input[type=file]').last().setInputFiles(file('deliveries.csv', deliveries));
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('under');
+  // Units of a delivery are no sales of a month.
+  await expect(page.locator('.result-say')).not.toContainText('a month compared');
+});
+
 test('another price answers under the finger', async ({ page }) => {
   await sample(page);
   const slider = page.getByRole('slider');

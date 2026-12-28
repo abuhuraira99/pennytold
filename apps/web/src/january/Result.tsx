@@ -16,6 +16,7 @@ import {
   clear,
   client,
   costSheet,
+  drop,
   files,
   isPast,
   isSample,
@@ -122,9 +123,26 @@ export function Result(): JSX.Element {
           <p>{t ? <Summary t={t} /> : null}</p>
         </div>
         <div class="acts">
-          <button type="button" class="btn" onClick={() => void sharePage()}>
-            Make a page to send
-          </button>
+          {t && t.count === t.piles.cantTell ? (
+            <label class="btn">
+              Add your costs
+              <input
+                type="file"
+                multiple
+                class="hide"
+                accept=".txt,.csv,.tsv,.xlsx"
+                onChange={(ev) => {
+                  const l = [...(ev.currentTarget.files ?? [])];
+                  ev.currentTarget.value = '';
+                  if (l.length > 0) void drop(l);
+                }}
+              />
+            </label>
+          ) : (
+            <button type="button" class="btn" onClick={() => void sharePage()}>
+              Make a page to send
+            </button>
+          )}
           <button type="button" class="btn quiet" onClick={sheet}>
             Download the sheet
           </button>
@@ -197,9 +215,14 @@ function Summary({ t }: { t: e.Tally }): JSX.Element {
   return (
     <>
       {isSample.value ? 'This is an invented shop. ' : ''}
+      {known === 0
+        ? 'Amazon’s file knows the fees and the prices, and not what you paid. Add a sheet with your costs, and you see which products the new fees put under. '
+        : ''}
       {t.withSales > 0
         ? `Together the new fees ${t.perMonth < 0 ? 'take' : 'leave you'} about ${whole(Math.abs(t.perMonth))} ${t.perMonth < 0 ? '' : 'more '}a month compared with last year’s normal fees, if you sell as much as now.`
-        : `${many(known, 'product')} checked.`}
+        : known > 0
+          ? `${many(known, 'product')} checked.`
+          : ''}
       {` ${compared(t, isPast)}`}
       {t.piles.alreadyLosing > 0
         ? ` ${many(t.piles.alreadyLosing, 'more product')} made nothing before either.`

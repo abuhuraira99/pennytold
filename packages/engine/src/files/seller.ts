@@ -12,6 +12,8 @@ import { round } from '../money.ts';
 import { typeFromFee, type CheckItem, type StockOfAge } from '../january.ts';
 import { decode, key, number, table } from './text.ts';
 import { isXlsx, readXlsx } from './xlsx.ts';
+import { readBatches } from './family.ts';
+import { eachUnit } from '../books/costs.ts';
 
 /** The files the January check understands. */
 export type FileKind = 'feePreview' | 'inventory' | 'costs';
@@ -112,8 +114,6 @@ const RETURNS = ['returns', 'return-rate', 'returns-rate', 'return'];
 const UNITS = [
   'units-per-month',
   'monthly-units',
-  'units',
-  'units-sold',
   'monthly-sales',
   'sales-per-month',
   'units-shipped-t30',
@@ -195,6 +195,37 @@ export async function readSellerFile(name: string, bytes: Uint8Array): Promise<R
 }
 
 export function readRows(name: string, rows: readonly string[][]): ReadFile {
+  // A list of deliveries has a line for each of them. What the newest one cost is what the next sale costs.
+  const list = readBatches(rows);
+  if (list && list.batches.length > 0) {
+    const newest = new Map<string, (typeof list.batches)[number]>();
+    for (const b of list.batches) {
+      const old = newest.get(b.sku);
+      if (!old || b.day >= old.day) newest.set(b.sku, b);
+    }
+    return {
+      name,
+      rows: rows.length - 1,
+      notes: list.refused.length
+        ? [
+            {
+              what: 'badNumber',
+              count: list.refused.length,
+              examples: list.refused.slice(0, 5).map((r) => r.text),
+            },
+          ]
+        : [],
+      kind: 'costs',
+      used: ['goods', 'freight', 'duty', 'prep'],
+      costs: [...newest].map(([sku, b]) => ({
+        sku,
+        cost: eachUnit(b),
+        ads: null,
+        returnRate: null,
+        unitsPerMonth: null,
+      })),
+    };
+  }
   const at = headerRow(rows);
   const header = rows[at < 0 ? 0 : at] ?? [];
   const kind = at < 0 ? null : kindOf(header);

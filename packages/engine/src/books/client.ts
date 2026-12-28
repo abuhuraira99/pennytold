@@ -90,6 +90,8 @@ export interface Settings {
   readonly suppliers: Readonly<Record<string, string>>;
   /** What a person said an unknown line is, by "transaction|type|line". */
   readonly understood: Readonly<Record<string, string>>;
+  /** Somebody said that there is no rent, help or freight beside what the files hold. */
+  readonly noBills?: boolean | undefined;
 }
 export const NO_SETTINGS: Settings = {
   home: 'USD',
@@ -102,6 +104,7 @@ export const NO_SETTINGS: Settings = {
 export interface Item {
   readonly sku: string;
   readonly name: string;
+  readonly asin: string;
   readonly parcel: Parcel | null;
   readonly category: string;
   readonly type: ProductType;
@@ -265,6 +268,10 @@ export class ClientBook {
     return missingDays(this.ledger.payouts);
   }
 
+  /** Nobody has said yet whether there are bills beside Amazon's. Until then a profit is before them. */
+  get billsUnknown(): boolean {
+    return this.settings.bills.length === 0 && !this.settings.noBills;
+  }
   /** Everything put together for the results. Worked out once per change. */
   shop(): { shop: Shop; items: Map<string, Item> } {
     if (this.memo) return this.memo;
@@ -309,6 +316,7 @@ export class ClientBook {
       items.set(sku, {
         sku,
         name: f?.name ?? s?.name ?? sku,
+        asin: f?.asin || s?.asin || '',
         parcel,
         category,
         type: category === 'Clothing and Accessories' ? 'apparel' : 'nonApparel',

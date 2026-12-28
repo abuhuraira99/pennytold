@@ -1,4 +1,4 @@
-import { useSignal } from '@preact/signals';
+import { signal, useSignal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { Mark } from '../harbour/Frame.tsx';
 import { phone } from '../harbour/look.ts';
@@ -10,6 +10,7 @@ import {
   enter,
   follow,
   forget,
+  forgetAll,
   isSample,
   listed,
   lock,
@@ -94,12 +95,14 @@ export function Door(): JSX.Element {
         </p>
       </div>
       <div class="sheet drop">
-        {lock.value === 'locked' ? <Unlock /> : <First />}
+        {lock.value === 'locked' && !aside.value ? <Unlock /> : <First />}
         {busy.value ? null : <Problem />}
       </div>
     </section>
   );
 }
+/** Somebody wants to use the page without opening what is kept in it. */
+const aside = signal(false);
 function First(): JSX.Element {
   return (
     <>
@@ -129,12 +132,16 @@ function First(): JSX.Element {
           Look around in a sample agency
         </button>
       </div>
-      <p class="small">Nothing is sent anywhere. The page isn’t allowed to connect to anything.</p>
+      <p class="small">
+        You can also drop them anywhere on this page. Nothing is sent anywhere. The page isn’t
+        allowed to connect to anything.
+      </p>
     </>
   );
 }
 function Unlock(): JSX.Element {
   const text = useSignal('');
+  const sure = useSignal(false);
   return (
     <form
       class="stack"
@@ -165,6 +172,31 @@ function Unlock(): JSX.Element {
         </button>
       </div>
       <p class="small">Nobody can get in without it, and nobody can send you a new one.</p>
+      {sure.value ? (
+        <div class="find-out">
+          <p>
+            Everything kept in this browser is deleted, for every client. Your original files on the
+            disk stay. This can’t be undone.
+          </p>
+          <div class="acts">
+            <button type="button" class="btn" onClick={() => void forgetAll()}>
+              Delete all of it
+            </button>
+            <button type="button" class="btn quiet" onClick={() => (sure.value = false)}>
+              Leave it
+            </button>
+          </div>
+        </div>
+      ) : (
+        <p class="walk">
+          <button type="button" class="link" onClick={() => (aside.value = true)}>
+            Use my files without opening them
+          </button>
+          <button type="button" class="link" onClick={() => (sure.value = true)}>
+            I forgot it, start again
+          </button>
+        </p>
+      )}
     </form>
   );
 }

@@ -77,6 +77,11 @@ export const whole = signal(false);
 /** Files that share no product with this client. */
 export const foreign = signal<{ files: readonly string[]; names: readonly string[] } | null>(null);
 export const isSample = signal(false);
+/** Nobody has said whether there is rent, help or freight. Then every profit is one before them. */
+export const billsUnknown = computed(() => {
+  const s = open.value?.stored.settings;
+  return s !== undefined && s.bills.length === 0 && !s.noBills;
+});
 /** What the list is narrowed to. Forgotten with the client. */
 export const search = signal('');
 export const only = signal<e.Verdict | null>(null);
@@ -428,12 +433,35 @@ export async function change(patch: Partial<Stored>): Promise<void> {
   const mine = loose.get(o.id);
   if (mine) mine.stored = stored;
   await o.kept?.save('stored', stored);
-  const over = await o.room.ask('set', [stored]).catch(() => null);
-  const now = here(o);
-  if (!over || !now || now.stored !== stored) return;
-  open.value = { ...now, over };
-  await showMonth(month.value);
-  void remember();
+  await count(o);
+}
+/** The figures on the page are older than what was typed. */
+export const counting = signal(false);
+let running: Promise<void> | null = null;
+let again = false;
+/** Several changes in a row are counted once, with the last of them. */
+function count(o: Open): Promise<void> {
+  again = true;
+  counting.value = true;
+  running ??= (async () => {
+    try {
+      while (again) {
+        again = false;
+        const now = open.value;
+        if (!now) return;
+        const over = await now.room.ask('set', [now.stored]).catch(() => null);
+        const then = here(now);
+        if (again || !over || !then) continue;
+        open.value = { ...then, over };
+        await showMonth(month.value);
+      }
+    } finally {
+      running = null;
+      counting.value = false;
+    }
+    if (here(o)) void remember();
+  })();
+  return running;
 }
 /** The change is worked out from what is there now, and not from what the page showed. */
 export const settle = (patch: (now: e.Settings) => Partial<e.Settings>): Promise<void> => {
@@ -499,6 +527,14 @@ export async function forget(id: string): Promise<void> {
     if (loose.has(id)) loose.delete(id);
     else await vault?.forget(id);
     listed.value = listed.value.filter((c) => c.id !== id);
+  });
+}
+/** For somebody who forgot the passphrase. Everything that was kept in this browser goes. */
+export async function forgetAll(): Promise<void> {
+  tell({ locked: true });
+  await during('Deleting', async () => {
+    await Vault.wipe();
+    lock.value = 'none';
   });
 }
 

@@ -23,6 +23,9 @@ describe('splitting a bill', () => {
       { numRuns: 5000 },
     );
   });
+  test('a weight next to nothing is still a weight', () => {
+    expect(shareOut(1, [0, 5e-324])).toEqual([0, 1]);
+  });
   test('the odd penny goes to the largest remainder, then to the first', () => {
     expect(shareOut(100, [1, 1, 1])).toEqual([34, 33, 33]);
     expect(shareOut(101, [1, 1, 1])).toEqual([34, 34, 33]);

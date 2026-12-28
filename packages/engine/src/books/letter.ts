@@ -65,6 +65,8 @@ export function letter(o: {
   readonly plans?: readonly Paragraph[];
   /** The month before lacks a payout, so there is nothing to compare with. */
   readonly lastMissing?: boolean;
+  /** Nobody has said what rent, help and freight cost. */
+  readonly billsUnknown?: boolean;
 }): Letter {
   const { now, last, finished: f } = o;
   const name = monthName(o.month);
@@ -81,8 +83,11 @@ export function letter(o: {
       : [`${name}${open} cost you `, { money: -now.profit, strong: true }, '.'];
   const paragraphs: Paragraph[] = [];
   const range = together(o.results);
-  const all =
-    now.withoutCost.length > 0 ? 'the costs of the products we can count' : 'all costs we know of';
+  const all = o.billsUnknown
+    ? 'what Amazon charged and what the goods cost'
+    : now.withoutCost.length > 0
+      ? 'the costs of the products we can count'
+      : 'all costs we know of';
   if (f.missing.length > 0)
     paragraphs.push([
       `This isn’t the whole month. ${gapWords(f.missing)} So sales are missing here, and the figure will change once we have it.`,
@@ -116,6 +121,10 @@ export function letter(o: {
         ]
       : []),
   ]);
+  if (o.billsUnknown)
+    paragraphs.push([
+      'Rent, help and freight aren’t taken off, because we don’t know them yet. The real profit is lower by as much as they cost.',
+    ]);
   // What is said about a loss is never stronger than the count behind it.
   const sure = (r: Result) => r.verdict === 'loses' || (odds(r) ?? 1) <= 0.15;
   const likely = losing.filter((r) => sure(r) || (odds(r) ?? 1) <= 0.4);

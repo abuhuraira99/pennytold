@@ -58,12 +58,22 @@ export const lean = (odds: number): string =>
         : odds > 0.15
           ? 'Probably loses'
           : 'Almost surely loses';
+/** The best figure and the count of fair ways point in different directions. */
+const torn = (r: ProductRow): boolean =>
+  r.verdict === 'depends' &&
+  r.odds !== null &&
+  r.left !== null &&
+  r.left.best >= 0 !== r.odds >= 0.5;
 export const verdictWords = (r: ProductRow): string =>
-  r.gap && r.left
-    ? 'Payout missing'
-    : r.verdict === 'depends' && r.odds !== null
-      ? lean(r.odds)
-      : VERDICT[r.verdict].label;
+  r.units === 0
+    ? 'Nothing sold'
+    : r.gap && r.left
+      ? 'Payout missing'
+      : torn(r)
+        ? 'Too close to call'
+        : r.verdict === 'depends' && r.odds !== null
+          ? lean(r.odds)
+          : VERDICT[r.verdict].label;
 
 /** The turning point as a sentence. */
 export function turnSentence(r: ProductRow, rate: number, now: number | null = null): string {
@@ -88,6 +98,8 @@ export function question(r: ProductRow): string {
   if (id === 'resold') return 'How many of the returned ones could be sold again?';
   if (id === 'cost') return 'What did the last delivery really cost?';
   const bill = id.replace('bill:', '');
+  if (bill === 'advertsRest')
+    return 'Which products were the adverts for the whole shop meant for? A rough split is enough.';
   if (/advert/.test(bill))
     return 'Could you send us the advertising report by product? It shows which products the adverts sold.';
   if (bill === 'freight')
@@ -100,16 +112,20 @@ export function question(r: ProductRow): string {
 export function findOut(r: ProductRow): string {
   const id = r.reason?.id ?? '';
   if (id === 'toCome')
-    return 'nothing you can look up. Most returns are in after six weeks, so look again then.';
-  if (id === 'resold') return 'how many of the returned ones could be sold again.';
-  if (id === 'cost') return 'what the last delivery really cost.';
+    return 'Time settles this. Most returns are in after six weeks, so look again then.';
+  if (id === 'resold')
+    return 'Worth finding out: how many of the returned ones could be sold again.';
+  if (id === 'cost') return 'Worth finding out: what the last delivery really cost.';
   const bill = id.replace('bill:', '');
+  if (bill === 'advertsRest')
+    return 'Worth finding out: which products the adverts for the whole shop were meant for. Their campaign pages say it.';
   if (/advert/.test(bill))
-    return 'which products the adverts sold. The advertising report by product says it.';
-  if (bill === 'freight') return 'how much room it took in the shipment. The packing list says it.';
+    return 'Worth finding out: which products the adverts sold. The advertising report by product says it.';
+  if (bill === 'freight')
+    return 'Worth finding out: how much room it took in the shipment. The packing list says it.';
   if (bill === 'shelf' || bill === 'oldStock')
-    return 'how much of the storage was its own. The monthly storage report says it.';
-  return `how much of “${r.reasonName}” is really for this product.`;
+    return 'Worth finding out: how much of the storage was its own. The monthly storage report says it.';
+  return `Worth finding out: how much of “${r.reasonName}” is really for this product.`;
 }
 /** The days of a payout that isn't here, as one says it. */
 export const gapWords = (list: readonly e.PayoutGap[]): string =>
@@ -265,6 +281,7 @@ export const keyWords: Readonly<Record<e.Key, string>> = {
 
 /** What needs a hand at one client, most urgent first. */
 export function needs(s: {
+  billsUnknown?: boolean;
   gap?: boolean;
   versusLast?: number | null;
   held?: number;
@@ -282,6 +299,7 @@ export function needs(s: {
   const fell = !s.held && !s.gap && by < -10_000 && -by > Math.abs(before) / 4;
   return [
     ...(fell ? [`left ${whole(-by * 10_000)} less than the month before`] : []),
+    ...(s.billsUnknown ? ['nobody has said if there is rent or freight'] : []),
     ...(s.gaps > 0 ? [`${many(s.gaps, 'payout')} missing`] : []),
     ...(s.noCost > 0 ? [`${many(s.noCost, 'product')} without a cost`] : []),
     ...(s.unknown > 0 ? [`${many(s.unknown, 'line')} not understood`] : []),

@@ -139,6 +139,90 @@ test('an amount typed the European way is read the same everywhere, and a word i
   await expect(page.locator('.heard')).toContainText('can’t be read');
 });
 
+test('bills nobody spoke of, a drop on the door, and one count for several bills', async ({
+  page,
+}) => {
+  await page.goto('/desk/');
+  // Dropped anywhere on the first page, not only on the button.
+  const files = filesOf(0).map((f) => ({ name: f.name, text: f.buffer.toString('utf8') }));
+  await page.evaluate((list) => {
+    const d = new DataTransfer();
+    for (const f of list) d.items.add(new File([f.text], f.name));
+    document.body.dispatchEvent(new DragEvent('drop', { dataTransfer: d, bubbles: true }));
+  }, files);
+  await expect(heading(page)).toContainText('before your own bills', { timeout: 20_000 });
+  await expect(page.getByRole('note')).toContainText('Do you pay rent, help or freight?');
+  await tab(page, 'Letter').click();
+  await expect(page.locator('.letter')).toContainText('Rent, help and freight aren’t taken off');
+  await tab(page, 'Files and costs').click();
+  await expect(heading(page)).toHaveText('What is still missing');
+  for (const [name, much, when] of [
+    ['Rent', '520', 'always'],
+    ['Sea freight', '900', '2026-09'],
+    ['sea freight', '1,100', '2026-10'],
+  ] as const) {
+    await page.getByLabel('What is it?').fill(name);
+    await page.getByLabel('How much?').fill(much);
+    await page.getByLabel('When?').selectOption(when);
+    await page.getByRole('button', { name: 'Add it' }).click();
+  }
+  // The same bill in two months is one bill.
+  await expect(page.locator('.file-list b', { hasText: /freight/i })).toHaveCount(1);
+  await tab(page, 'Products').click();
+  await expect(page.locator('.counting')).toHaveCount(0, { timeout: 20_000 });
+  await expect(heading(page)).not.toContainText('before your own bills');
+  await expect(page.getByRole('note')).toHaveCount(0);
+});
+
+test('the same bill typed twice gives the same range twice', async ({ page }) => {
+  const seen: string[] = [];
+  for (let i = 0; i < 2; i++) {
+    await page.goto('/desk/');
+    await page.locator('input[type=file]').first().setInputFiles(filesOf(0));
+    await expect(page.locator('.detail h2')).toBeAttached({ timeout: 20_000 });
+    await tab(page, 'Files and costs').click();
+    await page.getByLabel('What is it?').fill('Rent');
+    await page.getByLabel('How much?').fill('520');
+    await page.getByRole('button', { name: 'Add it' }).click();
+    await tab(page, 'Products').click();
+    await expect(page.locator('.counting')).toHaveCount(0, { timeout: 20_000 });
+    await page.getByRole('listbox').press('Home');
+    await page.waitForTimeout(300);
+    seen.push((await page.locator('.detail').textContent()) ?? '');
+  }
+  expect(seen[0]).toBe(seen[1]);
+});
+
+test('a forgotten passphrase doesn’t lock anybody out', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/desk/');
+  await page.locator('input[type=file]').first().setInputFiles(filesOf(0));
+  await expect(page.locator('.detail h2')).toBeAttached({ timeout: 20_000 });
+  await keepIt(page, 'Hollow Pine', true);
+  await page.getByRole('button', { name: 'Keep it', exact: true }).click();
+  await expect(page.locator('.notice')).toHaveCount(0);
+  await page.goto('/desk/');
+  await page.getByRole('button', { name: 'Use my files without opening them' }).click();
+  await expect(page.locator('.door input[type=file]')).toBeAttached();
+  await page.goto('/desk/');
+  await page.getByRole('button', { name: 'I forgot it, start again' }).click();
+  await page.getByRole('button', { name: 'Delete all of it' }).click();
+  await expect(page.getByRole('heading', { name: /Start with one client/ })).toBeVisible();
+  expect(await page.evaluate(async () => (await indexedDB.databases()).length)).toBe(1);
+  // A new passphrase works, and deleting the last client takes the lock away as well.
+  await page.locator('input[type=file]').first().setInputFiles(filesOf(3));
+  await expect(page.locator('.detail h2')).toBeAttached({ timeout: 20_000 });
+  await keepIt(page, 'Quiet Fox', true);
+  await page.getByRole('button', { name: 'Keep it', exact: true }).click();
+  await expect(page.locator('.notice')).toHaveCount(0);
+  await page.getByRole('button', { name: 'All clients' }).click();
+  await page.getByRole('button', { name: 'Delete Quiet Fox' }).click();
+  await page.getByRole('button', { name: 'Delete for good' }).click();
+  await expect(page.locator('.client')).toHaveCount(0);
+  await page.goto('/desk/');
+  await expect(page.getByRole('heading', { name: /Start with one client/ })).toBeVisible();
+});
+
 test('try a price, write the decision down, and find it again', async ({ page }) => {
   await openSample(page, 'hollow-pine');
   await page.getByRole('listbox').press('Enter');

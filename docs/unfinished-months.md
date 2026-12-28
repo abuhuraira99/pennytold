@@ -12,6 +12,10 @@ Pennytold looks at the last twelve days before the end of the newest payout and 
 
 Every payout names its first and last day, so a missing one leaves a hole. A sale is paid out up to two weeks after it was made, so the hole takes sales from the two weeks before it as well. A month that lost sales this way is called "so far". It gets no verdicts, isn't compared with another month, and no fee is worked out for it, because the bills of a whole month on half of its sales say nothing.
 
+## Bills nobody spoke of
+
+Amazon's files don't know rent, help or freight. Until somebody types them in, or says that there are none, every profit is called "before your own bills", in the letter too.
+
 ## Returns that are still coming
 
 How long refunds take is learned from the shop's own past. Recent sales can't have old refunds yet, and an ordinary average would forget that, so the delay is estimated the way insurers do it for late claims: for each number of days, out of the refunds that could have been seen by now, how many took exactly that long. "By now" means the end of the last payout, because a later refund is in no file. While there are only a few refunds, a usual shape steadies it.

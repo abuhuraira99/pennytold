@@ -35,7 +35,8 @@ export function shareOut(total: number, weights: readonly number[]): number[] | 
   const rest: { i: number; r: number }[] = [];
   let given = 0;
   weights.forEach((w, i) => {
-    const exact = (whole / sum) * w;
+    // Weights next to nothing would make the first way overflow.
+    const exact = Number.isFinite(whole / sum) ? (whole / sum) * w : whole * (w / sum);
     const low = Math.min(whole - given, Math.floor(exact + 1e-9));
     parts.push(low);
     given += low;

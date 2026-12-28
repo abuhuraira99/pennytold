@@ -252,7 +252,10 @@ export function Show(): JSX.Element {
           one product less, so those two have to carry them.
         </span>
       ) : phase === 'choose' ? (
-        <span>The shops are invented. The fees are Amazon’s, and the sums are real.</span>
+        <span>
+          Pennytold works this out for your own products, from the payout files Amazon gives you.
+          The shops here are invented. The fees are Amazon’s.
+        </span>
       ) : null}
     </p>
   );

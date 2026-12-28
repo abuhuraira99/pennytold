@@ -11,53 +11,35 @@ import { Product } from './Product.tsx';
 import { Products } from './Products.tsx';
 import {
   addFiles,
+  billsUnknown,
   busy,
+  counting,
   foreign,
   go,
   isSample,
   keep,
   leave,
   lock,
-  month,
   open,
   removeFiles,
-  showMonth,
   TABS,
   tab,
   whole,
 } from './state.ts';
-import { monthName } from './words.ts';
-
-export function MonthPick(): JSX.Element | null {
-  const months = open.value?.over.months.slice(-7) ?? [];
-  if (months.length < 2) return null;
-  return (
-    <div class="pills soft months" role="group" aria-label="Month">
-      {months.map((x) => (
-        <button
-          key={x}
-          type="button"
-          aria-pressed={x === month.value}
-          onClick={() => void showMonth(x)}
-        >
-          {monthName(x)}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /** One open client. Its name is always in sight, so nobody reads the wrong one. */
 export function ClientView(): JSX.Element {
   const o = open.value;
   if (!o) return <span />;
   const t = tab.value;
+  const missing =
+    o.over.noCost.length + o.over.unknown.length + o.over.gaps.length + Number(billsUnknown.value);
   const away = () => {
     leave();
     history.pushState(null, '', location.pathname);
   };
   return (
-    <div class="client-view">
+    <div class={`client-view${counting.value ? ' counting' : ''}`} aria-busy={counting.value}>
       <div class="client-bar">
         <button type="button" class="link" onClick={away}>
           All clients
@@ -72,12 +54,7 @@ export function ClientView(): JSX.Element {
               onClick={() => go({ tab: x.id })}
             >
               {x.label}
-              {x.id === 'files' &&
-              o.over.noCost.length + o.over.unknown.length + o.over.gaps.length > 0 ? (
-                <i class="count">
-                  {o.over.noCost.length + o.over.unknown.length + o.over.gaps.length}
-                </i>
-              ) : null}
+              {x.id === 'files' && missing > 0 ? <i class="count">{missing}</i> : null}
             </button>
           ))}
         </nav>

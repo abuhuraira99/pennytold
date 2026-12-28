@@ -7,7 +7,7 @@ import { Mark } from '../harbour/Frame.tsx';
 import { phone } from '../harbour/look.ts';
 import { Water } from '../harbour/Water.tsx';
 import { cents, many, say, short, usd, whole as money } from '../words.ts';
-import { go, month, open, product, settle, showMonth, sku, view } from './state.ts';
+import { go, month, open, pick, product, settle, showMonth, sku, view } from './state.ts';
 import {
   dayName,
   hangsOn,
@@ -20,7 +20,8 @@ import {
   shortMonth,
   turnSentence,
 } from './words.ts';
-import { billNow, each, GapSay, rangeSentence } from './Products.tsx';
+import { billNow, each, GapSay, rangeSentence, shown } from './Products.tsx';
+import { nearMonths, OtherMonths } from './months.tsx';
 import { Decide, leftAt, PriceOnWater, tried } from './Decide.tsx';
 import type { PartView, ProductView } from './worker.ts';
 
@@ -72,9 +73,13 @@ export function Product(): JSX.Element {
         }}
       />
       <div class="one-say">
-        <button type="button" class="link" onClick={() => go({ sku: null })}>
-          All products
-        </button>
+        <nav class="walk" aria-label="Products">
+          <button type="button" class="link" onClick={() => go({ sku: null })}>
+            All products
+          </button>
+          <Step by={-1} label="Previous" />
+          <Step by={1} label="Next" />
+        </nav>
         <h1>
           {x
             ? `You ${x.best >= 0 ? 'keep' : 'lose'} ${say(x.best)} ${x.best >= 0 ? 'of' : 'on'} every ${r.name.toLowerCase()}`
@@ -98,7 +103,7 @@ export function Product(): JSX.Element {
               {turnSentence(r, p.rate, billNow(p)).replace(/^It turns on [^.]*\. ?/, '')}{' '}
               {leanSentence(r.odds)}
             </p>
-            <p class="find-out">Worth finding out: {findOut(r)}</p>
+            <p class="find-out">{findOut(r)}</p>
           </div>
         ) : null}
         <Parts
@@ -113,6 +118,23 @@ export function Product(): JSX.Element {
         {x && !r.gap ? <Decide p={p} /> : null}
       </div>
     </section>
+  );
+}
+/** From one product to the next in the order of the list, without going back to it. */
+function Step({ by, label }: { by: 1 | -1; label: string }): JSX.Element | null {
+  const list = shown.value;
+  const to = list[list.findIndex((r) => r.sku === sku.value) + by];
+  if (list.length < 2) return null;
+  return (
+    <button
+      type="button"
+      class="link"
+      disabled={!to}
+      title={to?.name}
+      onClick={() => to && void pick(to.sku)}
+    >
+      {label}
+    </button>
   );
 }
 export const Sample = ({ kind }: { kind: e.Kind }): JSX.Element => (
@@ -388,7 +410,7 @@ function Behind({ p, part }: { p: ProductView; part: PartView }): JSX.Element {
 }
 
 function History({ p }: { p: ProductView }): JSX.Element | null {
-  const list = p.history.slice(-7);
+  const list = nearMonths(p.history);
   if (list.length < 2) return null;
   return (
     <div class="history">
@@ -425,6 +447,7 @@ function History({ p }: { p: ProductView }): JSX.Element | null {
           );
         })}
       </div>
+      <OtherMonths />
       <p class="small">What one sale left.{p.row.gap ? '' : ` In the month: ${h2(p)}.`}</p>
     </div>
   );

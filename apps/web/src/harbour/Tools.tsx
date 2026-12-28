@@ -95,7 +95,7 @@ export function Find(p: { value: string; onInput: (v: string) => void }): JSX.El
       </svg>
       <input
         type="search"
-        placeholder="Name or SKU"
+        placeholder="Name, SKU or ASIN"
         aria-label="Find a product"
         value={p.value}
         onInput={(e) => p.onInput(e.currentTarget.value)}

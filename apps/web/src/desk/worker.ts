@@ -15,6 +15,7 @@ import * as e from '@pennytold/engine';
 
 export interface ProductRow {
   readonly sku: string;
+  readonly asin: string;
   readonly name: string;
   readonly units: number;
   readonly price: Micros;
@@ -146,6 +147,7 @@ export interface Summary {
   readonly versusLast: number | null;
   /** A payout of the shown month is missing. */
   readonly gap: boolean;
+  readonly billsUnknown: boolean;
   /** What the month took, by how it is known. */
   readonly mix: e.Result['mix'];
 }
@@ -235,9 +237,13 @@ class Desk {
     return { overview: this.overview(), reports, foreign };
   }
   set(stored: Stored): Overview {
+    const same = JSON.stringify(stored.settings) === JSON.stringify(this.stored.settings);
     this.stored = stored;
-    this.book.settings = stored.settings;
-    this.forget();
+    // A decision or a payment changes no result, so nothing has to be counted again for it.
+    if (!same) {
+      this.book.settings = stored.settings;
+      this.forget();
+    }
     return this.overview();
   }
   overview(): Overview {
@@ -307,6 +313,7 @@ class Desk {
     const reason = !gap && r.verdict === 'depends' ? (r.reasons[0] ?? null) : null;
     return {
       sku: r.sku,
+      asin: this.book.shop().items.get(r.sku)?.asin ?? '',
       name: this.name(r.sku),
       units: r.units,
       price: Math.round((r.printed.price ?? 0) / Math.max(1, r.units)),
@@ -570,12 +577,31 @@ class Desk {
     const each = r.left.best / r.units;
     const left = (p: Micros) =>
       each + (e.repricing(usFees, r, it, p, this.book.today)?.perSale ?? -Infinity);
-    // Fees jump at some prices, so the price is walked down cent by cent from one that is enough.
-    let high = now;
-    while (left(high) < 0 && high < now * 3) high = Math.round((high * 1.1) / 10_000) * 10_000;
-    if (left(high) < 0) return null;
-    while (high > 1_000_000 && left(high - 10_000) >= 0) high -= 10_000;
-    return high;
+    // Between two prices at which a fee jumps, more price always leaves more. So each stretch is
+    // looked at from its lower end, and only the one in which it turns is halved.
+    const stops = [
+      100,
+      ...e.priceSteps(usFees, item.category, this.book.today).map((s) => s / 10_000),
+    ];
+    let high = Math.round((now * 3) / 10_000);
+    if (left(high * 10_000) < 0) return null;
+    for (const s of [...new Set(stops)].sort((a, b) => b - a)) {
+      if (s >= high) continue;
+      const low = s === 100 ? s : s + 1;
+      if (left(low * 10_000) >= 0) {
+        if (s !== 100 && left(s * 10_000) < 0) return low * 10_000;
+        high = s;
+        continue;
+      }
+      let a = low;
+      while (high - a > 1) {
+        const mid = Math.floor((a + high) / 2);
+        if (left(mid * 10_000) >= 0) high = mid;
+        else a = mid;
+      }
+      return high * 10_000;
+    }
+    return high * 10_000;
   }
   ads(sku: string, month: string, cut: number): e.LessAds | null {
     const r = this.results(month).find((x) => x.sku === sku);
@@ -691,6 +717,7 @@ class Desk {
       question: (r) => question[r.sku] ?? null,
       plans,
       lastMissing: this.gap(before),
+      billsUnknown: this.book.billsUnknown,
     });
   }
   entries(): readonly (e.Entry & { readonly balanced: boolean })[] {
@@ -769,6 +796,7 @@ class Desk {
       gaps: o.gaps.length,
       versusLast: v.versusLast?.by ?? null,
       gap: v.finished.missing.length > 0,
+      billsUnknown: this.book.billsUnknown,
       mix: v.rows
         .filter((r) => r.left !== null)
         .reduce(

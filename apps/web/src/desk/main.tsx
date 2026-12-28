@@ -5,7 +5,19 @@ import '../january/january.css';
 import './desk.css';
 import { ClientView } from './Client.tsx';
 import { Clients, Door } from './Door.tsx';
-import { addFiles, busy, enter, follow, listed, open, sampleAgency, start } from './state.ts';
+import {
+  address,
+  addFiles,
+  busy,
+  counting,
+  enter,
+  follow,
+  listed,
+  newClient,
+  open,
+  sampleAgency,
+  start,
+} from './state.ts';
 
 function Desk(): JSX.Element {
   return (
@@ -17,9 +29,9 @@ function Desk(): JSX.Element {
       ) : (
         <Door />
       )}
-      {busy.value ? (
+      {busy.value || counting.value ? (
         <div class="working" role="status">
-          {busy.value}
+          {busy.value ?? 'Counting again'}
         </div>
       ) : null}
     </Frame>
@@ -29,7 +41,10 @@ addEventListener('popstate', () => void follow());
 document.addEventListener('dragover', (ev) => ev.preventDefault());
 document.addEventListener('drop', (ev) => {
   ev.preventDefault();
-  if (open.value && ev.dataTransfer?.files.length) void addFiles(ev.dataTransfer.files);
+  const files = ev.dataTransfer?.files;
+  if (!files?.length) return;
+  if (open.value) void addFiles(files);
+  else void newClient('New client', files).then(() => history.pushState(null, '', address()));
 });
 const root = document.getElementById('app');
 if (root)

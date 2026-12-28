@@ -4,7 +4,7 @@ import { useEffect } from 'preact/hooks';
 import type * as e from '@pennytold/engine';
 import { typedCents } from '../Amount.tsx';
 import { many, say, short, usd, whole as money } from '../words.ts';
-import { change, month, open, today } from './state.ts';
+import { change, month, open, sku, today } from './state.ts';
 import { dayName, percent } from './words.ts';
 import { each } from './Products.tsx';
 import type { ProductView } from './worker.ts';
@@ -175,7 +175,10 @@ export function PriceOnWater({ p }: { p: ProductView }): JSX.Element | null {
     zero.value = null;
     void open.value?.room
       .ask('breakEven', [p.row.sku, month.value])
-      .then((x) => (zero.value = x))
+      .then((x) => {
+        // The answer for a product somebody has left already isn't shown under the next one.
+        if (sku.value === p.row.sku) zero.value = x;
+      })
       .catch(() => undefined);
     return () => (tried.value = null);
   }, [p.row.sku, month.value]);

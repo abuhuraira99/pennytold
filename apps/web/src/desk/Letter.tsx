@@ -6,7 +6,7 @@ import type * as e from '@pennytold/engine';
 import { Amount, typedCents } from '../Amount.tsx';
 import { many, usd, whole as money } from '../words.ts';
 import { change, download, month, open, today, view } from './state.ts';
-import { MonthPick } from './Client.tsx';
+import { MonthPick } from './months.tsx';
 import { Water } from '../harbour/Water.tsx';
 import type { Drawn } from '../letterhead.ts';
 import { letterPage, notTaken, STEPS } from './letter-page.ts';

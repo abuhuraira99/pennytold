@@ -83,7 +83,10 @@ export function ShoreList<T>(p: Props<T>): JSX.Element {
       Math.floor((box.current?.scrollTop ?? 0) / row),
       moved && lastOrder.current !== '',
     );
-    if (moved && box.current) box.current.scrollTop = 0;
+    // Coming back from a product, the list opens where that product is.
+    if (moved && box.current)
+      box.current.scrollTop =
+        lastOrder.current === '' && at > 0 ? Math.max(0, at * row - size.h / 2) : 0;
     lastOrder.current = p.order;
     if (map.current && mapSea.current)
       s.overview(mapSea.current, map.current.clientWidth, map.current.clientHeight);

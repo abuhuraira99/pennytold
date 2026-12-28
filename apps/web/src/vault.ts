@@ -131,9 +131,11 @@ export class WrongPassphrase extends Error {}
 export class Vault {
   private readonly db: IDBDatabase;
   private readonly key: CryptoKey;
-  private constructor(db: IDBDatabase, key: CryptoKey) {
+  private readonly lock: Meta;
+  private constructor(db: IDBDatabase, key: CryptoKey, lock: Meta) {
     this.db = db;
     this.key = key;
+    this.lock = lock;
   }
 
   static async exists(): Promise<boolean> {
@@ -173,7 +175,7 @@ export class Vault {
       db.close();
       throw new WrongPassphrase('That isn’t the passphrase');
     }
-    return new Vault(db, key);
+    return new Vault(db, key, meta);
   }
 
   /** All clients by name. One that can't be read any more doesn't hide the others. */
@@ -208,8 +210,25 @@ export class Vault {
       name: await seal(this.key, `name:${id}`, text.encode(name)),
       key: await seal(this.key, `key:${id}`, own),
     };
-    await put(this.db, 'clients', id, row);
     own.fill(0);
+    // The lock went away with the last client, so it comes back with the next one. If another tab
+    // has made a new one meanwhile, this passphrase isn't the right one any more.
+    const t = this.db.transaction(['clients', 'meta'], 'readwrite');
+    const meta = t.objectStore('meta');
+    const there = meta.get('lock') as IDBRequest<Meta | undefined>;
+    let other = false;
+    there.onsuccess = () => {
+      if (there.result && String(there.result.salt) !== String(this.lock.salt)) {
+        other = true;
+        t.abort();
+        return;
+      }
+      if (!there.result) meta.put(this.lock, 'lock');
+      t.objectStore('clients').put(row, id);
+    };
+    await done(t).catch((x: unknown) => {
+      throw other ? new Error('Another tab has set a new passphrase. Load this page again.') : x;
+    });
     return id;
   }
   /** The handle of one client. It knows one database and one key, and no way to another. */
@@ -222,13 +241,30 @@ export class Vault {
   }
   /** Key first, then the data. */
   async forget(id: string): Promise<void> {
-    const t = this.db.transaction('clients', 'readwrite');
-    t.objectStore('clients').delete(id);
+    const t = this.db.transaction(['clients', 'meta'], 'readwrite');
+    const all = t.objectStore('clients');
+    all.delete(id);
+    // Nothing is left to lock.
+    const left = all.count();
+    left.onsuccess = () => {
+      if (left.result === 0) t.objectStore('meta').delete('lock');
+    };
     await done(t);
     await wrap(indexedDB.deleteDatabase(CLIENT + id));
   }
   close(): void {
     this.db.close();
+  }
+  /** Every client and the lock. It needs no passphrase, because it reads nothing. */
+  static async wipe(): Promise<void> {
+    const db = await open(REGISTRY, ['clients', 'meta'] satisfies Store[]);
+    const ids = await wrap(db.transaction('clients').objectStore('clients').getAllKeys());
+    const t = db.transaction(['clients', 'meta'], 'readwrite');
+    t.objectStore('clients').clear();
+    t.objectStore('meta').clear();
+    await done(t);
+    db.close();
+    for (const id of ids) await wrap(indexedDB.deleteDatabase(CLIENT + String(id)));
   }
 }
 

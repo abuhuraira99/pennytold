@@ -71,6 +71,11 @@ export const KIND: Record<FileInfo['kind'], string> = {
 /** The answer in a sentence, for the top of the page and for the page that is shared. */
 export function headline(t: e.Tally, past: boolean): string {
   const n = t.piles.nowLosing;
+  const known = t.count - t.piles.cantTell;
+  // Without a single cost, "none" would be true and still a lie.
+  if (known === 0) return 'What do your products cost?';
+  if (n === 0 && t.piles.cantTell > 0)
+    return `${known === 1 ? 'The one product' : `None of the ${known.toLocaleString('en-US')} products`} with a cost ${known === 1 ? 'doesn’t go' : 'goes'} under.`;
   if (n === 0)
     return past
       ? 'The new fees pushed none of your products under.'

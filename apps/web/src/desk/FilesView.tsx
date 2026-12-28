@@ -7,7 +7,7 @@ import { Amount, typedCents } from '../Amount.tsx';
 import { many, usd } from '../words.ts';
 import { Files } from './Door.tsx';
 import { Head } from './Head.tsx';
-import { addFiles, download, open, removeFiles, settle } from './state.ts';
+import { addFiles, billsUnknown, download, open, removeFiles, settle } from './state.ts';
 import { FILE, keyWords, monthName, PLACE, REFUSED, trouble } from './words.ts';
 
 const m = (cents: number) => cents * 10_000;
@@ -17,7 +17,7 @@ export function FilesView(): JSX.Element {
   if (!o) return <span />;
   const v = o.over;
   if (v.lines === 0) return <NoPayout reports={v.reports} />;
-  const missing = v.gaps.length + v.noCost.length + v.unknown.length;
+  const missing = v.gaps.length + v.noCost.length + v.unknown.length + Number(billsUnknown.value);
   return (
     <section class="page files-page">
       <Head>
@@ -271,7 +271,19 @@ function Bills({
   const add = () => {
     const n = typedCents(amount.value);
     if (!name.value.trim() || n === null) return;
-    const id = `own-${crypto.randomUUID().slice(0, 13)}`;
+    // Freight that is different every month is one bill with an amount for each month.
+    const known = settings.bills.find(
+      (x) => x.name.toLowerCase() === name.value.trim().toLowerCase(),
+    );
+    const clash = settings.bills.some(
+      (x) =>
+        x.id === known?.id && (when.value === 'always' || x.to === null || x.from === when.value),
+    );
+    // The id comes from the name. The engine draws the bills in the order of their ids, so a random
+    // one would give the same figures another range every time.
+    const plain = `own-${encodeURIComponent(name.value.trim().toLowerCase())}`;
+    let id = known && !clash ? known.id : plain;
+    for (let i = 2; clash && settings.bills.some((x) => x.id === id); i++) id = `${plain}-${i}`;
     const b: e.OwnBill = {
       id,
       name: name.value.trim(),
@@ -288,7 +300,11 @@ function Bills({
   };
   return (
     <div class="sheet slip">
-      <h2>Bills you pay yourself</h2>
+      <h2>
+        {billsUnknown.value
+          ? 'Do you pay bills Amazon knows nothing about?'
+          : 'Bills you pay yourself'}
+      </h2>
       <p>
         Freight, rent, help. Every product carries a part, and the range shows what the way of
         splitting changes.

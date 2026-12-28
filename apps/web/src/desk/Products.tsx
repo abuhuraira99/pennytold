@@ -9,7 +9,21 @@ import { Find, Narrow, Order } from '../harbour/Tools.tsx';
 import { phone } from '../harbour/look.ts';
 import type { Tide } from '../harbour/shore.ts';
 import { cents, many, say, usd, whole as money } from '../words.ts';
-import { go, month, only, open, pick, product, search, showMonth, sku, view } from './state.ts';
+import { nearMonths, OtherMonths } from './months.tsx';
+import {
+  billsUnknown,
+  go,
+  month,
+  only,
+  open,
+  pick,
+  product,
+  search,
+  settle,
+  showMonth,
+  sku,
+  view,
+} from './state.ts';
 import {
   monthName,
   leanSentence,
@@ -45,7 +59,7 @@ const KEY: Record<Sort, (r: ProductRow) => number | string | null> = {
   unsure: (r) => (r.left ? -(r.left.high - r.left.low) : null),
   name: (r) => r.name.toLowerCase(),
 };
-const shown = computed<readonly ProductRow[]>(() => {
+export const shown = computed<readonly ProductRow[]>(() => {
   const f = KEY[sort.value.by];
   const q = search.value.trim().toLowerCase();
   const turn = sort.value.up ? 1 : -1;
@@ -53,7 +67,7 @@ const shown = computed<readonly ProductRow[]>(() => {
     .filter(
       (r) =>
         (only.value === null || r.verdict === only.value) &&
-        (q === '' || `${r.name} ${r.sku}`.toLowerCase().includes(q)),
+        (q === '' || `${r.name} ${r.sku} ${r.asin}`.toLowerCase().includes(q)),
     )
     .sort((a, b) => {
       const x = f(a);
@@ -180,6 +194,24 @@ export function GapSay({ gaps }: { gaps: readonly e.PayoutGap[] }): JSX.Element 
   );
 }
 
+/** A profit before rent looks like a profit. So it is asked once, and said until it is answered. */
+export function BillsSay(): JSX.Element | null {
+  if (!billsUnknown.value) return null;
+  return (
+    <p class="gap-say" role="note">
+      <b>Do you pay rent, help or freight?</b> No file from Amazon knows it, so nothing of it is
+      taken off here.{' '}
+      <button type="button" class="link" onClick={() => go({ tab: 'files' })}>
+        Add your bills
+      </button>{' '}
+      or{' '}
+      <button type="button" class="link" onClick={() => void settle(() => ({ noBills: true }))}>
+        there are none
+      </button>
+    </p>
+  );
+}
+
 /** The month in two sentences, and the answer to the question every client asks. */
 function MonthSay({ v }: { v: MonthView }): JSX.Element {
   const why = useSignal(false);
@@ -193,7 +225,9 @@ function MonthSay({ v }: { v: MonthView }): JSX.Element {
         <h1>
           {name} {f.held > 0 || f.missing.length > 0 ? 'so far ' : ''}
           {t.best >= 0 ? 'left' : 'cost you'} {money(Math.abs(t.best))}
+          {billsUnknown.value ? ' before your own bills' : ''}
         </h1>
+        <BillsSay />
         {f.missing.length > 0 ? <GapSay gaps={f.missing} /> : null}
         {f.missing.length > 0 ? null : (
           <p>
@@ -333,38 +367,41 @@ export const signed = (m: number): string => `${m > 0 ? '+' : ''}${money(m)}`;
 
 /** The months as load lines. Waves are high where little is known. */
 function Convoy(): JSX.Element | null {
-  const c = open.value?.over.convoy.slice(-7) ?? [];
+  const c = nearMonths(open.value?.over.convoy ?? []);
   if (c.length < 2) return null;
   // The best or worst month of this client fills the small mark. A percent or two would show nothing.
   const most = Math.max(...c.map((m) => (m.sales ? Math.abs(m.best / m.sales) : 0)), 0.01);
   const part = (m: (typeof c)[number], x: number) => (m.sales ? (x / m.sales / most) * 0.24 : 0);
   return (
-    <div class="convoy" role="group" aria-label="Month">
-      {c.map((m) => (
-        <button
-          key={m.month}
-          type="button"
-          aria-pressed={m.month === month.value}
-          onClick={() => void showMonth(m.month)}
-          aria-label={`${monthName(m.month)}: ${money(m.best)}`}
-        >
-          <Mark
-            size={44}
-            share={part(m, m.best)}
-            low={part(m, m.low)}
-            high={part(m, m.high)}
-            fine={false}
-          />
-          <span>
-            <b>{shortMonth(m.month)}</b>
-            <small class="num">
-              {money(m.best)}
-              {m.gap ? ', payout missing' : m.held > 0 ? ' so far' : ''}
-            </small>
-          </span>
-        </button>
-      ))}
-    </div>
+    <>
+      <div class="convoy" role="group" aria-label="Month">
+        {c.map((m) => (
+          <button
+            key={m.month}
+            type="button"
+            aria-pressed={m.month === month.value}
+            onClick={() => void showMonth(m.month)}
+            aria-label={`${monthName(m.month)}: ${money(m.best)}`}
+          >
+            <Mark
+              size={44}
+              share={part(m, m.best)}
+              low={part(m, m.low)}
+              high={part(m, m.high)}
+              fine={false}
+            />
+            <span>
+              <b>{shortMonth(m.month)}</b>
+              <small class="num">
+                {money(m.best)}
+                {m.gap ? ', payout missing' : m.held > 0 ? ' so far' : ''}
+              </small>
+            </span>
+          </button>
+        ))}
+      </div>
+      <OtherMonths />
+    </>
   );
 }
 
@@ -413,7 +450,7 @@ function Glance(): JSX.Element {
             <>
               <p>{turnSentence(r, p.rate, billNow(p))}</p>
               <p>{leanSentence(r.odds)}</p>
-              <p class="find-out">Worth finding out: {findOut(r)}</p>
+              <p class="find-out">{findOut(r)}</p>
             </>
           ) : null}
         </div>
@@ -434,7 +471,7 @@ export const billNow = (p: { row: ProductRow; result: e.Result }): number | null
 /** Two amounts and how often the truth lies between them. The strong words are only for a verdict. */
 export const rangeSentence = (x: { low: number; high: number }, v: e.Verdict): string =>
   v === 'makes'
-    ? `Between ${say(x.low)} and ${say(x.high)}. It makes money however you count.`
+    ? `Between ${say(x.low)} and ${say(x.high)}. It makes money however you count${billsUnknown.value ? ', before your own bills' : ''}.`
     : v === 'loses'
       ? `A loss of ${say(x.high)} to ${say(x.low)}. It loses money however you count.`
       : x.low >= 0
