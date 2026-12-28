@@ -85,7 +85,7 @@ export function Door(): JSX.Element {
         label="Two cargo ships. What stays above the water is what is left of the sales."
       />
       <div class="door-say">
-        <h1>What each product really leaves</h1>
+        <h1>What every Amazon sale really leaves</h1>
         <p>
           Put in the payout files Amazon gives you. Every line finds its place, and every answer
           says how sure it is.

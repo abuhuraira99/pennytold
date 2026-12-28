@@ -6,15 +6,15 @@ One world, one form, two colour schemes. Everything on a screen is either a figu
 
 A sale is a cargo ship. Everyone who gets a share of the price loads freight on her. What is left is the part of her side that stays dry between the load line and the water. The load line is the round white mark real ships carry.
 
-| What it shows | How it looks |
-| --- | --- |
-| Money is left | A pale band shows under the mark, and places on deck stay empty |
-| Almost nothing is left | The water touches the mark |
-| A loss | The mark is under water, and the ship lies deeper at the stern |
-| Measured cost | A steel container |
-| Shared bill | A load under a net |
-| Assumed cost | A load in fog, without an edge |
-| How sure it is | The height of the waves. They reach from the hardest fair count to the kindest |
+| What it shows          | How it looks                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------ |
+| Money is left          | A pale band shows under the mark, and places on deck stay empty                |
+| Almost nothing is left | The water touches the mark                                                     |
+| A loss                 | The mark is under water, and the ship lies deeper at the stern                 |
+| Measured cost          | A steel container                                                              |
+| Shared bill            | A load under a net                                                             |
+| Assumed cost           | A load in fog, without an edge                                                 |
+| How sure it is         | The height of the waves. They reach from the hardest fair count to the kindest |
 
 The same form comes in four sizes:
 
@@ -29,15 +29,15 @@ A loss is told by form, place and words. No colour stands for good or bad.
 
 Four families: water, sky, steel and ink. They are tokens in [look.css](apps/web/src/harbour/look.css), and nothing outside that file names a colour, except the pages that are sent as one file.
 
-| Token | Dusk | Dawn | Used for |
-| --- | --- | --- | --- |
-| `--sea1` to `--sea3` | `#1d7682` `#0d5160` `#073642` | `#b04a36` `#84301f` `#5a1d13` | water |
-| `--sky1`, `--sky2` | `#eeb5b0` `#fbe7dc` | `#b9d9d6` `#f3f1e6` | sky, top of every page |
-| `--dry` | `#ffd5ca` | `#c4efe9` | what is left, the selected row |
-| `--steel` | `#c8462d` | `#147681` | containers, cranes |
-| `--act` | `#c03f27` | `#0f6670` | the one main button, the thumb of a slider |
-| `--ink`, `--soft` | `#06303a` `#3f6169` | `#3b1310` `#7a4a42` | text |
-| `--paper`, `--tint` | `#fffaf7` `#f8e0dc` | `#fffdf9` `#e4efec` | sheets, ground |
+| Token                | Dusk                          | Dawn                          | Used for                                   |
+| -------------------- | ----------------------------- | ----------------------------- | ------------------------------------------ |
+| `--sea1` to `--sea3` | `#1d7682` `#0d5160` `#073642` | `#b04a36` `#84301f` `#5a1d13` | water                                      |
+| `--sky1`, `--sky2`   | `#eeb5b0` `#fbe7dc`           | `#b9d9d6` `#f3f1e6`           | sky, top of every page                     |
+| `--dry`              | `#ffd5ca`                     | `#c4efe9`                     | what is left, the selected row             |
+| `--steel`            | `#c8462d`                     | `#147681`                     | containers, cranes                         |
+| `--act`              | `#c03f27`                     | `#0f6670`                     | the one main button, the thumb of a slider |
+| `--ink`, `--soft`    | `#06303a` `#33545c`           | `#3b1310` `#673b34`           | text                                       |
+| `--paper`, `--tint`  | `#fffaf7` `#f8e0dc`           | `#fffdf9` `#e4efec`           | sheets, ground                             |
 
 Dawn is Dusk turned round. The red of ship's primer becomes the water, and the petrol becomes the steel. All text reaches 4.5 to 1 in both.
 

@@ -25,10 +25,10 @@
 
 :root {
   --ink: #06303a;
-  --soft: #3f6169;
+  --soft: #33545c;
   --paper: #fffaf7;
   --tint: #f8e0dc;
-  --tint2: #f1cdc7;
+  --tint2: #efc3bb;
   --sky1: #eeb5b0;
   --sky2: #fbe7dc;
   --sun: #fff4ec;
@@ -69,10 +69,10 @@
 /* Dusk turned round: the red of ship's primer becomes the water, the petrol becomes the steel. */
 :root[data-look='dawn'] {
   --ink: #3b1310;
-  --soft: #7a4a42;
+  --soft: #673b34;
   --paper: #fffdf9;
   --tint: #e4efec;
-  --tint2: #cbe2de;
+  --tint2: #b9d7d2;
   --sky1: #b9d9d6;
   --sky2: #f3f1e6;
   --sun: #fffef8;
@@ -167,7 +167,7 @@ button {
 a {
   color: inherit;
 }
-:focus {
+:focus:not(:focus-visible) {
   outline: none;
 }
 :focus-visible {
@@ -586,7 +586,7 @@ noscript {
   transform: scale(0.97);
 }
 .btn.quiet {
-  background: var(--tint);
+  background: var(--tint2);
   color: var(--ink);
 }
 .btn:focus-within {
@@ -598,7 +598,7 @@ noscript {
     background: var(--act2);
   }
   .btn.quiet:hover {
-    background: var(--tint2);
+    background: var(--dry);
   }
   .pills > :not([aria-current], [aria-pressed='true']):hover {
     background: var(--tint);
