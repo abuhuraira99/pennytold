@@ -18,3 +18,5 @@ export * from './books/entries.ts';
 export * from './books/look.ts';
 export * from './books/channels.ts';
 export * from './files/sheets.ts';
+export * from './books/memory.ts';
+export * from './books/letter.ts';
