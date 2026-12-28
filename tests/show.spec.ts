@@ -60,6 +60,26 @@ test('every shop ends where its figures say', async ({ page }) => {
     }
 });
 
+test('nothing lies on the list of costs, however low the window is', async ({ page }) => {
+  for (const [width, height] of [
+    [1440, 860],
+    [1440, 810],
+    [1366, 768],
+    [1280, 720],
+    [1366, 650],
+    [1024, 768],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/?shop=hollow-pine');
+    await page.getByRole('button', { name: 'Drop it, the teapot' }).click();
+    await page.getByRole('button', { name: 'To the end' }).click();
+    await expect(page.locator('.legend')).toBeVisible();
+    const row = (await page.locator('.tr.part').last().boundingBox())!;
+    const note = (await page.locator('.aside').boundingBox())!;
+    expect(row.y + row.height, `${width} x ${height}`).toBeLessThanOrEqual(note.y + 1);
+  }
+});
+
 test('another shop on every visit', async ({ page }) => {
   const seen = new Set<string>();
   for (let i = 0; i < shops.length; i++) {

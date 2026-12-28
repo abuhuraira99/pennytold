@@ -375,7 +375,7 @@
   outline-offset: 3px;
 }
 
-@media (min-width: 761px) and (max-height: 800px) {
+@media (min-width: 761px) and (max-height: 880px) {
   .show h1 {
     font-size: 34px;
   }
@@ -657,5 +657,12 @@
     grid-column: 1 / -1;
     margin: 0;
     max-width: none;
+  }
+}
+/* The list of costs has eleven rows. In a low window the page gets longer, and nothing lies on top of it. */
+@media (min-width: 761px) {
+  .show.phase-telling,
+  .show.phase-told {
+    height: max(806px, 100dvh);
   }
 }
