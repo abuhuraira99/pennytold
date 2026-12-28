@@ -284,6 +284,19 @@ export class Bay {
     cancelAnimationFrame(this.frame);
     this.frame = 0;
   }
+  /** One picture of the sea at rest, for a page that is sent as a file. */
+  still(): void {
+    this.stop();
+    this.started = true;
+    for (const s of this.ships) {
+      s.up = s.goal;
+      s.angle = s.trim;
+      s.y = this.surface;
+      s.swell = 0;
+      s.place();
+    }
+    this.paint(1);
+  }
   private sea(x: number, t: number): number {
     return (
       this.swell *
@@ -326,6 +339,20 @@ export class Bay {
       s.place(quiet ? 0 : ((b - a) / s.length) * 34);
     }
     for (const c of this.cranes) c.step(now, quiet ? 0 : dt);
+    this.paint(t);
+    // The first picture stands still until the page is ready to be used.
+    if (!this.started) {
+      this.started = true;
+      const go = () => {
+        if (!this.frame) this.wake();
+      };
+      if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 1500 });
+      else setTimeout(go, 400);
+      return;
+    }
+    this.frame = requestAnimationFrame(this.step);
+  };
+  private paint(t: number): void {
     const st = this.width < 700 ? 13 : 20;
     const points: string[] = [];
     for (let x = -st; x <= this.width + st; x += st) {
@@ -345,16 +372,5 @@ export class Bay {
     const body = `${line}V${this.height + 20}H${-st}z`;
     this.front.setAttribute('d', body);
     this.back.setAttribute('d', body);
-    // The first picture stands still until the page is ready to be used.
-    if (!this.started) {
-      this.started = true;
-      const go = () => {
-        if (!this.frame) this.wake();
-      };
-      if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 1500 });
-      else setTimeout(go, 400);
-      return;
-    }
-    this.frame = requestAnimationFrame(this.step);
-  };
+  }
 }

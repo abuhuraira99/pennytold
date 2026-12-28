@@ -144,14 +144,20 @@ export function letter(o: {
         rows: rowsOf(m),
       };
   }
-  const questions = [...known]
-    .filter((r) => r.verdict === 'depends' && r.reasons[0])
-    .sort((a, b) => (b.reasons[0]?.swing ?? 0) - (a.reasons[0]?.swing ?? 0))
-    .slice(0, 3)
-    .flatMap((r): Paragraph[] => {
-      const q = o.question(r);
-      return q ? [[`${call(r)}: ${q}`]] : [];
-    });
+  // The same question for several products is asked once.
+  const asked = new Map<string, string[]>();
+  for (const r of [...known]
+    .filter((x) => x.verdict === 'depends' && x.reasons[0])
+    .sort((a, b) => (b.reasons[0]?.swing ?? 0) - (a.reasons[0]?.swing ?? 0))) {
+    const q = o.question(r);
+    if (!q) continue;
+    if (!asked.has(q) && asked.size === 3) continue;
+    const names = asked.get(q) ?? [];
+    if (names.length < 4) asked.set(q, [...names, call(r)]);
+  }
+  const questions = [...asked].map(([q, names]): Paragraph => [
+    `${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}` : (names[0] ?? '')}: ${q}`,
+  ]);
   return {
     month: o.month,
     headline,

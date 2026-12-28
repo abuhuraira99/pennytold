@@ -42,17 +42,42 @@ export function LetterView(): JSX.Element {
   }, [view.value]);
   const l = got.value;
   if (!l || !o) return <p class="empty-say">Writing the letter</p>;
-  const send = () =>
+  const send = async () => {
+    const v = view.value;
+    const part = (x: number) => Math.max(0, Math.round((x / (v?.sales || 1)) * 2000));
+    const mix = v?.rows.reduce(
+      (a, x) => ({
+        measured: a.measured + x.mix.measured,
+        shared: a.shared + x.mix.shared,
+        assumed: a.assumed + x.mix.assumed,
+      }),
+      { measured: 0, shared: 0, assumed: 0 },
+    );
+    const text = await letterPage(l, {
+      client: o.name,
+      own: own.value,
+      from: from.value,
+      bill: (id) => names.value.find((b) => b.id === id)?.name ?? id,
+      ship:
+        v && mix && v.sales > 0
+          ? {
+              label: `${monthName(l.month)}: what each $20 of sales had to carry`,
+              price: 2000,
+              share: v.total.best / v.sales,
+              loads: (['measured', 'shared', 'assumed'] as const).map((kind) => ({
+                id: kind,
+                kind,
+                cents: part(mix[kind]),
+              })),
+            }
+          : null,
+    });
     download(
       `${o.name}-${l.month}.html`.toLowerCase().replace(/[^a-z0-9.]+/g, '-'),
-      letterPage(l, {
-        client: o.name,
-        own: own.value,
-        from: from.value,
-        bill: (id) => names.value.find((b) => b.id === id)?.name ?? id,
-      }),
+      text,
       'text/html',
     );
+  };
   return (
     <section class="page letter-page">
       <MonthPick />
@@ -145,7 +170,7 @@ export function LetterView(): JSX.Element {
               <input value={from.value} onInput={(ev) => (from.value = ev.currentTarget.value)} />
             </span>
           </label>
-          <button type="button" class="btn" onClick={send}>
+          <button type="button" class="btn" onClick={() => void send()}>
             Save it as a page
           </button>
           <p class="small">
