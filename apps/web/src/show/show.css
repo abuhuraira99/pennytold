@@ -341,8 +341,8 @@
     top: 82px;
   }
   .tr {
-    height: 23px;
-    line-height: 23px;
+    height: 24px;
+    line-height: 24px;
   }
   .tr .td {
     font-size: 17px;
@@ -429,8 +429,8 @@
     grid-template-columns: minmax(0, 1fr) repeat(3, 62px);
     width: calc(100% - 20px);
     margin: 0 10px;
-    height: 22px;
-    line-height: 22px;
+    height: 24px;
+    line-height: 24px;
     align-items: center;
   }
   .tr .th,
@@ -534,14 +534,10 @@
     font-size: 25px;
   }
   .aside {
-    left: 18px;
-    right: 18px;
-    bottom: 84px;
+    position: static;
+    margin: 14px 18px 0;
     font-size: 15px;
     line-height: 1.32;
-  }
-  .phase-choose .aside {
-    bottom: 18px;
   }
   .yours .say {
     width: auto;

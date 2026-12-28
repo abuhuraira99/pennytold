@@ -209,6 +209,20 @@ export function Show(): JSX.Element {
   const col = (i: number) => (small ? undefined : { left: `${places?.centres[i] ?? 0}px` });
   const tableTop = places ? places.water + (small ? 34 : 56) : 0;
 
+  const aside = (
+    <p class="aside" aria-live="polite">
+      {part && goods ? (
+        <>
+          {story(goods, part)} <span>{KINDS[part.kind]}</span>
+        </>
+      ) : phase === 'told' ? (
+        'Touch a container or a line to hear about it.'
+      ) : phase === 'choose' ? (
+        <span>The shops are invented. The fees are Amazon’s, and the sums are real.</span>
+      ) : null}
+    </p>
+  );
+
   return (
     <section class={`show phase-${phase}`}>
       <div
@@ -396,18 +410,9 @@ export function Show(): JSX.Element {
                 )}
               </>
             )}
+            {small ? aside : null}
           </div>
-          <p class="aside" aria-live="polite">
-            {part && goods ? (
-              <>
-                {story(goods, part)} <span>{KINDS[part.kind]}</span>
-              </>
-            ) : phase === 'told' ? (
-              'Touch a container or a line to hear about it.'
-            ) : phase === 'choose' ? (
-              <span>The shops are invented. The fees are Amazon’s, and the sums are real.</span>
-            ) : null}
-          </p>
+          {small ? null : aside}
         </>
       )}
     </section>
