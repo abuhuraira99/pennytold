@@ -1,0 +1,14 @@
+Set "fresh", 80 businesses, sales of July 2026, 1680 bills shared out exactly
+  9 days after the month: 681 products, truth inside 89.3% (below 3.2%, above 7.5%), width 31.1% of sales, usual error 8.7%, ours 5.5%
+ 25 days after the month: 681 products, truth inside 90.7% (below 2.5%, above 6.8%), width 30.5% of sales, usual error 8.7%, ours 5.2%
+ 60 days after the month: 681 products, truth inside 90.3% (below 2.9%, above 6.8%), width 30.5% of sales, usual error 8.7%, ours 5.1%
+makes    74, wrong 1
+loses    221, wrong 0
+depends  386, wrong 0
+Set "fresh", 80 businesses, 681 products, 330 of them really cost the shop money
+usual      right 548, wrongly dropped 92 ($19,291 a month), wrongly kept 41, left open 0 (0 of those should go), kept ones cost $15,223, all mistakes $34,514
+careful    right 542, wrongly dropped 106 ($29,182 a month), wrongly kept 33, left open 0 (0 of those should go), kept ones cost $11,771, all mistakes $40,953
+sure       right 277, wrongly dropped 2 ($30 a month), wrongly kept 2, left open 400 (135 of those should go), kept ones cost $51,409, all mistakes $51,439
+leaning    right 571, wrongly dropped 61 ($6,369 a month), wrongly kept 49, left open 0 (0 of those should go), kept ones cost $13,665, all mistakes $20,034
+Said to be better gone in x of 10 ways, and how often that was so:
+0-1: 7 of 153   1-2: 12 of 74   2-3: 12 of 50   3-4: 4 of 23   4-5: 14 of 39   5-6: 17 of 33   6-7: 6 of 22   7-8: 17 of 29   8-9: 14 of 25   9-10: 227 of 233
