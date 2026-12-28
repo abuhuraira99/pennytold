@@ -281,6 +281,102 @@ test('switching fast never shows one client under the name of another', async ({
   }
 });
 
+const keepIt = async (page: Page, name: string, first: boolean) => {
+  await page.getByRole('button', { name: 'Keep it on this computer' }).click();
+  await page.getByLabel('Name of the client').fill(name);
+  if (first) {
+    await page.getByLabel('A passphrase').fill(PASS);
+    await page.getByLabel('The same again').fill(PASS);
+  }
+};
+const unlock = async (page: Page) => {
+  await page.goto('/desk/');
+  await page.getByLabel('Passphrase').fill(PASS);
+  await page.getByRole('button', { name: 'Open them' }).click();
+};
+
+test('attacks that once worked: a double click, a race, a broken file, lost words', async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await page.goto('/desk/');
+  await page.locator('input[type=file]').first().setInputFiles(filesOf(0));
+  await expect(page.locator('.detail h2')).toBeAttached({ timeout: 20_000 });
+  // Two clicks on the first "Keep it" made two vaults, and one key was lost for ever.
+  await keepIt(page, 'Hollow Pine', true);
+  await page.getByRole('button', { name: 'Keep it', exact: true }).dblclick();
+  await expect(page.locator('.notice')).toHaveCount(0);
+  expect(await page.evaluate(async () => (await indexedDB.databases()).length)).toBe(2);
+
+  // Keeping one client while opening another put the first name over the second figures.
+  await page.getByRole('button', { name: 'All clients' }).click();
+  await page.getByRole('button', { name: 'Add a client' }).click();
+  await page.locator('.slip input[type=file]').setInputFiles(filesOf(3));
+  await expect(page.locator('.detail h2')).toBeAttached({ timeout: 20_000 });
+  await keepIt(page, 'Quiet Fox', false);
+  await page.getByRole('button', { name: 'Keep it', exact: true }).click();
+  await page.evaluate(() => {
+    [...document.querySelectorAll<HTMLElement>('.client-bar .link')][0]?.click();
+  });
+  await page.locator('.client', { hasText: 'Hollow Pine' }).getByRole('button').first().click();
+  await expect(page.locator('.row').first()).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(1500);
+  await expect(page.locator('.client-bar > b')).toHaveText('Hollow Pine');
+  await expect(page.locator('.rows')).toContainText('Lunch box');
+  await expect(page.locator('.rows')).not.toContainText(/helmet|rope/i);
+
+  // A damaged Excel file kept the client from ever opening again.
+  await page.locator('.client-bar input[type=file]').setInputFiles({
+    name: 'costs.xlsx',
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.concat([Buffer.from([0x50, 0x4b, 3, 4]), Buffer.alloc(2000, 7)]),
+  });
+  await expect(page.locator('.problem')).toContainText('needs a look');
+  // Three bills one after the other: the second used to disappear.
+  await tab(page, 'Files and costs').click();
+  for (const n of ['One', 'Two', 'Three']) {
+    await page.getByLabel('What is it?').fill(n);
+    await page.getByLabel('How much?').fill('100');
+    await page.getByRole('button', { name: 'Add it' }).click();
+  }
+  // The address names no product, because browsers write addresses down.
+  await tab(page, 'Products').click();
+  await page.getByRole('listbox').press('Enter');
+  expect(page.url()).not.toMatch(/lunch|teapot|mug/i);
+
+  await unlock(page);
+  await page.locator('.client', { hasText: 'Hollow Pine' }).getByRole('button').first().click();
+  await expect(page.locator('.detail h2')).toBeAttached({ timeout: 20_000 });
+  await tab(page, 'Files and costs').click();
+  for (const n of ['One', 'Two', 'Three'])
+    await expect(page.locator('.files-page')).toContainText(n);
+
+  // A second tab can't open the same client, and locking here locks there.
+  const other = await page.context().newPage();
+  await unlock(other);
+  await other.locator('.client', { hasText: 'Hollow Pine' }).getByRole('button').first().click();
+  await expect(other.locator('.problem')).toContainText('open in another tab');
+  await page.getByRole('button', { name: 'All clients' }).click();
+  await page.getByRole('button', { name: 'Lock' }).click();
+  await expect(other.getByRole('heading', { name: 'Your clients are locked' })).toBeVisible();
+
+  // Lock pressed while a client is being opened used to open it behind the lock.
+  await page.getByLabel('Passphrase').fill(PASS);
+  await page.getByRole('button', { name: 'Open them' }).click();
+  await expect(page.locator('.client')).toHaveCount(2);
+  await page.evaluate(() => {
+    const press = (t: string) =>
+      [...document.querySelectorAll<HTMLElement>('button')]
+        .find((e) => e.textContent?.includes(t))
+        ?.click();
+    press('Hollow Pine');
+    press('Lock');
+  });
+  await page.waitForTimeout(3000);
+  await expect(page.getByRole('heading', { name: 'Your clients are locked' })).toBeVisible();
+  await expect(page.locator('.client-bar')).toHaveCount(0);
+});
+
 for (const [name, width, height] of [
   ['desktop', 1440, 900],
   ['small desktop', 1024, 768],

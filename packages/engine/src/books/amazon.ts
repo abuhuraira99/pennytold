@@ -53,6 +53,8 @@ export type Trouble =
   | { readonly what: 'gap'; readonly from: string; readonly to: string }
   | { readonly what: 'overlap'; readonly from: string; readonly to: string }
   | { readonly what: 'empty' }
+  /** The file couldn't be read at all. Nothing of it is counted. */
+  | { readonly what: 'unreadable'; readonly text: string }
   /** A newer file gave another figure for the same thing, and the newer one counts. */
   | { readonly what: 'replaced'; readonly count: number; readonly example: string };
 
@@ -397,7 +399,9 @@ export class SettlementReader {
     if (!this.stopped && this.open.size === 0) this.troubles.push({ what: 'empty' });
     const day = (s: string) => {
       const n = toDay(s);
-      return n === null ? s : isoDay(n);
+      if (n === null && s !== '')
+        this.troubles.push({ what: 'badDate', row: 2, text: s.slice(0, 40) });
+      return n === null ? '' : isoDay(n);
     };
     for (const p of this.open.values()) {
       if (p.skip) {

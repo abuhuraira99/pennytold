@@ -10,7 +10,13 @@ import { addFiles, busy, enter, follow, listed, open, sampleAgency, start } from
 function Desk(): JSX.Element {
   return (
     <Frame page="desk">
-      {open.value ? <ClientView /> : listed.value.length > 0 ? <Clients /> : <Door />}
+      {open.value ? (
+        <ClientView key={open.value.visit} />
+      ) : listed.value.length > 0 ? (
+        <Clients />
+      ) : (
+        <Door />
+      )}
       {busy.value ? (
         <div class="working" role="status">
           {busy.value}

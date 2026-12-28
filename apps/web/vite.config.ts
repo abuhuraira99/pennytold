@@ -28,10 +28,22 @@ const policy = (): Plugin => ({
     ),
 });
 
+/** Link previews need whole addresses, so they are only put in when the address is known. */
+const preview = (site = process.env.SITE): Plugin => ({
+  name: 'preview',
+  transformIndexHtml: () =>
+    site
+      ? [
+          { tag: 'meta', attrs: { property: 'og:image', content: `${site}/share.jpg` } },
+          { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
+        ]
+      : [],
+});
+
 const page = (p: string) => resolve(import.meta.dirname, p);
 export default defineConfig({
   root: import.meta.dirname,
-  plugins: [preact(), policy()],
+  plugins: [preact(), policy(), preview()],
   // The fee tables are read faster as text than as a program.
   json: { stringify: true },
   build: {

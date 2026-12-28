@@ -228,7 +228,7 @@ export function Clients(): JSX.Element {
             Add a client
           </button>
           {lock.value === 'open' ? (
-            <button type="button" class="btn quiet" onClick={lockUp}>
+            <button type="button" class="btn quiet" onClick={() => lockUp()}>
               Lock
             </button>
           ) : null}
@@ -266,7 +266,11 @@ function NewClient(): JSX.Element {
       <label class="field">
         <span>What is this client called?</span>
         <span class="box-in">
-          <input value={name.value} onInput={(ev) => (name.value = ev.currentTarget.value)} />
+          <input
+            autocomplete="off"
+            value={name.value}
+            onInput={(ev) => (name.value = ev.currentTarget.value)}
+          />
         </span>
       </label>
       <Files

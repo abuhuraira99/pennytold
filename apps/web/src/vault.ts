@@ -75,6 +75,11 @@ const swell = async (data: ArrayBuffer) =>
     ).arrayBuffer(),
   );
 
+const fingerprint = async (data: BufferSource): Promise<string> =>
+  [...new Uint8Array(await crypto.subtle.digest('SHA-256', data))]
+    .slice(0, 16)
+    .map((x) => x.toString(16).padStart(2, '0'))
+    .join('');
 async function keyFrom(
   passphrase: string,
   salt: Uint8Array<ArrayBuffer>,
@@ -110,6 +115,7 @@ export interface ClientName {
   readonly id: string;
   readonly name: string;
   readonly made: string;
+  readonly damaged: boolean;
 }
 export interface StoredFile {
   readonly id: string;
@@ -136,20 +142,30 @@ export class Vault {
     db.close();
     return meta !== undefined;
   }
-  /** Opens the vault, or makes a new one with this passphrase when there is none. */
+  /**
+   * Opens the vault, or makes a new one with this passphrase when there is none. The lock is written
+   * once and never replaced: whoever comes second, by a double click or from another tab, opens what
+   * the first one made.
+   */
   static async open(passphrase: string): Promise<Vault> {
     const db = await open(REGISTRY, ['clients', 'meta'] satisfies Store[]);
-    const meta = await get<Meta>(db, 'meta', 'lock');
-    if (!meta) {
+    if (!(await get<Meta>(db, 'meta', 'lock'))) {
       const salt = bytes(16);
       const key = await keyFrom(passphrase, salt, ROUNDS);
-      await put(db, 'meta', 'lock', {
+      const lock: Meta = {
         salt,
         rounds: ROUNDS,
         proof: await seal(key, 'proof', text.encode('pennytold')),
-      } satisfies Meta);
-      return new Vault(db, key);
+      };
+      const t = db.transaction('meta', 'readwrite');
+      const store = t.objectStore('meta');
+      const there = store.getKey('lock');
+      there.onsuccess = () => {
+        if (there.result === undefined) store.add(lock, 'lock');
+      };
+      await done(t);
     }
+    const meta = (await get<Meta>(db, 'meta', 'lock')) as Meta;
     const key = await keyFrom(passphrase, meta.salt, meta.rounds);
     try {
       await unseal(key, 'proof', meta.proof);
@@ -160,6 +176,7 @@ export class Vault {
     return new Vault(db, key);
   }
 
+  /** All clients by name. One that can't be read any more doesn't hide the others. */
   async clients(): Promise<ClientName[]> {
     const store = this.db.transaction('clients').objectStore('clients');
     const [keys, rows] = await Promise.all([
@@ -167,11 +184,19 @@ export class Vault {
       wrap(store.getAll()) as Promise<Row[]>,
     ]);
     const out = await Promise.all(
-      rows.map(async (r, i) => ({
-        id: String(keys[i]),
-        name: read.decode(await unseal(this.key, `name:${String(keys[i])}`, r.name)),
-        made: r.made,
-      })),
+      rows.map(async (r, i) => {
+        const id = String(keys[i]);
+        const name = await unseal(this.key, `name:${id}`, r.name).then(
+          (n) => read.decode(n),
+          () => null,
+        );
+        return {
+          id,
+          name: name ?? 'A client that can’t be read',
+          made: r.made,
+          damaged: name === null,
+        };
+      }),
     );
     return out.sort((a, b) => a.name.localeCompare(b.name));
   }
@@ -210,6 +235,13 @@ export class Vault {
 export class Client {
   readonly id: string;
   private last = 0;
+  /** One thing after the other, so that the last thing typed is the last thing written. */
+  private queue: Promise<unknown> = Promise.resolve();
+  private inTurn<T>(work: () => Promise<T>): Promise<T> {
+    const mine = this.queue.then(work);
+    this.queue = mine.catch(() => undefined);
+    return mine;
+  }
   private readonly db: IDBDatabase;
   private readonly key: CryptoKey;
   constructor(id: string, db: IDBDatabase, key: CryptoKey) {
@@ -217,17 +249,29 @@ export class Client {
     this.db = db;
     this.key = key;
   }
+  /** Which of these files are here already? */
+  async has(files: readonly ArrayBuffer[]): Promise<boolean[]> {
+    return Promise.all(
+      files.map(async (f) => {
+        const at = await fingerprint(f);
+        return (await get(this.db, 'files', at)) !== undefined;
+      }),
+    );
+  }
   /** The same file twice is one file, because its name here is its fingerprint. */
-  async addFile(
+  addFile(
     name: string,
     data: Uint8Array<ArrayBuffer>,
     today: string,
   ): Promise<{ file: StoredFile; isNew: boolean }> {
-    const hash = await crypto.subtle.digest('SHA-256', data);
-    const id = [...new Uint8Array(hash)]
-      .slice(0, 16)
-      .map((x) => x.toString(16).padStart(2, '0'))
-      .join('');
+    return this.inTurn(() => this.writeFile(name, data, today));
+  }
+  private async writeFile(
+    name: string,
+    data: Uint8Array<ArrayBuffer>,
+    today: string,
+  ): Promise<{ file: StoredFile; isNew: boolean }> {
+    const id = await fingerprint(data);
     this.last = Math.max(this.last + 1, Date.now());
     const file: StoredFile = { id, name, added: today, size: data.length, at: this.last };
     if (await get(this.db, 'files', id)) return { file, isNew: false };
@@ -236,6 +280,7 @@ export class Client {
       seal(this.key, `file:${id}`, await squeeze(data)),
     ]);
     await put(this.db, 'files', id, { about, body });
+    await this.list((l) => [...l.filter((x) => x.id !== id), { id, name }]);
     return { file, isNew: true };
   }
   async files(): Promise<StoredFile[]> {
@@ -259,18 +304,41 @@ export class Client {
     if (!row) throw new Error('That file isn’t here any more');
     return swell(await unseal(this.key, `file:${id}`, row.body));
   }
-  async removeFile(id: string): Promise<void> {
-    const t = this.db.transaction('files', 'readwrite');
-    t.objectStore('files').delete(id);
-    await done(t);
+  removeFile(id: string): Promise<void> {
+    return this.inTurn(async () => {
+      await this.list((l) => l.filter((x) => x.id !== id));
+      const t = this.db.transaction('files', 'readwrite');
+      t.objectStore('files').delete(id);
+      await done(t);
+    });
   }
-  /** Costs, bills, decisions, the agreement: whatever a person typed in. */
-  async save(name: string, value: unknown): Promise<void> {
+  /** A sealed list of what should be here, so that a missing file is noticed. */
+  private async list(
+    change: (l: { id: string; name: string }[]) => { id: string; name: string }[],
+  ) {
+    const now = change((await this.load<{ id: string; name: string }[]>('list')) ?? []);
     await put(
       this.db,
       'things',
-      name,
-      await seal(this.key, `thing:${name}`, text.encode(JSON.stringify(value))),
+      'list',
+      await seal(this.key, 'thing:list', text.encode(JSON.stringify(now))),
+    );
+  }
+  /** Names of files that were kept here and are gone, without anybody taking them out. */
+  async missing(): Promise<string[]> {
+    const here = new Set((await this.files()).map((f) => f.id));
+    const should = (await this.load<{ id: string; name: string }[]>('list')) ?? [];
+    return should.filter((x) => !here.has(x.id)).map((x) => x.name);
+  }
+  /** Costs, bills, decisions, the agreement: whatever a person typed in. */
+  save(name: string, value: unknown): Promise<void> {
+    return this.inTurn(async () =>
+      put(
+        this.db,
+        'things',
+        name,
+        await seal(this.key, `thing:${name}`, text.encode(JSON.stringify(value))),
+      ),
     );
   }
   async load<T>(name: string): Promise<T | null> {
@@ -279,7 +347,11 @@ export class Client {
       ? (JSON.parse(read.decode(await unseal(this.key, `thing:${name}`, row))) as T)
       : null;
   }
-  close(): void {
-    this.db.close();
+  /** Waits for what is still being written. */
+  close(): Promise<void> {
+    return this.inTurn(() => {
+      this.db.close();
+      return Promise.resolve();
+    });
   }
 }

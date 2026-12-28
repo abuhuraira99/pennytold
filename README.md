@@ -68,7 +68,16 @@ Each client has its own encrypted database with its own key, in your browser. Th
 
 All on invented businesses, because only there the true profit is known. [Everything, with the method and the weak figures](docs/measurements.md).
 
-@@RESULTS@@
+| What                                                   | Result                                                                                                                            |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| 10,000 generated payouts                               | every total matched to the penny                                                                                                  |
+| 109 figures from Amazon's own fee examples             | all right                                                                                                                         |
+| 876 sets of files with something broken in them        | none was read quietly wrong                                                                                                       |
+| True profit inside the range, 693 products             | 91 to 94 times out of 100. The ranges are wide, about 29% of sales                                                                |
+| "However you count" verdicts                           | 4 of 279 were wrong. For 414 more products the answer was "depends"                                                               |
+| Which products to drop, 80 shops, all mistakes a month | $22,804 when following the lean, $39,635 when splitting bills by sales. The lean was still wrong for 118 of 693 products          |
+| A shop's 1,012,087 lines in the browser                | shown after 14 seconds on a busy laptop                                                                                           |
+@@SEALED@@
 
 ## What it can't do
 

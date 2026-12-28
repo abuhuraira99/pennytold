@@ -1,11 +1,13 @@
 import { computed, signal } from '@preact/signals';
 import type * as e from '@pennytold/engine';
 import { Vault, WrongPassphrase, type Client, type ClientName } from '../vault.ts';
-import { Room } from './room.ts';
+import { Closed, Room } from './room.ts';
 import type { MonthView, Overview, ProductView, Stored, Summary } from './worker.ts';
 
 /** Everything about the open client is in here and is thrown away together. */
 export interface Open {
+  /** A number for this opening. Every figure on the page carries it (see `view`). */
+  readonly visit: number;
   readonly id: string;
   readonly name: string;
   readonly room: Room;
@@ -54,28 +56,47 @@ export const busy = signal<string | null>(null);
 export const problem = signal<string | null>(null);
 export const tab = signal<Tab>('products');
 export const month = signal<string>('');
-export const view = signal<MonthView | null>(null);
+/**
+ * Figures arrive from a worker after a while, and by then somebody may have opened another client.
+ * So each one carries the number of the visit it was asked for, and is only seen while that very
+ * visit is open. No name can stand above the figures of somebody else.
+ */
+const monthSeen = signal<{ visit: number; view: MonthView } | null>(null);
+const productSeen = signal<{ visit: number; product: ProductView | null } | null>(null);
+export const view = computed<MonthView | null>(() =>
+  monthSeen.value && monthSeen.value.visit === open.value?.visit ? monthSeen.value.view : null,
+);
 export const sku = signal<string | null>(null);
-export const product = signal<ProductView | null>(null);
+export const product = computed<ProductView | null>(() =>
+  productSeen.value && productSeen.value.visit === open.value?.visit
+    ? productSeen.value.product
+    : null,
+);
 /** The product has a page of its own, not only the panel beside the list. */
 export const whole = signal(false);
 /** Files that share no product with this client. */
 export const foreign = signal<{ files: readonly string[]; names: readonly string[] } | null>(null);
 export const isSample = signal(false);
+/** What the list is narrowed to. Forgotten with the client. */
+export const search = signal('');
+export const only = signal<e.Verdict | null>(null);
 /** The worker says which month is the best one to begin with. */
 export const lastWhole = computed(() => open.value?.over.first ?? '');
 
-const say = (x: unknown): string => (x instanceof Error ? x.message : 'Something went wrong');
+const say = (x: unknown): string =>
+  x instanceof Error && x.message
+    ? x.message
+    : 'Something here can’t be read any more. The original files can be added again.';
 async function during<T>(what: string, f: () => Promise<T>): Promise<T | undefined> {
   busy.value = what;
   problem.value = null;
   try {
     return await f();
   } catch (x) {
-    problem.value = say(x);
+    if (!(x instanceof Closed)) problem.value = say(x);
     return undefined;
   } finally {
-    busy.value = null;
+    if (busy.value === what) busy.value = null;
   }
 }
 const today = () => new Date().toLocaleDateString('sv-SE');
@@ -107,8 +128,8 @@ export async function unlock(passphrase: string): Promise<boolean> {
         throw new Error('That isn’t the passphrase. Nothing was opened.', { cause: x });
       throw x;
     }
-    lock.value = 'open';
     await listKept(vault);
+    lock.value = 'open';
     return true;
   });
   return done === true;
@@ -117,13 +138,38 @@ async function listKept(v: Vault): Promise<void> {
   const all: ClientName[] = await v.clients();
   for (const c of all) {
     // One client after the other, each with its own key. Only its few lines for the morning view.
-    const one = await v.client(c.id);
-    const summary = await one.load<Summary>('summary').catch(() => null);
-    one.close();
+    const summary = c.damaged
+      ? null
+      : await v.client(c.id).then(
+          async (one) => {
+            const s = await one.load<Summary>('summary').catch(() => null);
+            void one.close();
+            return s;
+          },
+          () => null,
+        );
+    if (vault !== v) return;
     put(c.id, { name: c.name, kept: true, summary });
   }
 }
-export function lockUp(): void {
+/** Other tabs of this browser hear when the clients are locked or one is deleted. */
+const others = 'BroadcastChannel' in globalThis ? new BroadcastChannel('pennytold') : null;
+type News = { readonly locked: true } | { readonly deleted: string };
+const tell = (n: News): void => others?.postMessage(n);
+if (others)
+  others.onmessage = ({ data }: MessageEvent<News>) => {
+    if ('locked' in data) lockUp(false);
+    else {
+      if (open.value?.id === data.deleted) {
+        leave();
+        history.replaceState(null, '', location.pathname);
+      }
+      listed.value = listed.value.filter((c) => c.id !== data.deleted);
+    }
+  };
+export function lockUp(all = true): void {
+  if (all) tell({ locked: true });
+  if (lock.value !== 'open') return;
   leave();
   vault?.close();
   vault = null;
@@ -131,19 +177,45 @@ export function lockUp(): void {
   lock.value = 'locked';
 }
 function clearView(): void {
-  view.value = null;
-  product.value = null;
+  monthSeen.value = null;
+  productSeen.value = null;
   sku.value = null;
   whole.value = false;
   month.value = '';
   foreign.value = null;
   tab.value = 'products';
+  search.value = '';
+  only.value = null;
+  problem.value = null;
 }
+/** Goes up with every opening and every leaving. Work that began under another number is dropped. */
+let visit = 0;
+/** A client is only opened again when everything typed into it before is written. */
+let closing: Promise<unknown> = Promise.resolve();
+/** Ends the hold on the open client. */
+let held: (() => void) | null = null;
+/** Only one tab at a time has a client open. Null when another one has it. */
+const hold = (id: string): Promise<(() => void) | null> =>
+  new Promise((ok) => {
+    if (!('locks' in navigator)) return ok(() => undefined);
+    void navigator.locks.request(`pennytold-${id}`, { ifAvailable: true }, (l) => {
+      if (!l) return ok(null);
+      return new Promise<void>((free) => ok(free));
+    });
+  });
+/** The worker of a client that is still being opened. */
+let arriving: Room | null = null;
+const here = (o: Open): Open | null => (open.value?.visit === o.visit ? open.value : null);
 export function leave(): void {
+  visit++;
+  arriving?.close();
+  arriving = null;
   const o = open.value;
   if (o) {
     o.room.close();
-    o.kept?.close();
+    const free = held;
+    held = null;
+    closing = (o.kept?.close() ?? Promise.resolve()).then(() => free?.());
   }
   open.value = null;
   clearView();
@@ -178,40 +250,67 @@ export async function enter(id: string): Promise<void> {
   leave();
   const c = listed.value.find((x) => x.id === id);
   if (!c) return;
+  const mine = ++visit;
+  const gone = () => visit !== mine;
   await during(`Opening ${c.name}`, async () => {
     const room = new Room();
+    arriving = room;
+    let kept: Client | null = null;
+    let letGo: (() => void) | null = null;
+    let warn = '';
     try {
-      const mine = loose.get(id);
-      let kept: Client | null = null;
-      let stored = mine?.stored ?? EMPTY;
+      const own = loose.get(id);
+      let stored = own?.stored ?? EMPTY;
       let files: { name: string; bytes: ArrayBuffer }[] = [];
-      if (mine) files = mine.files.map((f) => ({ name: f.name, bytes: copy(f.bytes) }));
+      if (own) files = own.files.map((f) => ({ name: f.name, bytes: copy(f.bytes) }));
       else if (vault) {
+        await closing;
+        // Two tabs writing to one client would overwrite each other.
+        letGo = await hold(id);
+        if (!letGo) throw new Error(`${c.name} is open in another tab`);
         kept = await vault.client(id);
+        const lost = await kept.missing();
+        if (lost.length > 0)
+          warn = `${lost.length === 1 ? 'A file' : `${lost.length} files`} of ${c.name} can’t be found any more: ${lost.slice(0, 3).join(', ')}. The figures are without ${lost.length === 1 ? 'it' : 'them'}. Add ${lost.length === 1 ? 'it' : 'them'} again.`;
         stored = { ...EMPTY, ...(await kept.load<Stored>('stored')) };
-        for (const f of await kept.files())
+        for (const f of await kept.files()) {
+          if (gone()) throw new Gone();
           files.push({ name: f.name, bytes: (await kept.file(f.id)).buffer });
+        }
       }
+      if (gone()) throw new Gone();
       const over = await room.ask(
         'open',
         [files, stored],
         files.map((f) => f.bytes),
       );
-      open.value = { id, name: c.name, room, kept, stored, over };
+      if (gone()) throw new Gone();
+      arriving = null;
+      open.value = { visit: mine, id, name: c.name, room, kept, stored, over };
+      held = letGo;
       await showMonth(lastWhole.value);
       void remember();
+      if (warn) throw new Error(warn);
     } catch (x) {
+      if (open.value?.visit === mine) throw x;
+      letGo?.();
       room.close();
+      void kept?.close();
+      // Somebody opened another client meanwhile. That isn't a problem to tell about.
+      if (gone() || x instanceof Gone) return;
       throw x;
     }
   });
 }
+class Gone extends Error {}
 /** Keeps the few lines for the morning view up to date. */
 async function remember(): Promise<void> {
   const o = open.value;
   if (!o) return;
-  const summary = await o.room.ask('summary', []);
-  if (open.value?.id !== o.id) return;
+  const summary = await o.room.ask('summary', []).catch(() => null);
+  if (!summary || !here(o)) return;
+  // Only a client that is still in the list. One that was deleted meanwhile stays deleted.
+  if (!listed.value.some((c) => c.id === o.id)) return;
   put(o.id, { summary });
   if (o.kept) await o.kept.save('summary', summary);
 }
@@ -238,19 +337,9 @@ export async function addFiles(files: Iterable<File>): Promise<void> {
     o.over.reports.map((x) => x.name),
   );
   await during('Reading the files', async () => {
-    const fresh: typeof list = [];
-    for (const f of list) {
-      if (o.kept) {
-        const { isNew } = await o.kept.addFile(f.name, new Uint8Array(copy(f.bytes)), today());
-        if (isNew) fresh.push(f);
-      } else {
-        const mine = loose.get(o.id);
-        if (mine && !mine.files.some((x) => same(x.bytes, f.bytes))) {
-          mine.files.push({ name: f.name, bytes: copy(f.bytes) });
-          fresh.push(f);
-        }
-      }
-    }
+    const there = o.kept ? await o.kept.has(list.map((f) => f.bytes)) : [];
+    const own = loose.get(o.id)?.files ?? [];
+    const fresh = list.filter((f, i) => !there[i] && !own.some((x) => same(x.bytes, f.bytes)));
     if (fresh.length === 0)
       throw new Error(
         list.length === 1
@@ -258,20 +347,40 @@ export async function addFiles(files: Iterable<File>): Promise<void> {
           : 'Those files are here already. Nothing was counted twice.',
       );
     const names = fresh.map((f) => f.name);
-    const r = await o.room.ask(
-      'add',
-      [fresh],
-      fresh.map((f) => f.bytes),
+    const copies = fresh.map((f) => ({ name: f.name, bytes: copy(f.bytes) }));
+    const r = await o.room
+      .ask(
+        'add',
+        [fresh],
+        fresh.map((f) => f.bytes),
+      )
+      .catch((x: unknown) => {
+        if (x instanceof Closed)
+          throw new Error(
+            `The files for ${o.name} weren’t added, because it was left before they were read.`,
+          );
+        throw x;
+      });
+    // Only what could be read is kept. A damaged file is named and forgotten again.
+    const bad = new Set(
+      r.reports.filter((x) => x.troubles.some((q) => q.what === 'unreadable')).map((x) => x.name),
     );
-    if (open.value?.id !== o.id) return;
-    open.value = { ...open.value, over: r.overview };
+    for (const f of copies) {
+      if (bad.has(f.name)) continue;
+      if (o.kept) await o.kept.addFile(f.name, new Uint8Array(f.bytes), today());
+      else loose.get(o.id)?.files.push(f);
+    }
+    const now = here(o);
+    if (!now) return;
+    open.value = { ...now, over: r.overview };
     // A newer sheet corrects what was typed before.
     const priced = new Set(r.reports.flatMap((x) => x.priced));
-    const costs = open.value.stored.settings.costs;
+    const costs = now.stored.settings.costs;
     if (Object.keys(costs).some((s) => priced.has(s)))
-      await settle({
-        costs: Object.fromEntries(Object.entries(costs).filter(([s]) => !priced.has(s))),
-      });
+      await settle((x) => ({
+        costs: Object.fromEntries(Object.entries(x.costs).filter(([s]) => !priced.has(s))),
+      }));
+    if (!here(o)) return;
     if (r.foreign.length > 0) foreign.value = { files: r.foreign, names };
     await showMonth(r.overview.months.includes(month.value) ? month.value : lastWhole.value);
     void remember();
@@ -301,10 +410,11 @@ export async function removeFiles(names: readonly string[]): Promise<void> {
     if (mine)
       mine.files.splice(0, mine.files.length, ...mine.files.filter((f) => !names.includes(f.name)));
   }
+  if (!here(o)) return;
   const at = { tab: tab.value, id: o.id };
   leave();
   await enter(at.id);
-  tab.value = at.tab;
+  if (open.value?.id === at.id) tab.value = at.tab;
 }
 
 /** Everything a person typed goes through here: kept, counted and shown. */
@@ -312,25 +422,34 @@ export async function change(patch: Partial<Stored>): Promise<void> {
   const o = open.value;
   if (!o) return;
   const stored = { ...o.stored, ...patch };
+  // At once, so that a second change made while the first is counted doesn't undo it.
+  open.value = { ...o, stored };
   const mine = loose.get(o.id);
   if (mine) mine.stored = stored;
   await o.kept?.save('stored', stored);
-  const over = await o.room.ask('set', [stored]);
-  if (open.value?.id !== o.id) return;
-  open.value = { ...open.value, stored, over };
+  const over = await o.room.ask('set', [stored]).catch(() => null);
+  const now = here(o);
+  if (!over || !now || now.stored !== stored) return;
+  open.value = { ...now, over };
   await showMonth(month.value);
   void remember();
 }
-export const settle = (patch: Partial<e.Settings>): Promise<void> => {
+/** The change is worked out from what is there now, and not from what the page showed. */
+export const settle = (patch: (now: e.Settings) => Partial<e.Settings>): Promise<void> => {
   const o = open.value;
-  return o ? change({ settings: { ...o.stored.settings, ...patch } }) : Promise.resolve();
+  if (!o) return Promise.resolve();
+  const now = o.stored.settings;
+  return change({ settings: { ...now, ...patch(now) } });
 };
 
+let keeping = false;
 /** Moves the open client from this tab into the vault, and makes the vault when there is none. */
 export async function keep(name: string, passphrase: string | null): Promise<boolean> {
   const o = open.value;
   const mine = o ? loose.get(o.id) : undefined;
-  if (!o || !mine) return false;
+  // A double click is one wish.
+  if (!o || !mine || keeping) return false;
+  keeping = true;
   const done = await during('Keeping it safe', async () => {
     if (!vault) {
       if (passphrase === null) throw new Error('A passphrase is needed');
@@ -354,17 +473,27 @@ export async function keep(name: string, passphrase: string | null): Promise<boo
     loose.delete(o.id);
     listed.value = listed.value.filter((c) => c.id !== o.id);
     put(id, { name, kept: true });
-    open.value = { ...o, id, name, kept };
+    // Left while it was being kept: it is safe, and only not open any more.
+    const now = here(o);
+    if (!now) {
+      void kept.close();
+      return true;
+    }
+    await kept.save('stored', now.stored);
+    held = await hold(id);
+    open.value = { ...now, id, name, kept };
     await remember();
     // Ask the browser not to clear it when the disk gets full.
     await navigator.storage?.persist?.();
     history.replaceState(null, '', address());
     return true;
   });
+  keeping = false;
   return done === true;
 }
 export async function forget(id: string): Promise<void> {
-  if (open.value?.id === id) leave();
+  leave();
+  tell({ deleted: id });
   await during('Deleting', async () => {
     if (loose.has(id)) loose.delete(id);
     else await vault?.forget(id);
@@ -412,21 +541,19 @@ export async function sampleAgency(only?: string): Promise<void> {
 export async function showMonth(m: string): Promise<void> {
   const o = open.value;
   if (!o || !m) {
-    view.value = null;
+    monthSeen.value = null;
     return;
   }
   month.value = m;
-  const v = await o.room.ask('month', [m]);
-  if (open.value?.id !== o.id || month.value !== m) return;
-  view.value = v;
+  const v = await o.room.ask('month', [m]).catch(() => null);
+  const now = here(o);
+  if (!v || !now || month.value !== m) return;
+  monthSeen.value = { visit: o.visit, view: v };
   // The next visit is told what changed since this one.
-  if (o.kept && o.stored.snapshots[m]?.profit !== v.snapshot.profit) {
-    const stored = {
-      ...open.value.stored,
-      snapshots: { ...open.value.stored.snapshots, [m]: v.snapshot },
-    };
-    open.value = { ...open.value, stored };
-    void o.kept.save('stored', stored);
+  if (now.kept && now.stored.snapshots[m]?.profit !== v.snapshot.profit) {
+    const stored = { ...now.stored, snapshots: { ...now.stored.snapshots, [m]: v.snapshot } };
+    open.value = { ...now, stored };
+    void now.kept.save('stored', stored);
   }
   if (sku.value) await pick(sku.value, true);
 }
@@ -435,11 +562,11 @@ export async function pick(s: string | null, again = false): Promise<void> {
   if (!o || (s === sku.value && !again)) return;
   sku.value = s;
   if (!s) {
-    product.value = null;
+    productSeen.value = null;
     return;
   }
-  const p = await o.room.ask('product', [s, month.value]);
-  if (open.value?.id === o.id && sku.value === s) product.value = p;
+  const p = await o.room.ask('product', [s, month.value]).catch(() => null);
+  if (here(o) && sku.value === s) productSeen.value = { visit: o.visit, product: p };
 }
 
 /* The address, so that Back works and a client can be kept in a tab */
@@ -447,8 +574,8 @@ export async function pick(s: string | null, again = false): Promise<void> {
 export const address = (): string => {
   const o = open.value;
   if (!o) return location.pathname;
-  const page =
-    tab.value === 'products' && whole.value && sku.value ? `/${encodeURIComponent(sku.value)}` : '';
+  // The SKU stays out of it, because browsers write addresses down.
+  const page = tab.value === 'products' && whole.value ? '/one' : '';
   return `#${o.id}/${tab.value}${page}`;
 };
 export function go(to: { tab?: Tab; sku?: string | null }): void {
@@ -465,9 +592,9 @@ export async function follow(): Promise<void> {
     return;
   }
   await enter(id);
+  if (open.value?.id !== id) return;
   tab.value = TABS.some((x) => x.id === t) ? (t as Tab) : 'products';
-  whole.value = s !== undefined;
-  if (s) await pick(decodeURIComponent(s));
+  whole.value = s === 'one' && sku.value !== null;
 }
 export function download(name: string, text: string, type: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: `${type};charset=utf-8` }));

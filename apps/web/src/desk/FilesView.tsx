@@ -157,11 +157,11 @@ function Costs({
                 class="client-off"
                 aria-label={`Take back the cost of ${sku}`}
                 onClick={() =>
-                  void settle({
+                  void settle((settings) => ({
                     costs: Object.fromEntries(
                       Object.entries(settings.costs).filter(([s]) => s !== sku),
                     ),
-                  })
+                  }))
                 }
               >
                 <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -189,9 +189,9 @@ function Costs({
                     onChange={(ev) => {
                       const n = number(ev.currentTarget.value);
                       if (n !== null)
-                        void settle({
+                        void settle((settings) => ({
                           costs: { ...settings.costs, [p.sku]: Math.round(n * 100) * 10_000 },
-                        });
+                        }));
                     }}
                   />
                 </span>
@@ -247,7 +247,7 @@ function Bills({
     };
     name.value = '';
     amount.value = '';
-    void settle({ bills: [...settings.bills, b] });
+    void settle((settings) => ({ bills: [...settings.bills, b] }));
   };
   return (
     <div class="sheet slip">
@@ -274,7 +274,11 @@ function Bills({
                 type="button"
                 class="client-off"
                 aria-label={`Take out ${b.name}`}
-                onClick={() => void settle({ bills: settings.bills.filter((x) => x.id !== b.id) })}
+                onClick={() =>
+                  void settle((settings) => ({
+                    bills: settings.bills.filter((x) => x.id !== b.id),
+                  }))
+                }
               >
                 <svg viewBox="0 0 16 16" aria-hidden="true">
                   <path d="M4.500 4.500l7 7M11.500 4.500l-7 7" />
@@ -384,9 +388,9 @@ function NotUnderstood({
                   aria-label={`What ${u.line || u.transaction} is`}
                   value={settings.understood[id] ?? ''}
                   onChange={(ev) =>
-                    void settle({
+                    void settle((settings) => ({
                       understood: { ...settings.understood, [id]: ev.currentTarget.value },
-                    })
+                    }))
                   }
                 >
                   <option value="">I don’t know</option>

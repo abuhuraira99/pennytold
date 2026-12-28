@@ -281,6 +281,8 @@ export function trouble(t: e.Trouble): string {
       return `Two payouts both cover ${dayName(t.from)} to ${dayName(t.to)}. Look whether one of them is here twice.`;
     case 'replaced':
       return `${many(t.count, 'figure')} differed from an earlier file (${t.example}). The newer one counts.`;
+    case 'unreadable':
+      return `${t.text}. Nothing of it is counted. Take it out, or download it again.`;
     case 'empty':
       return 'There is nothing in it.';
   }

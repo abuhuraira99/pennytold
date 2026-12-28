@@ -185,7 +185,7 @@ function CostField({ id }: { id: string }): JSX.Element {
         const n = Number(text.value.trim().replace(/^\$/, '').replace(',', '.'));
         const s = open.value?.stored.settings;
         if (s && text.value.trim() && Number.isFinite(n) && n >= 0)
-          void settle({ costs: { ...s.costs, [id]: Math.round(n * 100) * 10_000 } });
+          void settle((x) => ({ costs: { ...x.costs, [id]: Math.round(n * 100) * 10_000 } }));
       }}
     >
       <label class="field">

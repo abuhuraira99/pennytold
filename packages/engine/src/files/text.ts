@@ -103,8 +103,9 @@ export function table(text: string): string[][] {
 /** "Your Price ($)" and "your-price" are the same column. */
 export const key = (header: string): string =>
   header
+    .slice(0, 200)
     .toLowerCase()
-    .replace(/\(.*?\)|[$€£%]/g, ' ')
+    .replace(/\([^()]*\)|[$€£%]/g, ' ')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 

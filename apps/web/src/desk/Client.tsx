@@ -11,6 +11,7 @@ import { Product } from './Product.tsx';
 import { Products } from './Products.tsx';
 import {
   addFiles,
+  busy,
   foreign,
   go,
   isSample,
@@ -157,9 +158,25 @@ function Keep({ name }: { name: string }): JSX.Element {
       <label class="field">
         <span>Name of the client</span>
         <span class="box-in">
-          <input value={called.value} onInput={(ev) => (called.value = ev.currentTarget.value)} />
+          <input
+            autocomplete="off"
+            name="called"
+            value={called.value}
+            onInput={(ev) => (called.value = ev.currentTarget.value)}
+          />
         </span>
       </label>
+      {/* Browsers offer to remember what stands before a passphrase. This keeps the client's name out. */}
+      <input
+        class="hide"
+        type="text"
+        name="username"
+        autocomplete="username"
+        value="Pennytold"
+        tabIndex={-1}
+        aria-hidden="true"
+        readOnly
+      />
       {ask ? (
         <label class="field">
           <span>{first ? 'A passphrase, 10 letters or more' : 'Your passphrase'}</span>
@@ -186,7 +203,7 @@ function Keep({ name }: { name: string }): JSX.Element {
           </span>
         </label>
       ) : null}
-      <button class="btn" type="submit" disabled={!good}>
+      <button class="btn" type="submit" disabled={!good || busy.value !== null}>
         Keep it
       </button>
       <p class="small">

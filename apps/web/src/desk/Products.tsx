@@ -6,7 +6,7 @@ import { Mark } from '../harbour/Frame.tsx';
 import { ShoreList, type Column } from '../harbour/ShoreList.tsx';
 import type { Tide } from '../harbour/shore.ts';
 import { cents, many, say, usd, whole as money } from '../words.ts';
-import { go, month, open, pick, product, showMonth, sku, view } from './state.ts';
+import { go, month, only, open, pick, product, search, showMonth, sku, view } from './state.ts';
 import {
   monthName,
   leanSentence,
@@ -30,8 +30,6 @@ const SORTS: readonly { by: Sort; label: string }[] = [
 ];
 const ORDER: readonly e.Verdict[] = ['makes', 'depends', 'loses', 'cantTell'];
 const sort = signal<{ by: Sort; up: boolean }>({ by: 'month', up: true });
-const only = signal<e.Verdict | null>(null);
-const search = signal('');
 
 export const each = (r: ProductRow): { best: number; low: number; high: number } | null =>
   r.left && r.units > 0

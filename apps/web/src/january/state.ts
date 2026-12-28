@@ -147,6 +147,10 @@ export function clear(): void {
   search.value = '';
   isSample.value = false;
   failed.value = null;
+  // The next shop doesn't inherit the name or the guesses of this one.
+  client.value = '';
+  ads.value = null;
+  returns.value = null;
 }
 export const removeFile = (name: string) =>
   files.value.length <= 1 ? clear() : ask({ type: 'remove', name });

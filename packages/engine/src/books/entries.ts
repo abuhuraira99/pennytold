@@ -1,4 +1,5 @@
 import type { Cents } from '../money.ts';
+import { csvCell } from '../files/family.ts';
 import { minorDigits } from './amazon.ts';
 import { dayNumber, dayText, type Ledger, type Payout } from './ledger.ts';
 import { monthAfter, monthOf } from './months.ts';
@@ -147,8 +148,9 @@ export const ACCOUNTS: AccountNames = {
   exchange: { name: 'Exchange differences', code: '5900' },
   notUnderstood: { name: 'Amazon, not understood yet', code: '9999' },
 };
-const cell = (s: string) =>
-  /[",\n]/.test(s) || /^[=+\-@]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+/** Text from a file never begins like a formula, and a number of a payout is only letters and digits. */
+const cell = csvCell;
+const plainId = (s: string) => s.replace(/[^\w.-]+/g, '-').slice(0, 60);
 /** Yen have no cents, so 5000 stays 5000. */
 const amount = (c: Cents, currency: string) => {
   const digits = minorDigits(currency);
@@ -163,12 +165,12 @@ export function quickBooksFile(entries: readonly Entry[], names: AccountNames = 
     for (const l of e.lines)
       rows.push(
         [
-          `PT-${e.payout}-${i + 1}`,
+          `PT-${plainId(e.payout)}-${i + 1}`,
           us(e.day),
           cell(names[l.account].name),
           l.debit ? amount(l.debit, e.currency) : '',
           l.credit ? amount(l.credit, e.currency) : '',
-          cell(`Amazon payout ${e.payout}, ${e.month}, ${e.currency}`),
+          cell(`Amazon payout ${plainId(e.payout)}, ${e.month}, ${e.currency}`),
         ].join(','),
       );
   });
@@ -183,8 +185,8 @@ export function xeroFile(entries: readonly Entry[], names: AccountNames = ACCOUN
     for (const l of e.lines)
       rows.push(
         [
-          cell(`Amazon payout ${e.payout}, ${e.month}, ${e.what}, ${e.currency}`),
-          e.day,
+          cell(`Amazon payout ${plainId(e.payout)}, ${e.month}, ${e.what}, ${e.currency}`),
+          cell(e.day),
           cell(names[l.account].name),
           names[l.account].code,
           'Tax Exempt',

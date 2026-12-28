@@ -139,7 +139,22 @@ export class ClientBook {
 
   /** Recognises a file by its columns and reads it. Nothing it doesn't know is dropped silently. */
   async add(name: string, bytes: Uint8Array): Promise<FileReport> {
-    const report = await this.read(name, bytes);
+    let report: FileReport;
+    try {
+      report = await this.read(name, bytes);
+    } catch (x) {
+      // One damaged file must never keep the others from being opened.
+      const text = x instanceof Error ? x.message : 'It can’t be read';
+      report = {
+        name,
+        kind: 'unknown',
+        lines: 0,
+        troubles: [{ what: 'unreadable', text }],
+        refused: [],
+        notes: [],
+        priced: [],
+      };
+    }
     this.reports.push(report);
     this.memo = null;
     return report;
