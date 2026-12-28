@@ -1,3 +1,4 @@
+import { typed } from '@pennytold/engine';
 import { useSignal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { useMemo } from 'preact/hooks';
@@ -37,8 +38,8 @@ const WHERE: Readonly<Record<string, string>> = {
   shelf: 'The shelf',
 };
 const number = (s: string): number | null => {
-  const n = Number(s.trim().replace(/^\$/, '').replace(',', '.'));
-  return s.trim() !== '' && Number.isFinite(n) && n > 0 ? n : null;
+  const n = typed(s);
+  return n !== null && n > 0 ? n : null;
 };
 
 /** The last step: one of your own products, in three answers. It leads into the January check. */

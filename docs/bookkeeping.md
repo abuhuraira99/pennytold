@@ -16,6 +16,7 @@ A payout that crosses the end of a month becomes two entries, one per month, eac
 
 (An invented example.)
 
+- An entry counts a line on the day it was posted. The product pages count a refund in the month of its sale. Over a year both come to the same, for a single month they can differ.
 - Tax has its own account. Pennytold reports it and gives no advice about it.
 - Money that is held, and transfers, have their own accounts and never touch the result.
 - Payouts in several currencies become one file each.

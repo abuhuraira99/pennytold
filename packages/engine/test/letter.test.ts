@@ -45,7 +45,7 @@ test('the letter only says what the figures say', () => {
     )
     .join('\n');
   expect(text).toContain(`${sep.snap.units.toLocaleString('en-US')} items`);
-  expect(text).toMatch(/September is \d+% finished/);
+  expect(text).toMatch(/About \d+% of the late costs of September are in/);
   expect(l.moved?.rows.reduce((a, r) => a + r.cents, 0)).toBe(sep.snap.profit - aug.snap.profit);
   expect(l.products.map((p) => p.total)).toEqual(
     [...l.products.map((p) => p.total)].sort((a, z) => z - a),

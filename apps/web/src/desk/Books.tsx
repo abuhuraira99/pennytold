@@ -6,7 +6,7 @@ import { many, usd } from '../words.ts';
 import { Head } from './Head.tsx';
 import { Tick } from './Tick.tsx';
 import { download, month, open } from './state.ts';
-import { ACCOUNT, dayName, monthName, PLACE } from './words.ts';
+import { ACCOUNT, dayName, gapWords, monthName, PLACE } from './words.ts';
 
 const m = (cents: number) => cents * 10_000;
 type Entry = e.Entry & { readonly balanced: boolean };
@@ -14,13 +14,13 @@ const OUT = [
   {
     kind: 'quickbooks',
     label: 'QuickBooks',
-    says: 'Journal entries as CSV, one per payout and month.',
+    says: 'Journal entries as CSV, one per payout and month. Not tried in a live account yet.',
     file: 'quickbooks-journal.csv',
   },
   {
     kind: 'xero',
     label: 'Xero',
-    says: 'Manual journals as CSV, in Xero’s own columns.',
+    says: 'Manual journals as CSV. Not tried in a live account yet, so load one first and look.',
     file: 'xero-journals.csv',
   },
   {
@@ -31,8 +31,8 @@ const OUT = [
   },
   {
     kind: 'suppliers',
-    label: 'What a delay costs',
-    says: 'What one day without each product costs, by supplier. For LotSieve.',
+    label: 'What each maker’s goods leave',
+    says: 'What one unit left, by maker. For LotSieve. Say who makes a product on its own page, under “Your goods”.',
     file: 'supplier-costs.csv',
   },
 ] as const;
@@ -47,6 +47,7 @@ export function Books(): JSX.Element {
   }, [o?.over]);
   if (!o) return <span />;
   const pays = [...o.over.payouts].sort((a, b) => (a.deposit < b.deposit ? 1 : -1));
+  const gaps = o.over.gaps.filter((g) => g.what === 'gap');
   const right = pays.filter((p) => p.stated === null || p.stated === p.sum).length;
   const save = async (x: (typeof OUT)[number]) => {
     const journal = x.kind === 'quickbooks' || x.kind === 'xero';
@@ -68,15 +69,20 @@ export function Books(): JSX.Element {
             {right === pays.length
               ? pays.length === 1
                 ? 'The payout matches to the penny'
-                : `All ${pays.length} payouts match to the penny`
+                : gaps.length > 0
+                  ? `${pays.length} payouts match to the penny, and ${many(gaps.length, 'payout')} ${gaps.length === 1 ? 'is' : 'are'} missing`
+                  : `All ${pays.length} payouts match to the penny`
               : `${many(pays.length - right, 'payout')} of ${pays.length} ${pays.length - right === 1 ? 'doesn’t' : 'don’t'} match`}
           </h1>
           <p>
             {o.over.lines.toLocaleString('en-US')} lines were read. Added up, they have to give what
             the file says was paid.{' '}
             {o.over.unaccounted === 0
-              ? 'Not one cent is without a place.'
-              : `${usd(m(o.over.unaccounted))} has no place yet. That is a mistake on our side.`}
+              ? 'Not one cent of them is without a place.'
+              : `${usd(m(o.over.unaccounted))} has no place yet. That is a mistake on our side.`}{' '}
+            {gaps.length > 0 ? `Nothing from ${gapWords(gaps)} is here.` : ''} An entry counts a
+            line on the day it was posted. The other pages count a refund in the month of its sale,
+            so a single month can differ between the two.
           </p>
         </div>
       </Head>

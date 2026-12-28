@@ -1,8 +1,9 @@
 import { useSignal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
-import { sentences, termsFor } from '@pennytold/engine';
+import { monthAfter, sentences, termsFor } from '@pennytold/engine';
 import type * as e from '@pennytold/engine';
+import { Amount, typedCents } from '../Amount.tsx';
 import { many, usd, whole as money } from '../words.ts';
 import { change, download, month, open, today, view } from './state.ts';
 import { MonthPick } from './Client.tsx';
@@ -30,14 +31,16 @@ const Say = ({ p }: { p: e.Paragraph }): JSX.Element => (
 function carried(m: string): Drawn | null {
   const v = view.value;
   const part = (x: number) => Math.max(0, Math.round((x / (v?.sales || 1)) * 2000));
-  const mix = v?.rows.reduce(
-    (a, x) => ({
-      measured: a.measured + x.mix.measured,
-      shared: a.shared + x.mix.shared,
-      assumed: a.assumed + x.mix.assumed,
-    }),
-    { measured: 0, shared: 0, assumed: 0 },
-  );
+  const mix = v?.rows
+    .filter((x) => x.left !== null)
+    .reduce(
+      (a, x) => ({
+        measured: a.measured + x.mix.measured,
+        shared: a.shared + x.mix.shared,
+        assumed: a.assumed + x.mix.assumed,
+      }),
+      { measured: 0, shared: 0, assumed: 0 },
+    );
   return v && mix && v.sales > 0
     ? {
         label: `What every $20 of sales in ${monthName(m)} had to carry`,
@@ -85,7 +88,9 @@ export function LetterView(): JSX.Element {
     const v = view.value;
     if (!o || !v) return;
     const asks = Object.fromEntries(
-      v.rows.filter((r) => r.verdict === 'depends').map((r) => [r.sku, question(r)]),
+      v.rows
+        .filter((r) => r.verdict === 'depends' && r.reason && r.reason.id !== 'toCome')
+        .map((r) => [r.sku, question(r)]),
     );
     void o.room
       .ask('letter', [v.month, asks, plans.value ? plansFor(v.month) : []])
@@ -104,6 +109,7 @@ export function LetterView(): JSX.Element {
       own: own.value,
       from: from.value,
       bill: (id) => names.value.find((b) => b.id === id)?.name ?? id,
+      product: (sku) => view.value?.rows.find((r) => r.sku === sku)?.name ?? sku,
       ship: carried(l.month),
       left,
     });
@@ -281,6 +287,7 @@ function Sent({ f }: { f: e.FeeCalculation }): JSX.Element {
             ...o?.stored.billed,
             [f.month]: {
               fee: f.fee,
+              version: f.terms.version,
               on: today(),
               settled: Object.fromEntries(f.corrections.map((c) => [c.month, c.cents])),
             },
@@ -292,6 +299,10 @@ function Sent({ f }: { f: e.FeeCalculation }): JSX.Element {
     </button>
   );
 }
+const leftOut = (f: e.FeeCalculation): string =>
+  f.leftOut.length > 0
+    ? `Left out, because nobody has told us what it costs: ${f.leftOut.map((s) => view.value?.rows.find((r) => r.sku === s)?.name ?? s).join(', ')}.`
+    : '';
 function Fee({
   f,
   names,
@@ -317,9 +328,11 @@ function Fee({
         </li>
         <li class="all">
           <span>
-            {f.waitsFor.length > 0
-              ? `Waits for ${many(f.waitsFor.length, 'cost')}`
-              : `${f.terms.percent}% of it`}
+            {f.payoutMissing
+              ? 'Waits for a missing payout'
+              : f.waitsFor.length > 0
+                ? `Waits for ${many(f.waitsFor.length, 'cost')}`
+                : `${f.terms.percent}% of it`}
           </span>
           <span class="num">{usd(m(f.fee))}</span>
         </li>
@@ -341,6 +354,7 @@ function Fee({
           </li>
         ) : null}
       </ul>
+      {leftOut(f) ? <p>{leftOut(f)}</p> : null}
       {f.notTaken.length > 0 ? <p>{notTaken(f, left)}</p> : null}
     </div>
   );
@@ -350,7 +364,7 @@ function Fee({
 function Agreement({ names }: { names: readonly { id: string; name: string }[] }): JSX.Element {
   const o = open.value;
   const all = o?.stored.terms ?? [];
-  const now = termsFor(all, month.value) ?? undefined;
+  const now = termsFor(all, month.value, o?.stored.billed) ?? undefined;
   const editing = useSignal(false);
   const t = useSignal<e.Terms>(
     now ?? {
@@ -369,6 +383,14 @@ function Agreement({ names }: { names: readonly { id: string; name: string }[] }
     },
   );
   const set = (p: Partial<e.Terms>) => (t.value = { ...t.value, ...p });
+  const least = useSignal(t.value.leastProfit === null ? '' : String(t.value.leastProfit / 100));
+  // A month whose fee was sent keeps its agreement, so a new one can only begin after it.
+  const sent = Object.keys(o?.stored.billed ?? {})
+    .sort()
+    .at(-1);
+  const months = (o?.over.months ?? []).filter((x) => !sent || x > sent);
+  const starts = months.length > 0 ? months : sent ? [monthAfter(sent)] : [];
+  const from = starts.includes(month.value) ? month.value : (starts[0] ?? month.value);
   const percentOk = /^\d{1,2}(\.\d{1,3})?$/.test(t.value.percent.trim());
   const save = () => {
     if (!o || !percentOk) return;
@@ -404,7 +426,8 @@ function Agreement({ names }: { names: readonly { id: string; name: string }[] }
         )}
         {now ? (
           <p class="small">
-            Version {now.version}, agreed on {now.agreedOn}. Older months keep the version they had.
+            Version {now.version}, agreed on {now.agreedOn}. Months whose fee was sent keep the
+            version they had.
           </p>
         ) : null}
         <button
@@ -412,8 +435,8 @@ function Agreement({ names }: { names: readonly { id: string; name: string }[] }
           class="btn quiet"
           onClick={() => (
             (t.value = now
-              ? { ...now, from: month.value }
-              : { ...t.value, bills: names.map((b) => b.id) }),
+              ? { ...now, from }
+              : { ...t.value, from, bills: names.map((b) => b.id) }),
             (editing.value = true)
           )}
         >
@@ -463,7 +486,7 @@ function Agreement({ names }: { names: readonly { id: string; name: string }[] }
         <label class="field">
           <span>From</span>
           <select value={v.from} onChange={(ev) => set({ from: ev.currentTarget.value })}>
-            {o?.over.months.map((x) => (
+            {starts.map((x) => (
               <option key={x} value={x}>
                 {monthName(x)} {x.slice(0, 4)}
               </option>
@@ -472,22 +495,13 @@ function Agreement({ names }: { names: readonly { id: string; name: string }[] }
         </label>
         <label class="field">
           <span>No fee below</span>
-          <span class="box-in">
-            <i>$</i>
-            <input
-              inputMode="decimal"
-              value={v.leastProfit === null ? '' : String(v.leastProfit / 100)}
-              onInput={(ev) => {
-                const n = Number(ev.currentTarget.value.replace(/,/g, ''));
-                set({
-                  leastProfit:
-                    ev.currentTarget.value.trim() === '' || !Number.isFinite(n)
-                      ? null
-                      : Math.round(n * 100),
-                });
-              }}
-            />
-          </span>
+          <Amount
+            text={least.value}
+            onText={(x) => {
+              least.value = x;
+              set({ leastProfit: typedCents(x) });
+            }}
+          />
         </label>
       </div>
       {yes('Take off what the goods cost', v.goods, (goods) => set({ goods }))}
@@ -517,7 +531,15 @@ function Agreement({ names }: { names: readonly { id: string; name: string }[] }
         </p>
       ) : null}
       <div class="acts">
-        <button class="btn" type="submit" disabled={!percentOk || v.agency.trim() === ''}>
+        <button
+          class="btn"
+          type="submit"
+          disabled={
+            !percentOk ||
+            v.agency.trim() === '' ||
+            (least.value.trim() !== '' && typedCents(least.value) === null)
+          }
+        >
           We agreed on this
         </button>
         <button type="button" class="btn quiet" onClick={() => (editing.value = false)}>

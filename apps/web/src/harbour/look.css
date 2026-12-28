@@ -1124,3 +1124,11 @@ input[type='range']::-moz-range-thumb {
     transition-duration: 0.01ms !important;
   }
 }
+.heard {
+  display: block;
+  font-size: 14px;
+  color: var(--soft);
+}
+.box-in:has([aria-invalid='true']) {
+  outline: 2px solid var(--accent);
+}

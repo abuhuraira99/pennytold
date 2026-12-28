@@ -65,6 +65,8 @@ Amounts are whole millionths of a dollar, because storage for one small item is 
 - Small and medium oversize items have a lower rate until 16 February 2027 and a much higher one after it.
 - Amazon's T-shirt example on the main fee page shows the fee for ordinary goods. As clothing the same shirt costs more. The example is kept as printed, with a note.
 - Two of Amazon's examples (the monitor and the closet organizer) leave out the fee for flat items, which their own measurements would bring. The calculation adds it.
+- A parcel can weigh less than 150 lb on the scale and more than 150 lb by volume. Amazon's page doesn't say which row of the table is for it. The calculation takes the dearer one, "150+ lb", and adds the overmax fee where its measurements call for it. A random test found this gap.
+- A heavier parcel can cost less. At 50, 70 and 150 lb the next row of Amazon's table starts lower than the row before it ended, for example $51.57 at 70 lb and $51.32 just above it.
 - Amazon prints no rule for rounding the 3.5% surcharge. It is rounded to the cent here.
 
 ## Next year

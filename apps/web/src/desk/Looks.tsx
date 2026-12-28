@@ -21,6 +21,7 @@ export function Looks(): JSX.Element {
   const name = (sku: string) => view.value?.rows.find((r) => r.sku === sku)?.name ?? sku;
   const total = g.size.length + g.returns.length + g.lost.length;
   const has = (k: e.Recognised) => o?.over.reports.some((r) => r.kind === k) ?? false;
+  const all = has('feePreview') && has('returns') && has('lost');
   return (
     <section class="page looks-page">
       <Head>
@@ -30,7 +31,9 @@ export function Looks(): JSX.Element {
           </h1>
           <p>
             {total === 0
-              ? 'Nothing here needs a letter to Amazon.'
+              ? all
+                ? 'Delivery fees, refunds and lost stock were compared with your reports.'
+                : 'Not everything could be checked. Below is what was, and which report is missing.'
               : 'Whether Amazon pays anything back is Amazon’s decision, and there are time limits for asking.'}
           </p>
         </div>
@@ -102,27 +105,27 @@ export function Looks(): JSX.Element {
       ) : null}
       {g.size.length === 0 || g.returns.length === 0 || g.lost.length === 0 ? (
         <div class="sheet slip">
-          <h2>{total === 0 ? 'Three things checked' : 'Also checked'}</h2>
+          <h2>What was checked</h2>
           <ul class="checked">
             {g.size.length === 0 ? (
               <Checked
                 done={has('feePreview')}
-                yes="Every delivery fee fits the size of its product."
-                no="Delivery fees against sizes. It needs your Fee Preview file."
+                yes="Every delivery fee for a single item fits the size of its product. Orders of several items aren’t compared."
+                no="Not checked: delivery fees against sizes. It needs your Fee Preview file."
               />
             ) : null}
             {g.returns.length === 0 ? (
               <Checked
                 done={has('returns')}
                 yes="Every refund older than 60 days has a parcel that came back."
-                no="Refunds without a return. It needs the customer returns report."
+                no="Not checked: refunds without a return. It needs the customer returns report."
               />
             ) : null}
             {g.lost.length === 0 ? (
               <Checked
                 done={has('lost')}
                 yes="Everything that was lost has been found or paid for."
-                no="Lost and damaged stock. It needs the inventory ledger."
+                no="Not checked: lost and damaged stock. It needs the inventory ledger."
               />
             ) : null}
           </ul>

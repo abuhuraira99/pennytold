@@ -59,7 +59,11 @@ export const lean = (odds: number): string =>
           ? 'Probably loses'
           : 'Almost surely loses';
 export const verdictWords = (r: ProductRow): string =>
-  r.verdict === 'depends' && r.odds !== null ? lean(r.odds) : VERDICT[r.verdict].label;
+  r.gap && r.left
+    ? 'Payout missing'
+    : r.verdict === 'depends' && r.odds !== null
+      ? lean(r.odds)
+      : VERDICT[r.verdict].label;
 
 /** The turning point as a sentence. */
 export function turnSentence(r: ProductRow, rate: number, now: number | null = null): string {
@@ -81,7 +85,6 @@ export function turnSentence(r: ProductRow, rate: number, now: number | null = n
 /** What to find out, so that the answer gets certain. */
 export function question(r: ProductRow): string {
   const id = r.reason?.id ?? '';
-  if (id === 'toCome') return 'Do you know why customers send it back?';
   if (id === 'resold') return 'How many of the returned ones could be sold again?';
   if (id === 'cost') return 'What did the last delivery really cost?';
   const bill = id.replace('bill:', '');
@@ -96,7 +99,8 @@ export function question(r: ProductRow): string {
 /** The same for the person who works with the files. */
 export function findOut(r: ProductRow): string {
   const id = r.reason?.id ?? '';
-  if (id === 'toCome') return 'why customers send it back. The returns report has their reasons.';
+  if (id === 'toCome')
+    return 'nothing you can look up. Most returns are in after six weeks, so look again then.';
   if (id === 'resold') return 'how many of the returned ones could be sold again.';
   if (id === 'cost') return 'what the last delivery really cost.';
   const bill = id.replace('bill:', '');
@@ -107,6 +111,9 @@ export function findOut(r: ProductRow): string {
     return 'how much of the storage was its own. The monthly storage report says it.';
   return `how much of “${r.reasonName}” is really for this product.`;
 }
+/** The days of a payout that isn't here, as one says it. */
+export const gapWords = (list: readonly e.PayoutGap[]): string =>
+  list.map((g) => `${dayName(g.from)} to ${dayName(g.to)}`).join(' and ');
 export const leanSentence = (odds: number | null): string =>
   odds === null ? '' : `Money is left in ${Math.round(odds * 100)} of 100 fair counts.`;
 
@@ -258,6 +265,7 @@ export const keyWords: Readonly<Record<e.Key, string>> = {
 
 /** What needs a hand at one client, most urgent first. */
 export function needs(s: {
+  gap?: boolean;
   versusLast?: number | null;
   held?: number;
   left?: { readonly best: number };
@@ -271,7 +279,7 @@ export function needs(s: {
   // A fall of more than a hundred dollars and a quarter of the month before is what the client rings about.
   const by = s.versusLast ?? 0;
   const before = (s.left?.best ?? 0) / 10_000 - by;
-  const fell = !s.held && by < -10_000 && -by > Math.abs(before) / 4;
+  const fell = !s.held && !s.gap && by < -10_000 && -by > Math.abs(before) / 4;
   return [
     ...(fell ? [`left ${whole(-by * 10_000)} less than the month before`] : []),
     ...(s.gaps > 0 ? [`${many(s.gaps, 'payout')} missing`] : []),

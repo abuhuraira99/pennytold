@@ -59,7 +59,7 @@ month,sku,spend
 
 ## Buying results, for LotSieve
 
-Pennytold can write what each supplier's products really left:
+Pennytold can write what each supplier's products really left. Who makes a product is typed on its page, because no file from Amazon says it:
 
 ```csv
 month,supplier,sku,units,kept_per_unit,low,high,verdict

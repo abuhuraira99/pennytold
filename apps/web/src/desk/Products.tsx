@@ -15,6 +15,7 @@ import {
   leanSentence,
   percent,
   findOut,
+  gapWords,
   shortMonth,
   turnSentence,
   VERDICT,
@@ -166,6 +167,19 @@ export function Products(): JSX.Element {
   );
 }
 
+/** A month without one of its payouts looks finished and isn't. This stands before every figure of it. */
+export function GapSay({ gaps }: { gaps: readonly e.PayoutGap[] }): JSX.Element {
+  return (
+    <p class="gap-say" role="note">
+      <b>A payout is missing.</b> Nothing from {gapWords(gaps)} is here, so sales are missing in
+      this month and no figure of it can be relied on.{' '}
+      <button type="button" class="link" onClick={() => go({ tab: 'files' })}>
+        Add it
+      </button>
+    </p>
+  );
+}
+
 /** The month in two sentences, and the answer to the question every client asks. */
 function MonthSay({ v }: { v: MonthView }): JSX.Element {
   const why = useSignal(false);
@@ -177,19 +191,26 @@ function MonthSay({ v }: { v: MonthView }): JSX.Element {
     <div class="result-top month-say">
       <div class="result-say">
         <h1>
-          {name} {f.held > 0 ? 'so far ' : ''}
+          {name} {f.held > 0 || f.missing.length > 0 ? 'so far ' : ''}
           {t.best >= 0 ? 'left' : 'cost you'} {money(Math.abs(t.best))}
         </h1>
-        <p>
-          {t.low < 0 && t.high > 0
-            ? `Anything from losing ${money(Math.abs(t.low))} to keeping ${money(t.high)}`
-            : `Somewhere between ${money(t.low)} and ${money(t.high)}`}
-          , out of {money(v.sales)} in sales. {phone.value ? null : <Rest t={t} f={f} />}
-        </p>
-        {phone.value && (f.share < 0.99 || f.held > 0 || t.without > 0) ? (
+        {f.missing.length > 0 ? <GapSay gaps={f.missing} /> : null}
+        {f.missing.length > 0 ? null : (
+          <p>
+            {t.low < 0 && t.high > 0
+              ? `Anything from losing ${money(Math.abs(t.low))} to keeping ${money(t.high)}`
+              : `Somewhere between ${money(t.low)} and ${money(t.high)}`}
+            , out of {money(v.sales)} in sales. {phone.value ? null : <Rest t={t} f={f} />}
+          </p>
+        )}
+        {phone.value &&
+        f.missing.length === 0 &&
+        (f.share < 0.99 || f.held > 0 || t.without > 0) ? (
           <details>
             <summary>
-              {f.held > 0 ? 'Not all of it is here yet' : `${percent(f.share)} finished`}
+              {f.held > 0
+                ? 'Not all of it is here yet'
+                : `${percent(f.share)} of its late costs are in`}
             </summary>
             <p>
               <Rest t={t} f={f} />
@@ -225,7 +246,7 @@ function Rest({ t, f }: { t: MonthView['total']; f: MonthView['finished'] }): JS
         : ''}
       {f.share < 0.99 ? (
         <>
-          The month is {percent(f.share)} finished
+          {percent(f.share)} of its late costs are in
           {f.refundsToCome >= 0.5
             ? `. About ${many(Math.round(f.refundsToCome), 'return')} will still come, and ${money(f.toCome)} is already taken off for ${Math.round(f.refundsToCome) === 1 ? 'it' : 'them'}`
             : ''}
@@ -338,7 +359,7 @@ function Convoy(): JSX.Element | null {
             <b>{shortMonth(m.month)}</b>
             <small class="num">
               {money(m.best)}
-              {m.held > 0 ? ' so far' : ''}
+              {m.gap ? ', payout missing' : m.held > 0 ? ' so far' : ''}
             </small>
           </span>
         </button>
@@ -383,8 +404,12 @@ function Glance(): JSX.Element {
       </div>
       {x ? (
         <div class="stack">
-          <p>{rangeSentence(x, r.verdict)}</p>
-          {r.verdict === 'depends' ? (
+          <p>
+            {r.gap
+              ? 'A payout of this month is missing, so this will change.'
+              : rangeSentence(x, r.verdict)}
+          </p>
+          {r.verdict === 'depends' && !r.gap ? (
             <>
               <p>{turnSentence(r, p.rate, billNow(p))}</p>
               <p>{leanSentence(r.odds)}</p>

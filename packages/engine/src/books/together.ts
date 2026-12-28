@@ -61,9 +61,9 @@ export function together(
   };
 }
 
-/** What customers paid for the goods, without tax and shipping. */
+/** What customers paid for the goods whose result is known, without tax and shipping. */
 export const salesOf = (list: readonly Result[]): Micros =>
-  list.reduce((a, r) => a + (r.printed.price ?? 0), 0);
+  list.reduce((a, r) => a + (r.left ? (r.printed.price ?? 0) : 0), 0);
 
 /** The month to show first: the last one that is over and has all its sales in the files. */
 export function shownFirst(

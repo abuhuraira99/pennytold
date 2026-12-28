@@ -485,7 +485,8 @@ export const FINE_LEAST = 0.05;
 
 export function pileOf(before: Micros | null, after: Micros | null, price: Micros): Pile {
   if (before === null || after === null) return 'cantTell';
-  if (after < 0) return before < 0 ? 'alreadyLosing' : 'nowLosing';
+  // A sale that left nothing before didn't make money, so nothing was taken from it.
+  if (after < 0) return before < CENT ? 'alreadyLosing' : 'nowLosing';
   if (after >= before) return 'fine';
   return after >= before * FINE_KEEPS && after >= price * FINE_LEAST ? 'fine' : 'thinner';
 }
@@ -615,6 +616,8 @@ export function typeFromFee(
 export interface Tally {
   readonly count: number;
   readonly piles: Readonly<Record<Pile, number>>;
+  /** Of those the new fees push under, the ones that are under today as well, because of the holiday rate. */
+  readonly underToday: number;
   /** Together over a month, for products whose sales are known. */
   readonly perMonth: Micros;
   readonly withSales: number;
@@ -633,8 +636,10 @@ export function tally(list: readonly Checked[]): Tally {
   let withSales = 0;
   let amazonAgrees = 0;
   let amazonDiffers = 0;
+  let underToday = 0;
   for (const c of list) {
     piles[c.pile]++;
+    if (c.pile === 'nowLosing' && (c.today?.left ?? 0) < 0) underToday++;
     if (c.perMonth !== null) {
       perMonth += c.perMonth;
       withSales++;
@@ -642,5 +647,13 @@ export function tally(list: readonly Checked[]): Tally {
     if (c.amazon === 'agrees') amazonAgrees++;
     if (c.amazon === 'differs') amazonDiffers++;
   }
-  return { count: list.length, piles, perMonth, withSales, amazonAgrees, amazonDiffers };
+  return {
+    count: list.length,
+    piles,
+    underToday,
+    perMonth,
+    withSales,
+    amazonAgrees,
+    amazonDiffers,
+  };
 }

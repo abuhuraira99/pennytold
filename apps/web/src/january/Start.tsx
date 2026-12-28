@@ -17,7 +17,7 @@ const moment = signal<Moment>('before');
 let touched = false;
 
 const LABEL: Record<Moment, string> = {
-  before: 'Last spring',
+  before: 'Normal 2026',
   today: 'Today',
   after: 'From 15 January',
 };
@@ -157,10 +157,10 @@ function Advice(p: { c: e.Checked | null }): JSX.Element | null {
   return (
     <p class="advice">
       {change < 0
-        ? `The new fees take ${say(change)} more of each sale than last spring. `
+        ? `The new fees take ${say(change)} more of each sale than last year’s normal fees. `
         : change > 0
-          ? `The new fees leave you ${say(change)} more than last spring. `
-          : 'For this one nothing changes compared with last spring. '}
+          ? `The new fees leave you ${say(change)} more than last year’s normal fees. `
+          : 'For this one nothing changes compared with last year’s normal fees. '}
       {box
         ? boxSentence(box)
         : c.restore !== null

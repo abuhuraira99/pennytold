@@ -3,6 +3,7 @@ import type { JSX } from 'preact';
 import { csvCell } from '@pennytold/engine';
 import type * as e from '@pennytold/engine';
 import { noteSentence } from '../january/words.ts';
+import { Amount, typedCents } from '../Amount.tsx';
 import { many, usd } from '../words.ts';
 import { Files } from './Door.tsx';
 import { Head } from './Head.tsx';
@@ -147,10 +148,6 @@ function FileList({ reports }: { reports: readonly e.FileReport[] }): JSX.Elemen
   );
 }
 
-const number = (s: string): number | null => {
-  const n = Number(s.replace(/[$,\s]/g, ''));
-  return s.trim() !== '' && Number.isFinite(n) && n >= 0 ? n : null;
-};
 function Costs({
   noCost,
   settings,
@@ -182,7 +179,10 @@ function Costs({
             <li key={sku}>
               <span>
                 <b>{sku}</b>
-                <small>{c === null ? 'no cost' : usd(c)}, typed by you</small>
+                <small>
+                  {c === null ? 'no cost' : usd(c)}, typed by you
+                  {c === 0 ? '. Does it really cost nothing?' : ''}
+                </small>
               </span>
               <button
                 type="button"
@@ -213,20 +213,7 @@ function Costs({
                   <b>{p.name}</b>
                   <small>{many(p.units, 'sale')}</small>
                 </span>
-                <span class="box-in">
-                  <i>$</i>
-                  <input
-                    inputMode="decimal"
-                    aria-label={`What one ${p.name} costs`}
-                    onChange={(ev) => {
-                      const n = number(ev.currentTarget.value);
-                      if (n !== null)
-                        void settle((settings) => ({
-                          costs: { ...settings.costs, [p.sku]: Math.round(n * 100) * 10_000 },
-                        }));
-                    }}
-                  />
-                </span>
+                <CostBox p={p} />
               </label>
             </li>
           ))}
@@ -238,6 +225,24 @@ function Costs({
         </button>
       ) : null}
     </div>
+  );
+}
+
+function CostBox({ p }: { p: { sku: string; name: string } }): JSX.Element {
+  const text = useSignal('');
+  return (
+    <span>
+      <Amount
+        text={text.value}
+        onText={(x) => (text.value = x)}
+        aria-label={`What one ${p.name} costs`}
+        onChange={() => {
+          const n = typedCents(text.value);
+          if (n !== null)
+            void settle((settings) => ({ costs: { ...settings.costs, [p.sku]: n * 10_000 } }));
+        }}
+      />
+    </span>
   );
 }
 
@@ -264,13 +269,13 @@ function Bills({
     (b, i) => settings.bills.findIndex((x) => x.id === b.id) === i,
   );
   const add = () => {
-    const n = number(amount.value);
+    const n = typedCents(amount.value);
     if (!name.value.trim() || n === null) return;
     const id = `own-${crypto.randomUUID().slice(0, 13)}`;
     const b: e.OwnBill = {
       id,
       name: name.value.trim(),
-      cents: Math.round(n * 100),
+      cents: n,
       from: when.value === 'always' ? (months[0] ?? '') : when.value,
       to: when.value === 'always' ? null : when.value,
       keys: WAYS.find((w) => w.id === way.value)?.keys ?? ['sales'],
@@ -339,14 +344,7 @@ function Bills({
         </label>
         <label class="field">
           <span>How much?</span>
-          <span class="box-in">
-            <i>$</i>
-            <input
-              inputMode="decimal"
-              value={amount.value}
-              onInput={(ev) => (amount.value = ev.currentTarget.value)}
-            />
-          </span>
+          <Amount text={amount.value} onText={(x) => (amount.value = x)} />
         </label>
         <label class="field">
           <span>When?</span>
@@ -380,7 +378,7 @@ function Bills({
         <button
           class="btn"
           type="submit"
-          disabled={!name.value.trim() || number(amount.value) === null}
+          disabled={!name.value.trim() || typedCents(amount.value) === null}
         >
           Add it
         </button>

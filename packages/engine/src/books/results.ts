@@ -63,6 +63,22 @@ export interface Shop {
    * delivered, so the newest sales are missing from the files. Left out, nothing is held back.
    */
   readonly paidUntil?: string | undefined;
+  /** Stretches of days between two payouts for which no payout is there. */
+  readonly missing?: readonly PayoutGap[] | undefined;
+}
+export interface PayoutGap {
+  readonly from: string;
+  readonly to: string;
+}
+/** A sale is paid out up to this many days after it was made: on the way, then held for a week. */
+const PAID_WITHIN = 13;
+/** The missing payouts that would have shown sales of this month. */
+export function missingIn(shop: Pick<Shop, 'missing'>, month: string): PayoutGap[] {
+  const first = dayNumber(`${month}-01`);
+  const last = first + daysIn(month) - 1;
+  return (shop.missing ?? []).filter(
+    (g) => dayNumber(g.from) - PAID_WITHIN <= last && dayNumber(g.to) > first,
+  );
 }
 
 /** Something nobody measured, with its likely limits. */
@@ -600,6 +616,8 @@ export interface Finished {
   readonly billsToCome: readonly Bill[];
   /** Sales that were probably made and aren't in a payout yet. */
   readonly held: number;
+  /** Days without a payout that hold sales of this month. Then the month isn't whole, whatever `share` says. */
+  readonly missing: readonly PayoutGap[];
 }
 export function finished(
   shop: Shop,
@@ -607,8 +625,10 @@ export function finished(
   list: readonly Result[],
   asOf = shop.today,
 ): Finished {
-  const refundsToCome = list.reduce((a, r) => a + r.returns.toCome, 0);
-  const toCome = list.reduce((a, r) => a + r.toCome, 0);
+  // Only what was really taken off somewhere. A product without a cost has no result to take it off.
+  const known = list.filter((r) => r.left !== null);
+  const toCome = known.reduce((a, r) => a + r.toCome, 0);
+  const refundsToCome = known.reduce((a, r) => a + r.returns.toCome, 0);
   const billsToCome = allBills(shop, month, dayNumber(asOf)).filter((b) => b.expected);
   const late = billsToCome.reduce((a, b) => a + toMicros(b.cents), 0) + Math.max(0, toCome);
   // Only money that comes late says how finished a month is. Rent and adverts are there on time.
@@ -628,5 +648,6 @@ export function finished(
     toCome,
     billsToCome,
     held: seen.held,
+    missing: missingIn(shop, month),
   };
 }

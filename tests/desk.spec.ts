@@ -77,9 +77,8 @@ test('from the profit to the bank, and every payout to the penny', async ({ page
     const all = (await page.locator('.fall li > .num').allTextContents()).map((s) =>
       Math.round(number(s) * 100),
     );
-    const rounding = await page.locator('.fall [title*=rounding]').count();
     const off = Math.abs(all.slice(0, -1).reduce((a, x) => a + x, 0) - (all.at(-1) ?? 0));
-    expect(off).toBeLessThanOrEqual(rounding ? 5 : 0);
+    expect(off).toBe(0);
   };
   await expect(page.locator('.fall li').first()).toBeVisible();
   if ((await page.locator('.fall > .small').count()) === 0) await check();
@@ -91,7 +90,7 @@ test('from the profit to the bank, and every payout to the penny', async ({ page
   );
   await tab(page, 'Books').click();
   await expect(heading(page)).toHaveText(/All \d+ payouts match to the penny/);
-  await expect(page.locator('.page-say')).toContainText('Not one cent is without a place');
+  await expect(page.locator('.page-say')).toContainText('Not one cent of them is without a place');
   await page.locator('.pays button').first().click();
   for (const t of await page.locator('.entries table').all()) {
     const side = async (n: number) =>
@@ -102,6 +101,42 @@ test('from the profit to the bank, and every payout to the penny', async ({ page
     expect(await side(2)).toBe(await side(3));
   }
   await expect(page.locator('.entries')).not.toContainText('not balanced');
+});
+
+test('a payout that isn’t there: no verdict, no comparison, no fee', async ({ page }) => {
+  await openSample(page, 'quiet-fox');
+  await page.locator('.convoy button', { hasText: 'Sep' }).click();
+  await expect(heading(page)).toContainText('September so far');
+  await expect(page.getByRole('note')).toContainText('A payout is missing');
+  await expect(page.locator('.rows')).not.toContainText(/earns|loses|Makes|close to call/);
+  await expect(page.getByRole('button', { name: /^Why/ })).toHaveCount(0);
+  await page.getByRole('listbox').press('Enter');
+  await expect(page.getByRole('note')).toContainText('A payout is missing');
+  await expect(page.locator('.decide')).toHaveCount(0);
+  await tab(page, 'Letter').click();
+  await expect(page.locator('.letter')).toContainText('isn’t in our files');
+  await expect(page.locator('.letter')).not.toContainText(
+    'Here is where the difference comes from',
+  );
+  await tab(page, 'Books').click();
+  await expect(heading(page)).toContainText('1 payout is missing');
+});
+
+test('an amount typed the European way is read the same everywhere, and a word is refused', async ({
+  page,
+}) => {
+  await openSample(page, 'second-kettle');
+  await tab(page, 'Files and costs').click();
+  const cost = page.getByLabel(/^What one .* costs$/).first();
+  await cost.fill('a lot');
+  await expect(page.locator('.heard')).toContainText('can’t be read as an amount');
+  await cost.fill('12,50');
+  await expect(page.locator('.heard')).toContainText('$12.50');
+  await cost.press('Tab');
+  await expect(page.locator('.files-page')).toContainText('$12.50, typed by you');
+  await tab(page, 'Where the money is').click();
+  await page.getByLabel('For rent, help and other bills').fill('-5');
+  await expect(page.locator('.heard')).toContainText('can’t be read');
 });
 
 test('try a price, write the decision down, and find it again', async ({ page }) => {

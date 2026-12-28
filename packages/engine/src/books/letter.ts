@@ -1,6 +1,6 @@
 import type { Cents } from '../money.ts';
 import type { FeeCalculation } from './agree.ts';
-import type { Finished, Result } from './results.ts';
+import { odds, type Finished, type PayoutGap, type Result } from './results.ts';
 import { pieceWords, whyDifferent, type Moved, type Snapshot } from './memory.ts';
 import { together } from './together.ts';
 
@@ -47,6 +47,10 @@ export const monthName = (month: string, year = false): string =>
   `${MONTHS[Number(month.slice(5, 7)) - 1] ?? month}${year ? ` ${month.slice(0, 4)}` : ''}`;
 export const many = (n: number, one: string, more = `${one}s`): string =>
   `${n.toLocaleString('en-US')} ${n === 1 ? one : more}`;
+const NINE = 'Nine times out of ten the truth should lie ';
+const day = (d: string) => `${Number(d.slice(8))} ${MONTHS[Number(d.slice(5, 7)) - 1] ?? ''}`;
+const gapWords = (list: readonly PayoutGap[]): string =>
+  `Amazon’s payout for ${list.map((g) => `${day(g.from)} to ${day(g.to)}`).join(' and ')} isn’t in our files.`;
 const cents = (m: number): Cents => Math.round(m / 10_000);
 
 export function letter(o: {
@@ -59,6 +63,8 @@ export function letter(o: {
   readonly fee: FeeCalculation | null;
   readonly question: (r: Result) => string | null;
   readonly plans?: readonly Paragraph[];
+  /** The month before lacks a payout, so there is nothing to compare with. */
+  readonly lastMissing?: boolean;
 }): Letter {
   const { now, last, finished: f } = o;
   const name = monthName(o.month);
@@ -68,24 +74,30 @@ export function letter(o: {
     .sort((a, b) => (a.left?.best ?? 0) - (b.left?.best ?? 0));
   const best = [...known].sort((a, b) => (b.left?.best ?? 0) - (a.left?.best ?? 0))[0];
   const call = (r: Result) => o.names.get(r.sku) ?? r.sku;
-  const open = f.held >= 1 ? ' so far' : '';
+  const open = f.held >= 1 || f.missing.length > 0 ? ' so far' : '';
   const headline: Paragraph =
     now.profit >= 0
       ? ['You made ', { money: now.profit, strong: true }, ` in ${name}${open}.`]
       : [`${name}${open} cost you `, { money: -now.profit, strong: true }, '.'];
   const paragraphs: Paragraph[] = [];
   const range = together(o.results);
+  const all =
+    now.withoutCost.length > 0 ? 'the costs of the products we can count' : 'all costs we know of';
+  if (f.missing.length > 0)
+    paragraphs.push([
+      `This isn’t the whole month. ${gapWords(f.missing)} So sales are missing here, and the figure will change once we have it.`,
+    ]);
   paragraphs.push(
     range.low < 0 && range.high > 0
       ? [
-          'That is after all costs we know of. Nine times out of ten the truth lies between a loss of ',
+          `That is after ${all}. ${NINE}between a loss of `,
           { money: -cents(range.low) },
           ' and a profit of ',
           { money: cents(range.high) },
           '.',
         ]
       : [
-          'That is after all costs we know of. Nine times out of ten the truth lies between ',
+          `That is after ${all}. ${NINE}between ${range.high <= 0 ? 'a loss of ' : ''}`,
           { money: Math.min(Math.abs(cents(range.low)), Math.abs(cents(range.high))) },
           ' and ',
           { money: Math.max(Math.abs(cents(range.low)), Math.abs(cents(range.high))) },
@@ -104,30 +116,39 @@ export function letter(o: {
         ]
       : []),
   ]);
-  if (losing.length === 1 && losing[0])
+  // What is said about a loss is never stronger than the count behind it.
+  const sure = (r: Result) => r.verdict === 'loses' || (odds(r) ?? 1) <= 0.15;
+  const likely = losing.filter((r) => sure(r) || (odds(r) ?? 1) <= 0.4);
+  const close = losing.filter((r) => !likely.includes(r));
+  const one = likely[0];
+  if (f.missing.length === 0 && likely.length === 1 && one)
     paragraphs.push([
-      losing[0].verdict === 'loses'
-        ? `One product lost money: the ${call(losing[0]).toLowerCase()}, `
-        : `One product probably lost money: the ${call(losing[0]).toLowerCase()}, about `,
-      { money: -cents(losing[0].left?.best ?? 0) },
-      losing[0].verdict === 'loses'
+      `One product ${sure(one) ? 'lost' : 'probably lost'} money: the ${call(one).toLowerCase()}, about `,
+      { money: -cents(one.left?.best ?? 0) },
+      sure(one)
         ? ' over the month.'
         : ' over the month. How sure that is depends on how some bills are shared, so we want to look closer before anybody decides.',
     ]);
-  else if (losing.length > 1 && losing[0])
+  else if (f.missing.length === 0 && likely.length > 1 && one)
     paragraphs.push([
-      `${losing.length} products ${losing.every((r) => r.verdict === 'loses') ? 'lost' : 'probably lost'} money, together `,
-      { money: -cents(losing.reduce((a, r) => a + (r.left?.best ?? 0), 0)) },
-      `. The ${call(losing[0]).toLowerCase()} lost the most.`,
+      `${likely.length} products ${likely.every(sure) ? 'lost' : 'probably lost'} money, together about `,
+      { money: -cents(likely.reduce((a, r) => a + (r.left?.best ?? 0), 0)) },
+      `. The ${call(one).toLowerCase()} lost the most.`,
+    ]);
+  if (f.missing.length === 0 && close.length > 0)
+    paragraphs.push([
+      close.length === 1 && close[0]
+        ? `For the ${call(close[0]).toLowerCase()} it’s too close to call. It may have made a little or lost a little.`
+        : `For ${close.length} products it’s too close to call. They may have made a little or lost a little.`,
     ]);
   if (f.held >= 1)
     paragraphs.push([
-      `About ${many(Math.round(f.held), 'sale')} of ${name} ${Math.round(f.held) === 1 ? 'isn’t' : 'aren’t'} in here yet, because Amazon pays them out about a week after they are delivered. They will be in the next letter.`,
+      `About ${many(Math.round(f.held), 'sale')} of ${name} ${Math.round(f.held) === 1 ? 'isn’t' : 'aren’t'} in here yet, because Amazon pays them out about a week after they are delivered. We add them to ${name} as soon as they are paid.`,
     ]);
   const share = Math.round(f.share * 100);
-  if (share < 99)
+  if (share < 99 && f.missing.length === 0)
     paragraphs.push([
-      `${name} is ${share}% finished. `,
+      `About ${share}% of the late costs of ${name} are in. `,
       ...(f.refundsToCome >= 0.5
         ? [
             `About ${many(Math.round(f.refundsToCome), 'return')} will probably still arrive. We have already taken off `,
@@ -143,11 +164,11 @@ export function letter(o: {
     ]);
   if (now.withoutCost.length > 0)
     paragraphs.push([
-      `We left out ${many(now.withoutCost.length, 'product')} because nobody has told us what ${now.withoutCost.length === 1 ? 'it costs' : 'they cost'}.`,
+      `We left out ${now.withoutCost.length <= 4 ? now.withoutCost.map((s) => `the ${(o.names.get(s) ?? s).toLowerCase()}`).join(' and ') : many(now.withoutCost.length, 'product')}, with ${now.withoutCost.length === 1 ? 'its' : 'their'} sales and ${now.withoutCost.length === 1 ? 'its' : 'their'} part of the shared bills, because nobody has told us what ${now.withoutCost.length === 1 ? 'it costs' : 'they cost'}.`,
     ]);
   let moved: Letter['moved'] = null;
   // Half a month can't be compared with a whole one.
-  if (last && last.month !== now.month && f.held < 1) {
+  if (last && last.month !== now.month && f.held < 1 && f.missing.length === 0 && !o.lastMissing) {
     const m = whyDifferent(last, now);
     if (m.by !== 0)
       moved = {
@@ -161,7 +182,7 @@ export function letter(o: {
   }
   // The same question for several products is asked once.
   const asked = new Map<string, string[]>();
-  for (const r of [...known]
+  for (const r of (f.missing.length > 0 ? [] : [...known])
     .filter((x) => x.verdict === 'depends' && x.reasons[0])
     .sort((a, b) => (b.reasons[0]?.swing ?? 0) - (a.reasons[0]?.swing ?? 0))) {
     const q = o.question(r);

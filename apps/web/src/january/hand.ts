@@ -1,3 +1,4 @@
+import { typed } from '@pennytold/engine';
 import { signal } from '@preact/signals';
 import { check, MOMENTS_2027, type Checked, type CheckItem } from '@pennytold/engine/january';
 import { usFees } from '@pennytold/fees';
@@ -37,8 +38,8 @@ export const hand = signal<Hand>(
 export { isPast };
 
 const read = (s: string): number | null => {
-  const n = Number(s.trim().replace(',', '.'));
-  return s.trim() !== '' && Number.isFinite(n) && n > 0 ? n : null;
+  const n = typed(s);
+  return n !== null && n > 0 ? n : null;
 };
 export function itemOf(h: Hand): CheckItem {
   const [price, cost, a, b, c, ounces] = [h.price, h.cost, h.long, h.wide, h.thin, h.ounces].map(

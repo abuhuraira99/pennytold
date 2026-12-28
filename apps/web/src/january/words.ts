@@ -1,14 +1,20 @@
 import type * as e from '@pennytold/engine';
 import { many, say, short, usd } from '../words.ts';
-import type { FileInfo, Pile } from './state.ts';
+import { isPast, type FileInfo, type Pile } from './state.ts';
 
 export const PILE: Record<Pile, { label: string; says: string }> = {
   nowLosing: {
-    label: 'Now under',
-    says: 'They made money last spring and lose it from 15 January.',
+    label: isPast ? 'Now under' : 'Goes under',
+    says: 'They made money at last year’s normal fees and lose it at the new ones.',
   },
-  alreadyLosing: { label: 'Under already', says: 'They lost money before the new fees too.' },
-  thinner: { label: 'Thinner', says: 'They still make money, but noticeably less.' },
+  alreadyLosing: {
+    label: 'Under already',
+    says: 'They made nothing at last year’s normal fees either.',
+  },
+  thinner: {
+    label: 'Thinner',
+    says: 'They still make money, but noticeably less than at last year’s normal fees.',
+  },
   fine: { label: 'Fine', says: 'They keep at least nine tenths of what they kept.' },
   cantTell: {
     label: 'No cost yet',
@@ -68,9 +74,19 @@ export function headline(t: e.Tally, past: boolean): string {
   if (n === 0)
     return past
       ? 'The new fees pushed none of your products under.'
-      : 'None of your products goes under on 15 January.';
+      : 'The new fees put none of your products under.';
   return past
     ? `The new fees pushed ${many(n, 'product')} under.`
-    : `${many(n, 'product')} ${n === 1 ? 'goes' : 'go'} under on 15 January.`;
+    : `The new fees put ${many(n, 'product')} under.`;
+}
+/** Three rates are in play before 15 January, and a figure means nothing without the one it is compared with. */
+export function compared(t: e.Tally, past: boolean): string {
+  const n = t.piles.nowLosing;
+  const u = t.underToday;
+  return `${
+    past
+      ? ''
+      : `Until 14 January the holiday rate is on top${u > 0 ? `, so ${u === n ? (n === 1 ? 'it is' : 'they all are') : `${u} of the ${n} ${u === 1 ? 'is' : 'are'}`} under already` : ''}.`
+  }`;
 }
 export const signed = (m: number): string => (m > 0 ? `+${usd(m)}` : usd(m));

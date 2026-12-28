@@ -110,6 +110,18 @@ export const key = (header: string): string =>
     .replace(/^-+|-+$/g, '');
 
 /**
+ * Reads an amount somebody typed. "1,234.56", "1.234,56" and "12,50" mean what they look like, and
+ * "1,234" is a thousand. Null for everything else and for less than zero, so that nothing is
+ * counted that wasn't meant.
+ */
+export function typed(text: string): number | null {
+  const s = text.trim().replace(/[\s\u00a0\u202f$]/g, '');
+  const european = /^\d{1,3}(?:\.\d{3})+,\d{1,2}$/.test(s) || /^\d{1,3}(?:\.\d{3}){2,}$/.test(s);
+  const n = number(s, european ? 'comma' : 'point');
+  return n === null || n < 0 || n > 1e9 ? null : n;
+}
+
+/**
  * Reads a number the way a person would: $1,234.50, 1.234,50, (3.20), 12%. Returns null for
  * anything else, so that a word in a price column is never taken for zero.
  */

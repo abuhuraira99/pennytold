@@ -1,6 +1,6 @@
 # Before you decide
 
-Each question shows its effect on a month like the one you are looking at, with the same range as the result it starts from. These are sums about the past. They don't know the future, and they aren't tax, accounting or investment advice.
+Each question shows its effect on a month like the one you are looking at, with a range. These are sums about the past. They don't know the future, and they aren't tax, accounting or investment advice.
 
 ## Drop it?
 
@@ -15,6 +15,8 @@ The fees are worked out again for the new price, because they jump at $10 and $5
 ## Fewer ads? Another box?
 
 For ads: what is saved, and how many sales may go away before the saving is gone. For a box: the fee for the new size from the real table, and the storage that goes with the room it takes.
+
+How many sales the adverts bring is unknown, so what is written down for a cut goes from no change to the whole saving. For a box it is the saving with a fifth more or fewer sales. Keeping, repricing and dropping also stand next to each other as what the shop has from the product in a month.
 
 ## Looking back
 

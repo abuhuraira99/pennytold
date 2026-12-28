@@ -170,16 +170,19 @@ describe('for any parcel', () => {
       { numRuns: 3000 },
     );
   });
-  test('a heavier item of the same size never costs less', async () => {
+  test('a heavier item of the same size never costs less within one row of the table', async () => {
     await fc.assert(
       fc.property(
         parcel,
         fc.double({ min: 0, max: 400, noNaN: true }),
         fc.constantFrom('2026-05-01', '2026-12-01'),
         (p, more, day) => {
-          const fee = (oz: number) =>
-            f.fulfilment(book, item(p.sides, oz), f.micros('20.00'), day).fee;
-          expect(fee(p.ounces + more)).toBeGreaterThanOrEqual(fee(p.ounces));
+          // At 50, 70 and 150 lb Amazon's own table starts the next row lower than the one before ended.
+          const fee = (oz: number) => f.fulfilment(book, item(p.sides, oz), f.micros('20.00'), day);
+          const [a, b] = [fee(p.ounces), fee(p.ounces + more)];
+          const over = (x: { ounces: number }) => x.ounces > 2400;
+          if (a.size.tier === b.size.tier && over(a.size) === over(b.size))
+            expect(b.fee).toBeGreaterThanOrEqual(a.fee);
         },
       ),
       { numRuns: 2000 },

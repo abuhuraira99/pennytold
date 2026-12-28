@@ -27,7 +27,14 @@ export interface Terms {
   /** Cents. No fee below it. Null when there is none. */
   readonly leastProfit: number | null;
 }
-export function termsFor(all: readonly Terms[], month: string): Terms | null {
+export function termsFor(
+  all: readonly Terms[],
+  month: string,
+  billed: Readonly<Record<string, Billed>> = {},
+): Terms | null {
+  const sent = billed[month]?.version;
+  const kept = sent === undefined ? undefined : all.find((t) => t.version === sent);
+  if (kept) return kept;
   return (
     [...all]
       .filter((t) => t.from <= month)
@@ -48,7 +55,7 @@ export function sentences(t: Terms, billName: (id: string) => string): string[] 
     `From ${t.from} on, ${t.agency} is paid ${t.percent}% of the profit of ${t.client}.`,
     'Profit starts with what customers paid, without tax, less refunds and everything Amazon charged for those sales.',
     t.goods
-      ? 'What the goods cost is taken off, the oldest delivery first.'
+      ? 'What the goods cost is taken off, the oldest delivery first. Returned goods that can be sold again are added back at that cost. How many those are is estimated while no returns report says it.'
       : 'What the goods cost is not taken off.',
     said
       ? `These shared bills are taken off as well: ${said}. Any other bill isn’t.`
@@ -58,8 +65,8 @@ export function sentences(t: Terms, billName: (id: string) => string): string[] 
       : 'Only returns that have arrived are taken off. Later ones are settled in a later fee.',
     'When a month changes after its fee was sent, the difference is added to or taken off the next fee.',
     t.withoutCost === 'wait'
-      ? 'While a product has no cost, the fee waits.'
-      : 'A product without a cost is left out and listed.',
+      ? 'While a product has no cost or a payout is missing, the fee waits.'
+      : 'A product without a cost is left out and listed. While a payout is missing, the fee waits.',
     t.carryLoss
       ? 'A month with a loss lowers the profit of the months after it.'
       : 'A month with a loss brings no fee and changes no other month.',
@@ -72,7 +79,14 @@ export function sentences(t: Terms, billName: (id: string) => string): string[] 
 }
 export interface FeeStep {
   readonly id:
-    'sales' | 'refunds' | 'charges' | 'goods' | `bill:${string}` | 'expected' | 'carried';
+    | 'sales'
+    | 'refunds'
+    | 'charges'
+    | 'goods'
+    | 'goodsBack'
+    | `bill:${string}`
+    | 'expected'
+    | 'carried';
   /** Signed cents. The steps add up to the profit. */
   readonly cents: number;
 }
@@ -83,6 +97,7 @@ export interface FeeCalculation {
   readonly profit: number;
   readonly fee: number;
   readonly waitsFor: readonly string[];
+  readonly payoutMissing: boolean;
   readonly leftOut: readonly string[];
   readonly carriesOn: number;
   /** Bills of the month that the two didn't agree to take off. */
@@ -96,6 +111,8 @@ export function agreedFee(
   month: string,
   list: readonly Result[],
   carried = 0,
+  /** A payout is missing, so nobody knows the profit of the month yet. */
+  payoutMissing = false,
 ): FeeCalculation {
   const missing = t.goods ? list.filter((r) => r.goods === null).map((r) => r.sku) : [];
   const counted = t.goods ? list.filter((r) => r.goods !== null) : list;
@@ -115,7 +132,11 @@ export function agreedFee(
       ),
     },
   ];
-  if (t.goods) steps.push({ id: 'goods', cents: -cents((r) => (r.goods ?? 0) - r.goodsBack) });
+  if (t.goods) {
+    steps.push({ id: 'goods', cents: -cents((r) => r.goods ?? 0) });
+    const back = cents((r) => r.goodsBack);
+    if (back !== 0) steps.push({ id: 'goodsBack', cents: back });
+  }
   for (const id of t.bills) {
     // Adverts that a report names and those for the whole shop are one bill to the two who agreed.
     const covers = (x: string) => x === id || (id === 'adverts' && x === 'advertsRest');
@@ -132,7 +153,10 @@ export function agreedFee(
   const [whole = '0', part = ''] = t.percent.split('.');
   const scale = 100 * 10 ** part.length;
   const due =
-    waits.length === 0 && profit > 0 && (t.leastProfit === null || profit >= t.leastProfit);
+    !payoutMissing &&
+    waits.length === 0 &&
+    profit > 0 &&
+    (t.leastProfit === null || profit >= t.leastProfit);
   return {
     terms: t,
     month,
@@ -140,6 +164,7 @@ export function agreedFee(
     profit,
     fee: due ? Math.round((profit * Number(whole + part)) / scale) : 0,
     waitsFor: waits,
+    payoutMissing,
     leftOut: t.withoutCost === 'leaveOut' ? missing : [],
     carriesOn: t.carryLoss && profit < 0 ? profit : 0,
     notTaken: [
@@ -159,6 +184,8 @@ export function agreedFee(
 
 /** What was sent to the client for a month: the fee of that day, and which older months it settled. */
 export interface Billed {
+  /** The version of the agreement it was worked out with. A later version never reaches back. */
+  readonly version?: number | undefined;
   readonly fee: Cents;
   readonly on: string;
   readonly settled: Readonly<Record<string, Cents>>;
@@ -170,7 +197,8 @@ export interface Billed {
 export function corrections(
   billed: Readonly<Record<string, Billed>>,
   month: string,
-  feeNow: (month: string) => Cents,
+  /** Null while it can't be said, because a cost or a payout is missing. Then nothing is settled yet. */
+  feeNow: (month: string) => Cents | null,
 ): { month: string; cents: Cents }[] {
   const out: { month: string; cents: Cents }[] = [];
   for (const m of Object.keys(billed).sort()) {
@@ -178,7 +206,9 @@ export function corrections(
     const settled = Object.entries(billed)
       .filter(([x]) => x > m && x < month)
       .reduce((a, [, b]) => a + (b.settled[m] ?? 0), 0);
-    const cents = feeNow(m) - (billed[m]?.fee ?? 0) - settled;
+    const now = feeNow(m);
+    if (now === null) continue;
+    const cents = now - (billed[m]?.fee ?? 0) - settled;
     if (cents !== 0) out.push({ month: m, cents });
   }
   return out;

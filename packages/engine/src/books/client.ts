@@ -346,6 +346,7 @@ export class ClientBook {
         bills: this.bills(months),
         today,
         paidUntil: paidUntil || undefined,
+        missing: this.gaps().flatMap((g) => (g.what === 'gap' ? [{ from: g.from, to: g.to }] : [])),
       },
       items,
     };

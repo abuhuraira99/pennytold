@@ -1576,6 +1576,7 @@ details p {
   justify-self: start;
   text-align: left;
   font-size: 15px;
+  min-height: 28px;
 }
 .on-water p small,
 .compare small,
@@ -1600,4 +1601,17 @@ details p {
 }
 .why li small.num {
   text-align: left;
+}
+/* What has to be read before the figure under it. */
+.gap-say {
+  background: var(--paper);
+  border-radius: 20px;
+  padding: 12px 20px;
+  margin: 8px 0;
+  max-width: 72ch;
+  box-shadow: var(--shadow);
+}
+.maker {
+  max-width: 420px;
+  margin-top: 16px;
 }

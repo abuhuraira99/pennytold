@@ -2,11 +2,12 @@ import { signal, useSignal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { useEffect, useMemo } from 'preact/hooks';
 import type * as e from '@pennytold/engine';
+import { Amount, typedCents } from '../Amount.tsx';
 import { Mark } from '../harbour/Frame.tsx';
 import { phone } from '../harbour/look.ts';
 import { Water } from '../harbour/Water.tsx';
 import { cents, many, say, short, usd, whole as money } from '../words.ts';
-import { go, month, open, product, settle, showMonth, sku } from './state.ts';
+import { go, month, open, product, settle, showMonth, sku, view } from './state.ts';
 import {
   dayName,
   hangsOn,
@@ -19,7 +20,7 @@ import {
   shortMonth,
   turnSentence,
 } from './words.ts';
-import { billNow, each, rangeSentence } from './Products.tsx';
+import { billNow, each, GapSay, rangeSentence } from './Products.tsx';
 import { Decide, leftAt, PriceOnWater, tried } from './Decide.tsx';
 import type { PartView, ProductView } from './worker.ts';
 
@@ -83,13 +84,14 @@ export function Product(): JSX.Element {
         </h1>
         <p>
           {monthName(month.value)}, {many(r.units, 'sale')} at {usd(r.price)} on average.{' '}
-          {x ? rangeSentence(x, r.verdict) : ''}
+          {x && !r.gap ? rangeSentence(x, r.verdict) : ''}
         </p>
+        {r.gap ? <GapSay gaps={view.value?.finished.missing ?? []} /> : null}
       </div>
-      {x ? <PriceOnWater p={p} /> : null}
+      {x && !r.gap ? <PriceOnWater p={p} /> : null}
       <aside class="sheet breakdown">
         {x || r.units === 0 ? null : <CostField id={r.sku} />}
-        {r.verdict === 'depends' && x ? (
+        {r.verdict === 'depends' && x && !r.gap ? (
           <div class="stack verdict">
             <h2>It turns on {hangsOn(r)}</h2>
             <p>
@@ -108,7 +110,7 @@ export function Product(): JSX.Element {
       <div class="one-more">
         {part && chosen.value ? <Behind key={part.id} p={p} part={part} /> : <span />}
         <History p={p} />
-        {x ? <Decide p={p} /> : null}
+        {x && !r.gap ? <Decide p={p} /> : null}
       </div>
     </section>
   );
@@ -223,27 +225,37 @@ function CostField({ id }: { id: string }): JSX.Element {
       class="ask"
       onSubmit={(ev) => {
         ev.preventDefault();
-        const n = Number(text.value.trim().replace(/^\$/, '').replace(',', '.'));
-        const s = open.value?.stored.settings;
-        if (s && text.value.trim() && Number.isFinite(n) && n >= 0)
-          void settle((x) => ({ costs: { ...x.costs, [id]: Math.round(n * 100) * 10_000 } }));
+        const n = typedCents(text.value);
+        if (n !== null) void settle((x) => ({ costs: { ...x.costs, [id]: n * 10_000 } }));
       }}
     >
       <label class="field">
         <span>What does one cost you, delivered to Amazon?</span>
-        <span class="box-in">
-          <i>$</i>
-          <input
-            inputMode="decimal"
-            value={text.value}
-            onInput={(ev) => (text.value = ev.currentTarget.value)}
-          />
-        </span>
+        <Amount text={text.value} onText={(x) => (text.value = x)} />
       </label>
       <button class="btn" type="submit">
         Count it
       </button>
     </form>
+  );
+}
+
+/** Who made it. LotSieve compares makers, and no file from Amazon names one. */
+function Maker({ sku }: { sku: string }): JSX.Element {
+  const known = open.value?.stored.settings.suppliers ?? {};
+  return (
+    <label class="field maker">
+      <span>Who makes it? Only the file for LotSieve needs this.</span>
+      <span class="box-in">
+        <input
+          value={Object.hasOwn(known, sku) ? known[sku] : ''}
+          onChange={(ev) => {
+            const name = ev.currentTarget.value.trim();
+            void settle((s) => ({ suppliers: { ...s.suppliers, [sku]: name } }));
+          }}
+        />
+      </span>
+    </label>
   );
 }
 
@@ -332,6 +344,7 @@ function Behind({ p, part }: { p: ProductView; part: PartView }): JSX.Element {
       ) : part.id === 'goods' ? (
         <>
           <p>The oldest units leave first. This month’s sales came from these deliveries.</p>
+          <Maker sku={p.row.sku} />
           <ul class="ways">
             {p.batches.map((b, i) => (
               <li key={i}>
@@ -365,7 +378,9 @@ function Behind({ p, part }: { p: ProductView; part: PartView }): JSX.Element {
           Returned units that can be sold again keep their value.{' '}
           {p.result.cost.known === 0
             ? ''
-            : 'We count with half of them, and the range goes from 15% to 85%. A returns report settles it.'}
+            : p.resold.known
+              ? `Your returns report says ${percent(p.resold.share)} of them could be. We count with that.`
+              : 'Nobody has said how many. We count with half of them, and the range goes from 15% to 85%. A returns report settles it.'}
         </p>
       )}
     </div>
@@ -410,7 +425,7 @@ function History({ p }: { p: ProductView }): JSX.Element | null {
           );
         })}
       </div>
-      <p class="small">What one sale left. In the month: {h2(p)}.</p>
+      <p class="small">What one sale left.{p.row.gap ? '' : ` In the month: ${h2(p)}.`}</p>
     </div>
   );
 }

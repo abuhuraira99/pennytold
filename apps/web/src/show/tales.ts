@@ -133,7 +133,7 @@ export const STEPS: readonly {
   {
     id: 'back',
     title: 'And the parcels that came back.',
-    line: 'The money goes back, the delivery is paid twice.',
+    line: 'The money goes back, the delivery stays paid, and some goods can’t be sold again.',
   },
 ];
 export const KINDS: Readonly<Record<Kind, string>> = {

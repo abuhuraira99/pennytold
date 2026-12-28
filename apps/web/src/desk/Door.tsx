@@ -292,7 +292,8 @@ function Lead({ c }: { c: Listed }): JSX.Element {
             {one}
             {more.length > 0 ? `, ${more.slice(0, 2).join(', ')}` : ''}. {monthName(s.month)}{' '}
             {s.left.best >= 0 ? 'left' : 'cost'} {money(Math.abs(s.left.best))}
-            {s.versusLast !== null && !s.held
+            {s.gap ? ' so far, with a payout missing' : ''}
+            {s.versusLast !== null && !s.held && !s.gap
               ? `, ${money(Math.abs(s.versusLast) * 10_000)} ${s.versusLast < 0 ? 'less' : 'more'} than the month before`
               : ''}
             .

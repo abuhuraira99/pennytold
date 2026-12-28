@@ -21,6 +21,7 @@ export const STEPS: Readonly<Record<string, string>> = {
   refunds: 'Refunds',
   charges: 'Charged by Amazon',
   goods: 'Cost of the goods',
+  goodsBack: 'Returned goods that can be sold again',
   expected: 'Returns still to come',
   carried: 'Loss from earlier months',
 };
@@ -59,6 +60,7 @@ export async function letterPage(
     readonly own: string;
     readonly from: string;
     readonly bill: (id: string) => string;
+    readonly product: (sku: string) => string;
     readonly ship: Drawn | null;
     /** What the month left after every cost. */
     readonly left: number;
@@ -78,6 +80,6 @@ ${l.moved ? `<h2>What was different</h2><p>${say(l.moved.intro)}</p><ul class="r
 <h2>Your products</h2><p>What each one left after all costs.<span class="w"> In the picture, the dark line is zero, the white line is our best figure, and the paler water is where the truth probably lies.</span></p><div class="t">${shore(l.products, H)}<table><thead><tr><th>Product</th><th>Per item sold</th><th>In the month</th><th class="w">Likely range</th></tr></thead><tbody>${l.products.map((p) => `<tr><th scope="row">${safe(p.name)}</th><td>${usd(m(p.perSale))}</td><td><b>${money(m(p.total))}</b><small class="n">${money(m(p.low))} to ${money(m(p.high))}</small></td><td class="w">${money(m(p.low))} to ${money(m(p.high))}</td></tr>`).join('')}</tbody></table></div>
 ${l.plans.length ? `<h2>What we will do</h2><ul class="asks">${l.plans.map((q) => `<li>${say(q)}</li>`).join('')}</ul>` : ''}
 ${l.questions.length ? `<h2>What would help us</h2><ul class="asks">${l.questions.map((q) => `<li>${say(q)}</li>`).join('')}</ul>` : ''}
-${f ? `<h2>Our fee</h2><ul class="rows">${f.steps.map((s) => `<li><span>${safe(STEPS[s.id] ?? o.bill(s.id.replace('bill:', '')))}</span><span>${usd(m(s.cents))}</span></li>`).join('')}<li class="all"><span>Profit as agreed</span><span>${usd(m(f.profit))}</span></li><li class="all"><span>${f.waitsFor.length ? 'The fee waits for a missing cost' : `${safe(f.terms.percent)}% of it`}</span><span>${usd(m(f.fee))}</span></li>${f.corrections.map((c) => `<li><span>${monthName(c.month)} changed after its fee was sent</span><span>${c.cents > 0 ? '+' : ''}${usd(m(c.cents))}</span></li>`).join('')}${f.corrections.length ? `<li class="all"><span>To pay</span><span>${usd(m(f.fee + f.corrections.reduce((a, c) => a + c.cents, 0)))}</span></li>` : ''}</ul>${f.notTaken.length ? `<p style="margin-top:12px">${safe(notTaken(f, o.left))}</p>` : ''}<p class="how">Agreement version ${f.terms.version} from ${f.terms.agreedOn}.</p>` : ''}
+${f ? `<h2>Our fee</h2><ul class="rows">${f.steps.map((s) => `<li><span>${safe(STEPS[s.id] ?? o.bill(s.id.replace('bill:', '')))}</span><span>${usd(m(s.cents))}</span></li>`).join('')}<li class="all"><span>Profit as agreed</span><span>${usd(m(f.profit))}</span></li><li class="all"><span>${f.payoutMissing ? 'The fee waits for a missing payout' : f.waitsFor.length ? 'The fee waits for a missing cost' : `${safe(f.terms.percent)}% of it`}</span><span>${usd(m(f.fee))}</span></li>${f.corrections.map((c) => `<li><span>${monthName(c.month)} changed after its fee was sent</span><span>${c.cents > 0 ? '+' : ''}${usd(m(c.cents))}</span></li>`).join('')}${f.corrections.length ? `<li class="all"><span>To pay</span><span>${usd(m(f.fee + f.corrections.reduce((a, c) => a + c.cents, 0)))}</span></li>` : ''}</ul>${f.leftOut.length ? `<p style="margin-top:12px">Left out, because nobody has told us what it costs: ${safe(f.leftOut.map(o.product).join(', '))}.</p>` : ''}${f.notTaken.length ? `<p style="margin-top:12px">${safe(notTaken(f, o.left))}</p>` : ''}<p class="how">Agreement version ${f.terms.version} from ${f.terms.agreedOn}.</p>` : ''}
 ${o.from.trim() ? `<p style="margin-top:26px">${safe(o.from)}</p>` : ''}<p class="how">Costs were either read from a line of Amazon’s payouts, split from a bill that several products share, or estimated. The likely range shows what the splitting and the estimates can change. Nine times out of ten the truth lies inside it. If one product should carry more of a shared bill, another carries less, so the range of the whole month is narrower than those of the products. This is a calculation from the figures given. It isn’t tax, accounting or investment advice. Made with Pennytold, which isn’t connected with Amazon. Amazon is a trademark of Amazon.com, Inc. or its affiliates.</p></main></body></html>`;
 }

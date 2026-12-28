@@ -3,7 +3,9 @@ import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import type * as e from '@pennytold/engine';
 import { usd, whole as money } from '../words.ts';
+import { Amount, typedCents } from '../Amount.tsx';
 import { Head } from './Head.tsx';
+import { GapSay } from './Products.tsx';
 import { change, month, open, today, view } from './state.ts';
 import { MonthPick } from './Client.tsx';
 import { dayName, monthName, PART, step } from './words.ts';
@@ -27,9 +29,15 @@ export function Cash(): JSX.Element {
           label: 'Bills with no payment day known',
           says: 'They belong to this month. Say below what you paid.',
         }
-      : step(s.id, s.cents);
+      : s.id === 'stock' && !told
+        ? {
+            label: 'Cost of the goods that were sold',
+            says: 'It is in the profit. When you paid for them, only you know.',
+          }
+        : step(s.id, s.cents);
   // Running from the profit down to the bank: each step takes some of it away or brings some back.
   const steps = [...w.steps].filter((s) => s.id !== 'rounding').sort((a, b) => b.cents - a.cents);
+  // What the rows on the screen can't show, because each was rounded by itself.
   const rounding = w.steps.find((s) => s.id === 'rounding')?.cents ?? 0;
   const rows: {
     id: string;
@@ -50,6 +58,7 @@ export function Cash(): JSX.Element {
     cents: at,
     whole: true,
   });
+  if (rounding !== 0) steps.push({ id: 'rounding', cents: rounding });
   for (const s of steps) {
     rows.push({ id: s.id, ...call(s), from: at, to: at - s.cents, cents: -s.cents });
     at -= s.cents;
@@ -72,12 +81,14 @@ export function Cash(): JSX.Element {
   const big = [...steps]
     .filter((s) => told || s.id !== 'billsLater')
     .sort((a, b) => Math.abs(b.cents) - Math.abs(a.cents))[0];
+  const gaps = view.value?.month === month.value ? view.value.finished.missing : [];
   const snap = view.value?.month === month.value ? view.value.snapshot : null;
   return (
     <section class="page cash">
       <Head>
         <MonthPick />
         <div class="page-say">
+          {gaps.length > 0 ? <GapSay gaps={gaps} /> : null}
           <h1>
             {w.profit >= 0 ? `You made ${money(m(w.profit))}` : `You lost ${money(m(-w.profit))}`},{' '}
             {told
@@ -113,14 +124,7 @@ export function Cash(): JSX.Element {
                   }}
                 />
               </i>
-              <span
-                class="num"
-                title={
-                  r.id === 'bank' && rounding !== 0
-                    ? `${usd(Math.abs(m(rounding)))} of it is rounding of shares of a cent`
-                    : undefined
-                }
-              >
+              <span class="num">
                 {r.whole ? usd(m(r.cents)) : `${r.cents > 0 ? '+' : ''}${usd(m(r.cents))}`}
               </span>
             </li>
@@ -156,8 +160,9 @@ export function Cash(): JSX.Element {
           <div class="sheet slip coming">
             <h2>What should arrive next</h2>
             <p class="small">
-              Sales that no payout file has shown yet. Amazon holds the money until about a week
-              after delivery, so the day is a range.
+              Sales that no payout file has shown yet, after commission and delivery. Adverts,
+              storage and refunds still go off, so less will arrive. Amazon holds the money until
+              about a week after delivery, so the day is a range.
             </p>
             {g.arrivals.some((a) => a.to < today()) ? (
               <p class="find-out">
@@ -171,7 +176,7 @@ export function Cash(): JSX.Element {
                   <span>
                     Between {dayName(a.from)} and {dayName(a.to)}
                   </span>
-                  <b class="num">about {money(m(a.cents))}</b>
+                  <b class="num">less than {money(m(a.cents))}</b>
                 </li>
               ))}
             </ul>
@@ -184,17 +189,16 @@ export function Cash(): JSX.Element {
 function Paid({ paid }: { paid: e.Bought }): JSX.Element {
   const stock = useSignal(paid.stock ? String(paid.stock / 100) : '');
   const bills = useSignal(paid.bills ? String(paid.bills / 100) : '');
-  const read = (s: string) => {
-    const n = Number(s.replace(/[$,\s]/g, ''));
-    return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : 0;
-  };
   const keep = () => {
     const o = open.value;
-    if (o)
+    const read = (s: string) => (s.trim() === '' ? 0 : typedCents(s));
+    const [a, b] = [read(stock.value), read(bills.value)];
+    // What can't be read isn't kept as nothing.
+    if (o && a !== null && b !== null)
       void change({
         paid: {
           ...o.stored.paid,
-          [month.value]: { stock: read(stock.value), bills: read(bills.value) },
+          [month.value]: { stock: a, bills: b },
         },
       });
   };
@@ -204,29 +208,21 @@ function Paid({ paid }: { paid: e.Bought }): JSX.Element {
       <p class="small">No file from Amazon knows this. Look at the bank statement.</p>
       <label class="field">
         <span>To makers, shippers and customs</span>
-        <span class="box-in">
-          <i>$</i>
-          <input
-            inputMode="decimal"
-            value={stock.value}
-            placeholder="0"
-            onInput={(ev) => (stock.value = ev.currentTarget.value)}
-            onChange={keep}
-          />
-        </span>
+        <Amount
+          text={stock.value}
+          onText={(x) => (stock.value = x)}
+          placeholder="0"
+          onChange={keep}
+        />
       </label>
       <label class="field">
         <span>For rent, help and other bills</span>
-        <span class="box-in">
-          <i>$</i>
-          <input
-            inputMode="decimal"
-            value={bills.value}
-            placeholder="0"
-            onInput={(ev) => (bills.value = ev.currentTarget.value)}
-            onChange={keep}
-          />
-        </span>
+        <Amount
+          text={bills.value}
+          onText={(x) => (bills.value = x)}
+          placeholder="0"
+          onChange={keep}
+        />
       </label>
     </div>
   );

@@ -21,6 +21,8 @@ export type Segment = Box;
  * Freight is a tape of cents, stowed tier by tier and cut into containers of one unit. Nothing is
  * rounded: a container is as long as its money.
  */
+/** Higher than this nobody stacks. What costs more than that sinks the ship without being drawn. */
+const HIGHEST = 14;
 export function stow(loads: readonly Load[], bays: number, unit: number): Omit<Box, 'el'>[] {
   const tierHolds = bays * unit;
   const out: Omit<Box, 'el'>[] = [];
@@ -31,6 +33,7 @@ export function stow(loads: readonly Load[], bays: number, unit: number): Omit<B
     while (left > 0) {
       const cut = Math.min(left, unit, tierHolds - (at % tierHolds));
       const tier = Math.floor(at / tierHolds);
+      if (tier >= HIGHEST) return out;
       const last = out[out.length - 1];
       // A sliver joins the container before it, so that nobody has to touch a hair.
       if (cut < unit * 0.16 && last && out.length > first && last.tier === tier) last.cents += cut;

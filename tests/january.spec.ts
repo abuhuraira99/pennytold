@@ -13,7 +13,9 @@ const DAY = '/january/?day=2026-12-28';
 const sample = async (page: Page) => {
   await page.goto(DAY);
   await page.getByRole('button', { name: 'Look at a sample shop' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('go under on 15 January');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(
+    /The new fees put \d+ products under/,
+  );
   await expect(page.locator('.detail h2')).toBeVisible();
 };
 

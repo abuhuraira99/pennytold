@@ -1,3 +1,4 @@
+import { Amount, typedCents } from '../Amount.tsx';
 import { useSignal } from '@preact/signals';
 import type { ComponentChildren, JSX } from 'preact';
 import { useEffect, useMemo } from 'preact/hooks';
@@ -38,7 +39,16 @@ import {
   type Pile,
   type Sort,
 } from './state.ts';
-import { boxSentence, closeSentence, headline, KIND, noteSentence, PILE, signed } from './words.ts';
+import {
+  boxSentence,
+  closeSentence,
+  compared,
+  headline,
+  KIND,
+  noteSentence,
+  PILE,
+  signed,
+} from './words.ts';
 import type { Row } from './worker.ts';
 
 const SORTS: readonly { id: Sort; label: string }[] = [
@@ -184,15 +194,15 @@ export function Result(): JSX.Element {
 
 function Summary({ t }: { t: e.Tally }): JSX.Element {
   const known = t.count - t.piles.cantTell;
-  const yearly = t.perMonth * 12;
   return (
     <>
       {isSample.value ? 'This is an invented shop. ' : ''}
       {t.withSales > 0
-        ? `Together the new fees ${t.perMonth < 0 ? 'take' : 'leave you'} about ${whole(Math.abs(t.perMonth))} ${t.perMonth < 0 ? '' : 'more '}a month, or ${whole(Math.abs(yearly))} a year, if you sell as much as now.`
+        ? `Together the new fees ${t.perMonth < 0 ? 'take' : 'leave you'} about ${whole(Math.abs(t.perMonth))} ${t.perMonth < 0 ? '' : 'more '}a month compared with last year’s normal fees, if you sell as much as now.`
         : `${many(known, 'product')} checked.`}
+      {` ${compared(t, isPast)}`}
       {t.piles.alreadyLosing > 0
-        ? ` ${many(t.piles.alreadyLosing, 'product')} lost money before the change too.`
+        ? ` ${many(t.piles.alreadyLosing, 'more product')} made nothing before either.`
         : ''}
       {t.amazonAgrees + t.amazonDiffers > 0
         ? t.amazonDiffers === 0
@@ -383,9 +393,8 @@ export function Detail({ c }: { c: e.Checked }): JSX.Element {
 function CostField({ id }: { id: string }): JSX.Element {
   const text = useSignal('');
   const keep = () => {
-    const n = Number(text.value.trim().replace(/^\$/, '').replace(',', '.'));
-    if (text.value.trim() !== '' && Number.isFinite(n) && n >= 0)
-      setCost(id, Math.round(n * 100) * 10_000);
+    const n = typedCents(text.value);
+    if (n !== null) setCost(id, n * 10_000);
   };
   return (
     <form
@@ -397,14 +406,7 @@ function CostField({ id }: { id: string }): JSX.Element {
     >
       <label class="field">
         <span>What does one cost you, delivered to Amazon?</span>
-        <span class="box-in">
-          <i>$</i>
-          <input
-            inputMode="decimal"
-            value={text.value}
-            onInput={(ev) => (text.value = ev.currentTarget.value)}
-          />
-        </span>
+        <Amount text={text.value} onText={(x) => (text.value = x)} />
       </label>
       <button class="btn" type="submit">
         Count it
@@ -434,7 +436,7 @@ function Three(p: { before: e.Sale; today: e.Sale; after: e.Sale }): JSX.Element
       <thead>
         <tr>
           <td>In dollars</td>
-          <th scope="col">Last spring</th>
+          <th scope="col">Normal 2026</th>
           {isPast ? null : <th scope="col">Today</th>}
           <th scope="col">{isPast ? 'Now' : '15 Jan'}</th>
         </tr>
@@ -502,7 +504,7 @@ function Todo({ c }: { c: e.Checked }): JSX.Element | null {
   for (const b of c.boxes.slice(0, 2)) add(`box${b.what}${b.to}`, boxSentence(b));
   if (c.breakEven !== null) add('even', `Nothing is lost from ${usd(c.breakEven)} up.`);
   if (c.restore !== null)
-    add('restore', `At ${usd(c.restore)} you keep what you kept last spring.`);
+    add('restore', `At ${usd(c.restore)} you keep what you kept at last year’s normal fees.`);
   if (c.below)
     add(
       'below',

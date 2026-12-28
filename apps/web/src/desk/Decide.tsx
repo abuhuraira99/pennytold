@@ -2,6 +2,7 @@ import { signal, useSignal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import type * as e from '@pennytold/engine';
+import { typedCents } from '../Amount.tsx';
 import { many, say, short, usd, whole as money } from '../words.ts';
 import { change, month, open, today } from './state.ts';
 import { dayName, percent } from './words.ts';
@@ -200,10 +201,11 @@ export function PriceOnWater({ p }: { p: ProductView }): JSX.Element | null {
             inputMode="decimal"
             autocomplete="off"
             value={typed.value ?? (at / 1_000_000).toFixed(2)}
+            aria-invalid={typed.value !== null && typedCents(typed.value) === null}
             onInput={(ev) => {
               typed.value = ev.currentTarget.value;
-              const n = Number(typed.value.replace(/[$,\s]/g, ''));
-              if (n >= 1 && n <= 10_000) move(Math.round(n * 100) * 10_000);
+              const n = typedCents(typed.value);
+              if (n !== null && n >= 100 && n <= 1_000_000) move(n * 10_000);
             }}
             onBlur={() => (typed.value = null)}
           />
@@ -275,7 +277,7 @@ function Price({ p }: { p: ProductView }): JSX.Element {
             ? 'You would have to sell more to make up for it.'
             : ''
           : repriced.canLose > 0.995
-            ? 'Each sale loses money now, so even a few sales at this price are better than all of them today.'
+            ? `${p.row.verdict === 'loses' ? 'Each sale loses money now' : 'By our best figure each sale loses money now'}, so even a few sales at this price would be better than all of them today.`
             : `It still pays off if you lose up to ${percent(repriced.canLose)} of the sales.`}{' '}
         Nobody knows how customers will react. If every 1% of price moves the sales by half a
         percent to 3%, the month changes by {plainRange(repriced.reacting)}.
@@ -320,10 +322,14 @@ function Ads({ p }: { p: ProductView }): JSX.Element {
           </p>
           <p>
             {r.canLose === null
-              ? 'Each sale already loses money before adverts, so fewer sales wouldn’t hurt.'
+              ? 'By our best figure each sale loses money even before adverts, so fewer sales wouldn’t hurt.'
               : r.canLose > 0.995
-                ? 'Even if every sale went away with them, the month would be better than now.'
+                ? 'By our best figure, even losing every sale with them would leave the month better than now.'
                 : `It pays off as long as no more than ${percent(r.canLose)} of the sales go away with them, about ${many(Math.round(r.canLose * p.row.units), 'sale')} a month.`}
+          </p>
+          <p class="small">
+            Nobody knows how many sales the adverts bring. Written down is anything from no change
+            to the whole saving.
           </p>
           <Note
             p={p}
@@ -394,6 +400,10 @@ function Box({ p }: { p: ProductView }): JSX.Element {
             <p>
               {usd(Math.abs(r.perSale))} {r.perSale >= 0 ? 'less' : 'more'} for each delivery, and{' '}
               {r.perMonth >= 0 ? 'less' : 'more'} room on the shelf.
+            </p>
+            <p class="small">
+              The fee is Amazon’s. The amount for the month is written down with a fifth more or
+              fewer sales.
             </p>
             <Note
               p={p}

@@ -26,6 +26,8 @@ export interface ProductRow {
   readonly reasonName: string;
   readonly mix: e.Result['mix'];
   readonly missing: number;
+  /** A payout of this month isn’t here, so no verdict stands on it. */
+  readonly gap: boolean;
 }
 export interface MonthView {
   readonly month: string;
@@ -38,6 +40,7 @@ export interface MonthView {
     readonly bills: readonly string[];
     /** Sales Amazon still holds back. They are in no payout and in no figure here. */
     readonly held: number;
+    readonly missing: readonly e.PayoutGap[];
   };
   readonly snapshot: e.Snapshot;
   /** Against the last time somebody looked. */
@@ -66,6 +69,7 @@ export interface Overview {
     readonly high: Micros;
     /** Sales that are still held back. A month with some isn't compared with a whole one. */
     readonly held: number;
+    readonly gap: boolean;
   }[];
   readonly today: string;
   readonly months: readonly string[];
@@ -102,6 +106,8 @@ export interface ProductView {
   readonly shown: { readonly price: number; readonly parts: readonly number[] };
   readonly batches: readonly { readonly batch: e.Batch; readonly units: number }[];
   readonly rate: number;
+  /** The share of returned units that is counted as sold again, and whether a report says so. */
+  readonly resold: { readonly share: number; readonly known: boolean };
   readonly hasSize: boolean;
   readonly size: Parcel | null;
   readonly history: readonly {
@@ -138,6 +144,8 @@ export interface Summary {
   readonly finished: number;
   readonly held: number;
   readonly versusLast: number | null;
+  /** A payout of the shown month is missing. */
+  readonly gap: boolean;
   /** What the month took, by how it is known. */
   readonly mix: e.Result['mix'];
 }
@@ -268,6 +276,7 @@ class Desk {
         high,
         sales: e.salesOf(list),
         held: Math.round(e.seenSales(shop, m).held),
+        gap: this.gap(m),
       };
     });
     return {
@@ -289,16 +298,22 @@ class Desk {
       looks: { size: looks.size.length, returns: looks.returns.length, lost: looks.lost.length },
     };
   }
+  private gap(month: string): boolean {
+    return e.missingIn(this.book.shop().shop, month).length > 0;
+  }
   private row(r: e.Result): ProductRow {
-    const reason = r.verdict === 'depends' ? (r.reasons[0] ?? null) : null;
+    // Bills of a whole month on the sales of a part of it: that is no ground for a verdict.
+    const gap = this.gap(r.month);
+    const reason = !gap && r.verdict === 'depends' ? (r.reasons[0] ?? null) : null;
     return {
       sku: r.sku,
       name: this.name(r.sku),
       units: r.units,
       price: Math.round((r.printed.price ?? 0) / Math.max(1, r.units)),
       left: r.left,
-      verdict: r.verdict,
-      odds: e.odds(r),
+      verdict: gap && r.left ? 'depends' : r.verdict,
+      odds: gap ? null : e.odds(r),
+      gap,
       reason,
       reasonName: reason?.id.startsWith('bill:')
         ? (r.shares.find((s) => `bill:${s.bill.id}` === reason.id)?.bill.name ?? '')
@@ -323,9 +338,10 @@ class Desk {
     const snap = e.snapshot(list, month, shop.today);
     const seen = this.stored.snapshots[month];
     const before = e.monthBefore(month);
-    const last = this.book.months().includes(before)
-      ? e.snapshot(this.results(before), before, shop.today)
-      : null;
+    const last =
+      this.book.months().includes(before) && !this.gap(month) && !this.gap(before)
+        ? e.snapshot(this.results(before), before, shop.today)
+        : null;
     return {
       month,
       // A product without a sale can still have cost something, and it is in the sum above the list.
@@ -340,6 +356,7 @@ class Desk {
         toCome: f.toCome,
         bills: f.billsToCome.map((b) => b.name),
         held: Math.round(f.held),
+        missing: f.missing,
       },
       moved: seen && seen.profit !== snap.profit ? e.whatMoved(seen, snap) : null,
       versusLast: last ? e.whatMoved(last, snap) : null,
@@ -434,20 +451,26 @@ class Desk {
       })(),
       batches: r.cost.uses,
       rate: r.returns.rate,
+      resold: {
+        share: shop.products.get(sku)?.resold ?? e.RESOLD.best,
+        known: shop.products.get(sku)?.resold !== undefined,
+      },
       hasSize: item?.parcel != null,
       size: item?.parcel ?? null,
       history,
-      dropping: e.dropping(
-        r,
-        item?.parcel
-          ? {
-              units: 0,
-              unitCost: 0,
-              quickSale: 0,
-              removal: removal(usFees, sizeOf(usFees, item.parcel, shop.today), shop.today),
-            }
-          : undefined,
-      ),
+      dropping: this.gap(month)
+        ? null
+        : e.dropping(
+            r,
+            item?.parcel
+              ? {
+                  units: 0,
+                  unitCost: 0,
+                  quickSale: 0,
+                  removal: removal(usFees, sizeOf(usFees, item.parcel, shop.today), shop.today),
+                }
+              : undefined,
+          ),
     };
   }
   /** Down to the lines of the file. */
@@ -615,23 +638,26 @@ class Desk {
     return this.book.looks();
   }
   private feeOf(month: string): e.FeeCalculation | null {
-    const t = e.termsFor(this.stored.terms, month);
+    const t = e.termsFor(this.stored.terms, month, this.stored.billed);
     if (!t) return null;
     // A loss is carried from month to month under the terms of each month.
     let carried = 0;
     for (const m of this.book.months()) {
       if (m >= month) break;
-      const x = e.termsFor(this.stored.terms, m);
+      const x = e.termsFor(this.stored.terms, m, this.stored.billed);
       if (x) carried = e.agreedFee(x, m, this.results(m), carried).carriesOn;
     }
-    return e.agreedFee(t, month, this.results(month), carried);
+    return e.agreedFee(t, month, this.results(month), carried, this.gap(month));
   }
   fee(month: string): e.FeeCalculation | null {
     const f = this.feeOf(month);
     return (
       f && {
         ...f,
-        corrections: e.corrections(this.stored.billed, month, (m) => this.feeOf(m)?.fee ?? 0),
+        corrections: e.corrections(this.stored.billed, month, (m) => {
+          const x = this.feeOf(m);
+          return x && x.waitsFor.length === 0 && !x.payoutMissing ? x.fee : null;
+        }),
       }
     );
   }
@@ -664,6 +690,7 @@ class Desk {
       fee: this.fee(month),
       question: (r) => question[r.sku] ?? null,
       plans,
+      lastMissing: this.gap(before),
     });
   }
   entries(): readonly (e.Entry & { readonly balanced: boolean })[] {
@@ -741,14 +768,17 @@ class Desk {
       held: v.finished.held,
       gaps: o.gaps.length,
       versusLast: v.versusLast?.by ?? null,
-      mix: v.rows.reduce(
-        (a, x) => ({
-          measured: a.measured + x.mix.measured,
-          shared: a.shared + x.mix.shared,
-          assumed: a.assumed + x.mix.assumed,
-        }),
-        { measured: 0, shared: 0, assumed: 0 },
-      ),
+      gap: v.finished.missing.length > 0,
+      mix: v.rows
+        .filter((r) => r.left !== null)
+        .reduce(
+          (a, x) => ({
+            measured: a.measured + x.mix.measured,
+            shared: a.shared + x.mix.shared,
+            assumed: a.assumed + x.mix.assumed,
+          }),
+          { measured: 0, shared: 0, assumed: 0 },
+        ),
     };
   }
   /** An invented client with half a year of files, for looking around. */
