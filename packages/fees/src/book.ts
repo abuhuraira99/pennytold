@@ -64,7 +64,8 @@ export function feeBook(files: readonly FeeFile[]): FeeBook {
         .at(-1) ?? first.readOn,
     all: (kind) => kinds.get(kind) ?? [],
     find(kind, day, filter = {}) {
-      const key = `${kind}|${day}|${Object.values(filter).join('|')}`;
+      let key = `${kind}|${day}`;
+      for (const k in filter) key += `|${filter[k]}`;
       const known = cache.get(key);
       if (known !== undefined) return known;
       let hit: Table | null = null;

@@ -9,11 +9,16 @@ export const CENT: Micros = 10_000;
 export const DOLLAR: Micros = 1_000_000;
 
 /** "3.75" to micros, without passing through a floating point product. */
+const MONEY = new Map<string, Micros>();
 export function micros(printed: string): Micros {
+  const known = MONEY.get(printed);
+  if (known !== undefined) return known;
   const m = /^(-?)(\d+)(?:\.(\d{1,6}))?$/.exec(printed);
   if (!m) throw new Error(`Not an amount: ${printed}`);
   const n = Number(m[2]) * DOLLAR + Number((m[3] ?? '').padEnd(6, '0'));
-  return m[1] ? -n : n;
+  const value = m[1] ? -n : n;
+  if (MONEY.size < 10_000) MONEY.set(printed, value);
+  return value;
 }
 
 /** Halves go away from zero, as on an invoice. */
@@ -23,12 +28,25 @@ export function round(n: number): number {
 }
 /** `amount` × `rate`, where the rate is a printed decimal such as "3.5" percent. Exact, then rounded. */
 export function percentOf(amount: Micros, printed: string, to: Micros = 1): Micros {
-  const [whole = '0', part = ''] = printed.split('.');
-  const scale = 100n * 10n ** BigInt(part.length) * BigInt(to);
-  const product = BigInt(amount) * BigInt(whole + part);
-  const half = product < 0n ? -scale / 2n : scale / 2n;
-  return Number((product + half) / scale) * to;
+  let known = PERCENTS.get(printed);
+  if (!known) {
+    const [whole = '0', part = ''] = printed.split('.');
+    known = [Number(whole + part), 100 * 10 ** part.length];
+    PERCENTS.set(printed, known);
+  }
+  const product = amount * known[0];
+  const scale = known[1] * to;
+  if (Number.isSafeInteger(product)) {
+    const whole = Math.trunc(product / scale);
+    const rest = product - whole * scale;
+    return (whole + (Math.abs(rest) * 2 >= scale ? Math.sign(product) : 0)) * to;
+  }
+  const big = BigInt(amount) * BigInt(known[0]);
+  const by = BigInt(scale);
+  const half = big < 0n ? -by / 2n : by / 2n;
+  return Number((big + half) / by) * to;
 }
+const PERCENTS = new Map<string, readonly [number, number]>();
 
 const text = (r: Row, key: string): string => {
   const v = r[key];
@@ -61,44 +79,126 @@ export interface Size {
 /** Sides and weights are measurements. They get a tolerance far below what a ruler shows. */
 const EPS = 1e-7;
 
-export const sorted = (p: Parcel): [number, number, number] => {
-  const [a = 0, b = 0, c = 0] = [...p.sides].sort((x, y) => y - x);
-  return [a, b, c];
-};
+/** Longest, median and shortest side. */
+export function sorted(p: Parcel): [number, number, number] {
+  const [x, y, z] = p.sides;
+  const most = Math.max(x, y, z);
+  const least = Math.min(x, y, z);
+  // Not by subtraction: 0.75 must stay exactly 0.75.
+  const middle = Math.max(Math.min(x, y), Math.min(Math.max(x, y), z));
+  return [most, middle, least];
+}
 export const cubicFeet = (p: Parcel): number => (p.sides[0] * p.sides[1] * p.sides[2]) / 1728;
 
+/** The tables of one day, looked up once. Thousands of products share a handful of days. */
+class OnDay {
+  readonly tiers: readonly Tier[];
+  readonly surcharge: string | null;
+  readonly closed: ReadonlySet<string>;
+  readonly referral: ReadonlyMap<string, Row>;
+  private readonly fulfilment = new Map<ProductType, Map<Group, Table | null>>();
+  private readonly tables = new Map<string, Table | null>();
+  private readonly book: FeeBook;
+  private readonly day: Day;
+  constructor(book: FeeBook, day: Day) {
+    this.book = book;
+    this.day = day;
+    const percent = book.find('surcharge', day)?.rows[0];
+    const sizes = book.find('sizeTiers', day);
+    if (!sizes) throw new Error(`No size tiers for ${day}`);
+    this.tiers = tiersOf(sizes);
+    this.surcharge = percent ? text(percent, 'percentOfFulfilmentFee') : null;
+    this.closed = new Set(
+      (book.find('lowPriceExclusions', day)?.rows ?? []).map((r) => text(r, 'category')),
+    );
+    this.referral = new Map(
+      (book.find('referral', day)?.rows ?? []).map((r) => [text(r, 'category'), r]),
+    );
+  }
+  fees(type: ProductType, group: Group): Table | null {
+    let groups = this.fulfilment.get(type);
+    if (!groups) this.fulfilment.set(type, (groups = new Map()));
+    let t = groups.get(group);
+    if (t === undefined)
+      groups.set(group, (t = this.book.find('fulfilment', this.day, { product: type, group })));
+    return t;
+  }
+  table(kind: string): Table | null {
+    let t = this.tables.get(kind);
+    if (t === undefined) this.tables.set(kind, (t = this.book.find(kind, this.day)));
+    return t;
+  }
+}
+const ON = new WeakMap<FeeBook, Map<Day, OnDay>>();
+function on(book: FeeBook, day: Day): OnDay {
+  let days = ON.get(book);
+  if (!days) ON.set(book, (days = new Map()));
+  let d = days.get(day);
+  if (!d) {
+    if (days.size > 3000) days.clear();
+    days.set(day, (d = new OnDay(book, day)));
+  }
+  return d;
+}
+
+interface Tier {
+  readonly tier: string;
+  readonly group: Group;
+  readonly unitOnly: boolean;
+  readonly small: boolean;
+  readonly upTo: number;
+  readonly long: number;
+  readonly mid: number;
+  readonly short: number;
+  readonly girth: number;
+}
+const TIERS = new WeakMap<Table, readonly Tier[]>();
+function tiersOf(table: Table): readonly Tier[] {
+  let list = TIERS.get(table);
+  if (!list) {
+    list = table.rows.map((r) => ({
+      tier: text(r, 'tier'),
+      group: text(r, 'group') as Group,
+      unitOnly: r.chargedBy === 'unit weight',
+      small: r.chargedBy === 'unit weight' && r.upToOz !== null,
+      upTo: numberOr(r, 'upToOz', Infinity) + EPS,
+      long: numberOr(r, 'longestIn', Infinity) + EPS,
+      mid: numberOr(r, 'medianIn', Infinity) + EPS,
+      short: numberOr(r, 'shortestIn', Infinity) + EPS,
+      girth: numberOr(r, 'lengthPlusGirthIn', Infinity) + EPS,
+    }));
+    TIERS.set(table, list);
+  }
+  return list;
+}
+
 export function sizeOf(book: FeeBook, parcel: Parcel, day: Day): Size {
-  const table = book.find('sizeTiers', day);
-  if (!table) throw new Error(`No size tiers for ${day}`);
   const [long, mid, short] = sorted(parcel);
   let last: Size | null = null;
-  for (const r of table.rows) {
-    const group = text(r, 'group') as Group;
-    // Bulky and larger items count as at least two inches wide and high.
-    const [m, s] = group === 'standard' ? [mid, short] : [Math.max(2, mid), Math.max(2, short)];
-    const volume = ((long * m * s) / 139) * 16;
+  const volumeStandard = ((long * mid * short) / 139) * 16;
+  // Bulky and larger items count as at least two inches wide and high.
+  const volumeLarge = ((long * Math.max(2, mid) * Math.max(2, short)) / 139) * 16;
+  for (const t of on(book, day).tiers) {
+    const volume = t.group === 'standard' ? volumeStandard : volumeLarge;
     const heavier = Math.max(parcel.ounces, volume);
-    const unitOnly = r.chargedBy === 'unit weight';
-    const small = unitOnly && r.upToOz !== null;
-    const ounces = unitOnly ? parcel.ounces : heavier;
+    const inside =
+      (t.small ? parcel.ounces : heavier) <= t.upTo &&
+      long <= t.long &&
+      mid <= t.mid &&
+      short <= t.short &&
+      long + 2 * (mid + short) <= t.girth;
+    if (!inside && t.upTo !== Infinity) continue;
     last = {
-      tier: text(r, 'tier'),
-      group,
-      ounces,
-      byVolume: !unitOnly && volume > parcel.ounces + EPS,
+      tier: t.tier,
+      group: t.group,
+      ounces: t.unitOnly ? parcel.ounces : heavier,
+      byVolume: !t.unitOnly && volume > parcel.ounces + EPS,
       volumeOunces: volume,
       longest: long,
       median: mid,
       shortest: short,
     };
-    if ((small ? parcel.ounces : heavier) > numberOr(r, 'upToOz', Infinity) + EPS) continue;
-    if (
-      long <= numberOr(r, 'longestIn', Infinity) + EPS &&
-      mid <= numberOr(r, 'medianIn', Infinity) + EPS &&
-      short <= numberOr(r, 'shortestIn', Infinity) + EPS &&
-      long + 2 * (mid + short) <= numberOr(r, 'lengthPlusGirthIn', Infinity) + EPS
-    )
-      return last;
+    if (inside) return last;
   }
   // The last row has no upper limit. Reaching this line means the file lost it.
   if (!last) throw new Error('The size tier table is empty');
@@ -137,12 +237,23 @@ const stepped = (r: Row, base: string, ounces: number): Micros => {
   const n = Math.max(0, Math.ceil((ounces - Number(step.aboveOz)) / Number(step.everyOz) - EPS));
   return fee + n * micros(step.add);
 };
-const rowFor = (table: Table | null, size: Size): Row | null =>
-  table?.rows.find(
-    (r) =>
-      (Array.isArray(r.tiers) ? r.tiers.includes(size.tier) : r.tier === size.tier) &&
-      size.ounces <= numberOr(r, 'upToOz', Infinity) + EPS,
-  ) ?? null;
+const BY_TIER = new WeakMap<Table, Map<string, { upTo: number; row: Row }[]>>();
+/** The row of a table for a size: the first one of its tier whose weight limit isn't passed. */
+function rowFor(table: Table | null, size: Size): Row | null {
+  if (!table) return null;
+  let map = BY_TIER.get(table);
+  if (!map) {
+    map = new Map();
+    for (const row of table.rows)
+      for (const tier of Array.isArray(row.tiers) ? (row.tiers as string[]) : [String(row.tier)]) {
+        const list = map.get(tier) ?? [];
+        list.push({ upTo: numberOr(row, 'upToOz', Infinity) + EPS, row });
+        map.set(tier, list);
+      }
+    BY_TIER.set(table, map);
+  }
+  return map.get(size.tier)?.find((x) => size.ounces <= x.upTo)?.row ?? null;
+}
 
 export function priceBand(
   book: FeeBook,
@@ -152,7 +263,7 @@ export function priceBand(
 ): Fulfilment['band'] {
   if (price > 50 * DOLLAR) return 'over50';
   if (price >= 10 * DOLLAR) return 'from10to50';
-  const closed = book.find('lowPriceExclusions', day)?.rows.some((r) => r.category === category);
+  const closed = on(book, day).closed.has(category);
   return closed ? 'from10to50' : 'under10';
 }
 
@@ -161,9 +272,8 @@ export function fulfilment(book: FeeBook, item: FeeItem, price: Micros, day: Day
   const size = sizeOf(book, item.parcel, day);
   let used = day;
   let beyond = false;
-  const get = (d: Day) =>
-    book.find('fulfilment', d, { product: item.type, group: size.group }) ?? null;
-  let table = get(day);
+  const today = on(book, day);
+  let table = today.fees(item.type, size.group);
   if (!table) {
     // Past the last published day: keep the last rates and say so.
     const lastTable = book
@@ -182,9 +292,8 @@ export function fulfilment(book: FeeBook, item: FeeItem, price: Micros, day: Day
   const band = priceBand(book, item.category, price, day);
   const handling = shapeHandling(book, size, day);
   const fee = stepped(row, band, size.ounces) + handling;
-  const percent = book.find('surcharge', day)?.rows[0];
   // Amazon prints no rounding rule for the surcharge. It is rounded to the cent here.
-  const surcharge = percent ? percentOf(fee, text(percent, 'percentOfFulfilmentFee'), CENT) : 0;
+  const surcharge = today.surcharge ? percentOf(fee, today.surcharge, CENT) : 0;
   return {
     fee,
     handling,
@@ -204,7 +313,7 @@ export function fulfilment(book: FeeBook, item: FeeItem, price: Micros, day: Day
 function shapeHandling(book: FeeBook, size: Size, day: Day): Micros {
   if (size.group !== 'oversize') return 0;
   const fee = (kind: string): Micros => {
-    const r = rowFor(book.find(kind, day), size);
+    const r = rowFor(on(book, day).table(kind), size);
     return r ? micros(text(r, 'fee')) : 0;
   };
   const girth = size.longest + 2 * (size.median + size.shortest);
@@ -224,9 +333,8 @@ export interface Referral {
 
 /** Amazon's commission. `price` is everything the customer paid except tax. */
 export function referral(book: FeeBook, category: string, price: Micros, day: Day): Referral {
-  const rows = book.find('referral', day)?.rows ?? [];
-  const row =
-    rows.find((r) => r.category === category) ?? rows.find((r) => r.category === 'Everything Else');
+  const rows = on(book, day).referral;
+  const row = rows.get(category) ?? rows.get('Everything Else');
   if (!row) throw new Error('No referral table');
   let fee = 0;
   if (row.how === 'marginal') {
@@ -322,7 +430,8 @@ export function storageRate(
         ageDays >= Number(r.ageDaysFrom) &&
         (r.ageDaysTo === null || ageDays <= Number(r.ageDaysTo)),
     );
-  const unified = book.find('storageByAge', day);
+  const tables = on(book, day);
+  const unified = tables.table('storageByAge');
   if (unified) {
     const slow = SLOW.has(item.category);
     const key = slow
@@ -380,7 +489,7 @@ export function storageRate(
                 : 5;
     base = micros((t?.rows[at]?.[col] as Record<string, string> | undefined)?.total ?? '0');
   }
-  const surcharge = age(book.find('agedSurcharge', day));
+  const surcharge = age(tables.table('agedSurcharge'));
   const spared = surcharge?.categoryExclusion === true && SLOW.has(item.category);
   if (!surcharge || spared) return { perCubicFoot: base, base, leastPerUnit: 0 };
   return {
