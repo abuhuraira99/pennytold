@@ -1,0 +1,481 @@
+{
+  "marketplace": "US",
+  "currency": "USD",
+  "readOn": "2026-12-28",
+  "tables": [
+    {
+      "kind": "fulfilment",
+      "title": "FBA fulfilment fee, standard, nonApparel, non-peak",
+      "product": "nonApparel",
+      "group": "standard",
+      "season": "non-peak",
+      "from": "2027-01-15",
+      "to": "2027-10-14",
+      "source": "https://sellercentral.amazon.com/help/hub/reference/external/GABBX6GZPA8MSZGW",
+      "rows": [
+        {"tier":"Small standard","weight":"2 oz or less","upToOz":"2","under10":"2.64","from10to50":"3.75","over50":"4.31"},
+        {"tier":"Small standard","weight":"2+ to 4 oz","upToOz":"4","under10":"2.72","from10to50":"3.78","over50":"4.34"},
+        {"tier":"Small standard","weight":"4+ to 6 oz","upToOz":"6","under10":"2.80","from10to50":"3.92","over50":"4.47"},
+        {"tier":"Small standard","weight":"6+ to 8 oz","upToOz":"8","under10":"2.83","from10to50":"3.97","over50":"4.53"},
+        {"tier":"Small standard","weight":"8+ to 10 oz","upToOz":"10","under10":"2.87","from10to50":"4.06","over50":"4.62"},
+        {"tier":"Small standard","weight":"10+ to 12 oz","upToOz":"12","under10":"2.92","from10to50":"4.16","over50":"4.73"},
+        {"tier":"Small standard","weight":"12+ to 14 oz","upToOz":"14","under10":"2.96","from10to50":"4.30","over50":"4.85"},
+        {"tier":"Small standard","weight":"14+ to 16 oz","upToOz":"16","under10":"2.99","from10to50":"4.32","over50":"4.88"},
+        {"tier":"Large standard","weight":"4 oz or less","upToOz":"4","under10":"2.91","from10to50":"3.79","over50":"4.35"},
+        {"tier":"Large standard","weight":"4+ to 8 oz","upToOz":"8","under10":"3.13","from10to50":"4.01","over50":"4.57"},
+        {"tier":"Large standard","weight":"8+ to 12 oz","upToOz":"12","under10":"3.38","from10to50":"4.26","over50":"4.83"},
+        {"tier":"Large standard","weight":"12+ to 16 oz","upToOz":"16","under10":"3.78","from10to50":"4.67","over50":"5.23"},
+        {"tier":"Large standard","weight":"1+ to 1.25 lb","upToOz":"20","under10":"4.22","from10to50":"5.19","over50":"5.75"},
+        {"tier":"Large standard","weight":"1.25+ to 1.5 lb","upToOz":"24","under10":"4.60","from10to50":"5.57","over50":"6.14"},
+        {"tier":"Large standard","weight":"1.5+ to 1.75 lb","upToOz":"28","under10":"4.75","from10to50":"5.72","over50":"6.29"},
+        {"tier":"Large standard","weight":"1.75+ to 2 lb","upToOz":"32","under10":"5.00","from10to50":"5.98","over50":"6.54"},
+        {"tier":"Large standard","weight":"2+ to 2.25 lb","upToOz":"36","under10":"5.10","from10to50":"6.08","over50":"6.64"},
+        {"tier":"Large standard","weight":"2.25+ to 2.5 lb","upToOz":"40","under10":"5.28","from10to50":"6.26","over50":"6.83"},
+        {"tier":"Large standard","weight":"2.5+ to 2.75 lb","upToOz":"44","under10":"5.44","from10to50":"6.42","over50":"6.99"},
+        {"tier":"Large standard","weight":"2.75+ to 3 lb","upToOz":"48","under10":"5.85","from10to50":"6.85","over50":"7.41"},
+        {"tier":"Large standard","weight":"3+ lb to 20 lb","upToOz":"320","under10":"6.15","from10to50":"7.16","over50":"7.73","step":{"add":"0.08","everyOz":"4","aboveOz":"48"}}
+      ]
+    },
+    {
+      "kind": "fulfilment",
+      "title": "FBA fulfilment fee, bulky, nonApparel, non-peak",
+      "product": "nonApparel",
+      "group": "bulky",
+      "season": "non-peak",
+      "from": "2027-01-15",
+      "to": "2027-10-14",
+      "source": "https://sellercentral.amazon.com/help/hub/reference/external/GABBX6GZPA8MSZGW",
+      "rows": [
+        {"tier":"Small bulky","weight":"0 to 50 lb","upToOz":"800","under10":"6.73","from10to50":"7.51","over50":"7.51","step":{"add":"0.39","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Medium bulky","weight":"0 to 50 lb","upToOz":"800","under10":"6.88","from10to50":"7.66","over50":"7.66","step":{"add":"0.39","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Large bulky","weight":"0 to 50 lb","upToOz":"800","under10":"9.09","from10to50":"9.88","over50":"9.88","step":{"add":"0.39","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Extra-large bulky","weight":"0 to 50 lb","upToOz":"800","under10":"9.31","from10to50":"10.09","over50":"10.09","step":{"add":"0.39","everyOz":"16","aboveOz":"16"}}
+      ]
+    },
+    {
+      "kind": "fulfilment",
+      "title": "FBA fulfilment fee, oversize, nonApparel, non-peak",
+      "product": "nonApparel",
+      "group": "oversize",
+      "season": "non-peak",
+      "from": "2027-01-15",
+      "to": "2027-02-16",
+      "source": "https://sellercentral.amazon.com/help/hub/reference/external/GABBX6GZPA8MSZGW",
+      "rows": [
+        {"tier":"Small oversize","weight":"0 to 50 lb","upToOz":"800","under10":"13.44","from10to50":"14.22","over50":"14.22","step":{"add":"0.28","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Medium oversize","weight":"0 to 70 lb","upToOz":"1120","under10":"27.36","from10to50":"28.15","over50":"28.15","step":{"add":"0.56","everyOz":"16","aboveOz":"816"}},
+        {"tier":"Large oversize","weight":"0 to 150 lb","upToOz":"2400","under10":"37.96","from10to50":"38.74","over50":"38.74","step":{"add":"0.72","everyOz":"16","aboveOz":"1136"}},
+        {"tier":"Long oversize","weight":"0 to 150 lb","upToOz":"2400","under10":"62.97","from10to50":"63.75","over50":"63.75","step":{"add":"0.30","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Special oversize light","weight":"0 to 150 lb","upToOz":"2400","under10":"71.09","from10to50":"71.87","over50":"71.87","step":{"add":"0.30","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Special oversize heavy","weight":"150+ lb","upToOz":null,"under10":"190.50","from10to50":"191.28","over50":"191.28","step":{"add":"0.19","everyOz":"16","aboveOz":"2416"}}
+      ]
+    },
+    {
+      "kind": "fulfilment",
+      "title": "FBA fulfilment fee, oversize, nonApparel, non-peak",
+      "product": "nonApparel",
+      "group": "oversize",
+      "season": "non-peak",
+      "from": "2027-02-17",
+      "to": "2027-10-14",
+      "source": "https://sellercentral.amazon.com/help/hub/reference/external/GABBX6GZPA8MSZGW",
+      "rows": [
+        {"tier":"Small oversize","weight":"0 to 50 lb","upToOz":"800","under10":"29.97","from10to50":"30.75","over50":"30.75","step":{"add":"0.05","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Medium oversize","weight":"0 to 70 lb","upToOz":"1120","under10":"32.44","from10to50":"33.21","over50":"33.21","step":{"add":"0.29","everyOz":"16","aboveOz":"816"}},
+        {"tier":"Large oversize","weight":"0 to 150 lb","upToOz":"2400","under10":"37.96","from10to50":"38.74","over50":"38.74","step":{"add":"0.72","everyOz":"16","aboveOz":"1136"}},
+        {"tier":"Long oversize","weight":"0 to 150 lb","upToOz":"2400","under10":"62.97","from10to50":"63.75","over50":"63.75","step":{"add":"0.30","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Special oversize light","weight":"0 to 150 lb","upToOz":"2400","under10":"71.09","from10to50":"71.87","over50":"71.87","step":{"add":"0.30","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Special oversize heavy","weight":"150+ lb","upToOz":null,"under10":"190.50","from10to50":"191.28","over50":"191.28","step":{"add":"0.19","everyOz":"16","aboveOz":"2416"}}
+      ]
+    },
+    {
+      "kind": "fulfilment",
+      "title": "FBA fulfilment fee, standard, apparel, non-peak",
+      "product": "apparel",
+      "group": "standard",
+      "season": "non-peak",
+      "from": "2027-01-15",
+      "to": "2027-10-14",
+      "source": "https://sellercentral.amazon.com/help/hub/reference/external/GABBX6GZPA8MSZGW",
+      "rows": [
+        {"tier":"Small standard","weight":"2 oz or less","upToOz":"2","under10":"2.83","from10to50":"3.92","over50":"4.54"},
+        {"tier":"Small standard","weight":"2+ to 4 oz","upToOz":"4","under10":"2.85","from10to50":"3.95","over50":"4.57"},
+        {"tier":"Small standard","weight":"4+ to 6 oz","upToOz":"6","under10":"2.90","from10to50":"4.01","over50":"4.62"},
+        {"tier":"Small standard","weight":"6+ to 8 oz","upToOz":"8","under10":"3.03","from10to50":"4.11","over50":"4.72"},
+        {"tier":"Small standard","weight":"8+ to 10 oz","upToOz":"10","under10":"3.17","from10to50":"4.25","over50":"4.74"},
+        {"tier":"Small standard","weight":"10+ to 12 oz","upToOz":"12","under10":"3.27","from10to50":"4.43","over50":"4.92"},
+        {"tier":"Small standard","weight":"12+ to 14 oz","upToOz":"14","under10":"3.38","from10to50":"4.55","over50":"5.03"},
+        {"tier":"Small standard","weight":"14+ to 16 oz","upToOz":"16","under10":"3.48","from10to50":"4.60","over50":"5.08"},
+        {"tier":"Large standard","weight":"4 oz or less","upToOz":"4","under10":"3.53","from10to50":"4.36","over50":"4.93"},
+        {"tier":"Large standard","weight":"4+ to 8 oz","upToOz":"8","under10":"3.74","from10to50":"4.57","over50":"5.13"},
+        {"tier":"Large standard","weight":"8+ to 12 oz","upToOz":"12","under10":"3.96","from10to50":"4.79","over50":"5.35"},
+        {"tier":"Large standard","weight":"12+ to 16 oz","upToOz":"16","under10":"4.42","from10to50":"5.25","over50":"5.81"},
+        {"tier":"Large standard","weight":"1+ to 1.25 lb","upToOz":"20","under10":"5.13","from10to50":"5.96","over50":"6.52"},
+        {"tier":"Large standard","weight":"1.25+ to 1.5 lb","upToOz":"24","under10":"5.30","from10to50":"6.13","over50":"6.69"},
+        {"tier":"Large standard","weight":"1.5+ to 1.75 lb","upToOz":"28","under10":"5.40","from10to50":"6.23","over50":"6.80"},
+        {"tier":"Large standard","weight":"1.75+ to 2 lb","upToOz":"32","under10":"5.51","from10to50":"6.34","over50":"6.91"},
+        {"tier":"Large standard","weight":"2+ to 2.25 lb","upToOz":"36","under10":"5.87","from10to50":"6.70","over50":"7.26"},
+        {"tier":"Large standard","weight":"2.25+ to 2.5 lb","upToOz":"40","under10":"5.99","from10to50":"6.82","over50":"7.38"},
+        {"tier":"Large standard","weight":"2.5+ to 2.75 lb","upToOz":"44","under10":"6.04","from10to50":"6.87","over50":"7.44"},
+        {"tier":"Large standard","weight":"2.75+ to 3 lb","upToOz":"48","under10":"6.17","from10to50":"7.00","over50":"7.57"},
+        {"tier":"Large standard","weight":"3+ lb to 20 lb","upToOz":"320","under10":"6.24","from10to50":"7.07","over50":"7.64","step":{"add":"0.16","everyOz":"8","aboveOz":"48"}}
+      ]
+    },
+    {
+      "kind": "fulfilment",
+      "title": "FBA fulfilment fee, bulky, apparel, non-peak",
+      "product": "apparel",
+      "group": "bulky",
+      "season": "non-peak",
+      "from": "2027-01-15",
+      "to": "2027-10-14",
+      "source": "https://sellercentral.amazon.com/help/hub/reference/external/GABBX6GZPA8MSZGW",
+      "rows": [
+        {"tier":"Small bulky","weight":"0 to 50 lb","upToOz":"800","under10":"6.73","from10to50":"7.51","over50":"7.51","step":{"add":"0.39","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Medium bulky","weight":"0 to 50 lb","upToOz":"800","under10":"6.88","from10to50":"7.66","over50":"7.66","step":{"add":"0.39","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Large bulky","weight":"0 to 50 lb","upToOz":"800","under10":"9.09","from10to50":"9.88","over50":"9.88","step":{"add":"0.39","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Extra-large bulky","weight":"0 to 50 lb","upToOz":"800","under10":"9.31","from10to50":"10.09","over50":"10.09","step":{"add":"0.39","everyOz":"16","aboveOz":"16"}}
+      ]
+    },
+    {
+      "kind": "fulfilment",
+      "title": "FBA fulfilment fee, oversize, apparel, non-peak",
+      "product": "apparel",
+      "group": "oversize",
+      "season": "non-peak",
+      "from": "2027-01-15",
+      "to": "2027-02-16",
+      "source": "https://sellercentral.amazon.com/help/hub/reference/external/GABBX6GZPA8MSZGW",
+      "rows": [
+        {"tier":"Small oversize","weight":"0 to 50 lb","upToOz":"800","under10":"13.44","from10to50":"14.22","over50":"14.22","step":{"add":"0.28","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Medium oversize","weight":"0 to 70 lb","upToOz":"1120","under10":"27.36","from10to50":"28.15","over50":"28.15","step":{"add":"0.56","everyOz":"16","aboveOz":"816"}},
+        {"tier":"Large oversize","weight":"0 to 150 lb","upToOz":"2400","under10":"37.96","from10to50":"38.74","over50":"38.74","step":{"add":"0.72","everyOz":"16","aboveOz":"1136"}},
+        {"tier":"Long oversize","weight":"0 to 150 lb","upToOz":"2400","under10":"62.97","from10to50":"63.75","over50":"63.75","step":{"add":"0.30","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Special oversize light","weight":"0 to 150 lb","upToOz":"2400","under10":"71.09","from10to50":"71.87","over50":"71.87","step":{"add":"0.30","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Special oversize heavy","weight":"150+ lb","upToOz":null,"under10":"190.50","from10to50":"191.28","over50":"191.28","step":{"add":"0.19","everyOz":"16","aboveOz":"2416"}}
+      ]
+    },
+    {
+      "kind": "fulfilment",
+      "title": "FBA fulfilment fee, oversize, apparel, non-peak",
+      "product": "apparel",
+      "group": "oversize",
+      "season": "non-peak",
+      "from": "2027-02-17",
+      "to": "2027-10-14",
+      "source": "https://sellercentral.amazon.com/help/hub/reference/external/GABBX6GZPA8MSZGW",
+      "rows": [
+        {"tier":"Small oversize","weight":"0 to 50 lb","upToOz":"800","under10":"29.97","from10to50":"30.75","over50":"30.75","step":{"add":"0.05","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Medium oversize","weight":"0 to 70 lb","upToOz":"1120","under10":"32.44","from10to50":"33.21","over50":"33.21","step":{"add":"0.29","everyOz":"16","aboveOz":"816"}},
+        {"tier":"Large oversize","weight":"0 to 150 lb","upToOz":"2400","under10":"37.96","from10to50":"38.74","over50":"38.74","step":{"add":"0.72","everyOz":"16","aboveOz":"1136"}},
+        {"tier":"Long oversize","weight":"0 to 150 lb","upToOz":"2400","under10":"62.97","from10to50":"63.75","over50":"63.75","step":{"add":"0.30","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Special oversize light","weight":"0 to 150 lb","upToOz":"2400","under10":"71.09","from10to50":"71.87","over50":"71.87","step":{"add":"0.30","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Special oversize heavy","weight":"150+ lb","upToOz":null,"under10":"190.50","from10to50":"191.28","over50":"191.28","step":{"add":"0.19","everyOz":"16","aboveOz":"2416"}}
+      ]
+    },
+    {
+      "kind": "fulfilment",
+      "title": "FBA fulfilment fee, standard, dangerousGoods, non-peak",
+      "product": "dangerousGoods",
+      "group": "standard",
+      "season": "non-peak",
+      "from": "2027-01-15",
+      "to": "2027-10-14",
+      "source": "https://sellercentral.amazon.com/help/hub/reference/external/GABBX6GZPA8MSZGW",
+      "rows": [
+        {"tier":"Small standard","weight":"2 oz or less","upToOz":"2","under10":"3.57","from10to50":"4.59","over50":"5.15"},
+        {"tier":"Small standard","weight":"2+ to 4 oz","upToOz":"4","under10":"3.62","from10to50":"4.61","over50":"5.17"},
+        {"tier":"Small standard","weight":"4+ to 6 oz","upToOz":"6","under10":"3.69","from10to50":"4.75","over50":"5.32"},
+        {"tier":"Small standard","weight":"6+ to 8 oz","upToOz":"8","under10":"3.71","from10to50":"4.80","over50":"5.37"},
+        {"tier":"Small standard","weight":"8+ to 10 oz","upToOz":"10","under10":"3.74","from10to50":"4.88","over50":"5.45"},
+        {"tier":"Small standard","weight":"10+ to 12 oz","upToOz":"12","under10":"3.75","from10to50":"4.97","over50":"5.54"},
+        {"tier":"Small standard","weight":"12+ to 14 oz","upToOz":"14","under10":"3.79","from10to50":"5.01","over50":"5.57"},
+        {"tier":"Small standard","weight":"14+ to 16 oz","upToOz":"16","under10":"3.83","from10to50":"5.04","over50":"5.60"},
+        {"tier":"Large standard","weight":"4 oz or less","upToOz":"4","under10":"3.73","from10to50":"4.62","over50":"5.18"},
+        {"tier":"Large standard","weight":"4+ to 8 oz","upToOz":"8","under10":"3.94","from10to50":"4.83","over50":"5.40"},
+        {"tier":"Large standard","weight":"8+ to 12 oz","upToOz":"12","under10":"4.17","from10to50":"5.06","over50":"5.63"},
+        {"tier":"Large standard","weight":"12+ to 16 oz","upToOz":"16","under10":"4.37","from10to50":"5.27","over50":"5.83"},
+        {"tier":"Large standard","weight":"1+ to 1.25 lb","upToOz":"20","under10":"4.82","from10to50":"5.79","over50":"6.36"},
+        {"tier":"Large standard","weight":"1.25+ to 1.5 lb","upToOz":"24","under10":"5.20","from10to50":"6.18","over50":"6.74"},
+        {"tier":"Large standard","weight":"1.5+ to 1.75 lb","upToOz":"28","under10":"5.35","from10to50":"6.33","over50":"6.90"},
+        {"tier":"Large standard","weight":"1.75+ to 2 lb","upToOz":"32","under10":"5.49","from10to50":"6.47","over50":"7.04"},
+        {"tier":"Large standard","weight":"2+ to 2.25 lb","upToOz":"36","under10":"5.56","from10to50":"6.55","over50":"7.11"},
+        {"tier":"Large standard","weight":"2.25+ to 2.5 lb","upToOz":"40","under10":"5.74","from10to50":"6.73","over50":"7.29"},
+        {"tier":"Large standard","weight":"2.5+ to 2.75 lb","upToOz":"44","under10":"5.90","from10to50":"6.89","over50":"7.45"},
+        {"tier":"Large standard","weight":"2.75+ to 3 lb","upToOz":"48","under10":"6.31","from10to50":"7.32","over50":"7.88"},
+        {"tier":"Large standard","weight":"3+ lb to 20 lb","upToOz":"320","under10":"6.61","from10to50":"7.63","over50":"8.20","step":{"add":"0.08","everyOz":"4","aboveOz":"48"}}
+      ]
+    },
+    {
+      "kind": "fulfilment",
+      "title": "FBA fulfilment fee, bulky, dangerousGoods, non-peak",
+      "product": "dangerousGoods",
+      "group": "bulky",
+      "season": "non-peak",
+      "from": "2027-01-15",
+      "to": "2027-10-14",
+      "source": "https://sellercentral.amazon.com/help/hub/reference/external/GABBX6GZPA8MSZGW",
+      "rows": [
+        {"tier":"Small bulky","weight":"0 to 50 lb","upToOz":"800","under10":"7.46","from10to50":"8.24","over50":"8.24","step":{"add":"0.39","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Medium bulky","weight":"0 to 50 lb","upToOz":"800","under10":"7.61","from10to50":"8.39","over50":"8.39","step":{"add":"0.39","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Large bulky","weight":"0 to 50 lb","upToOz":"800","under10":"9.83","from10to50":"10.61","over50":"10.61","step":{"add":"0.39","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Extra-large bulky","weight":"0 to 50 lb","upToOz":"800","under10":"10.04","from10to50":"10.82","over50":"10.82","step":{"add":"0.39","everyOz":"16","aboveOz":"16"}}
+      ]
+    },
+    {
+      "kind": "fulfilment",
+      "title": "FBA fulfilment fee, oversize, dangerousGoods, non-peak",
+      "product": "dangerousGoods",
+      "group": "oversize",
+      "season": "non-peak",
+      "from": "2027-01-15",
+      "to": "2027-02-16",
+      "source": "https://sellercentral.amazon.com/help/hub/reference/external/GABBX6GZPA8MSZGW",
+      "rows": [
+        {"tier":"Small oversize","weight":"0 to 50 lb","upToOz":"800","under10":"15.58","from10to50":"16.36","over50":"16.36","step":{"add":"0.28","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Medium oversize","weight":"0 to 70 lb","upToOz":"1120","under10":"30.62","from10to50":"31.40","over50":"31.40","step":{"add":"0.56","everyOz":"16","aboveOz":"816"}},
+        {"tier":"Large oversize","weight":"0 to 150 lb","upToOz":"2400","under10":"45.20","from10to50":"45.98","over50":"45.98","step":{"add":"0.72","everyOz":"16","aboveOz":"1136"}},
+        {"tier":"Long oversize","weight":"0 to 150 lb","upToOz":"2400","under10":"70.21","from10to50":"70.99","over50":"70.99","step":{"add":"0.30","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Special oversize light","weight":"0 to 150 lb","upToOz":"2400","under10":"78.33","from10to50":"79.11","over50":"79.11","step":{"add":"0.30","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Special oversize heavy","weight":"150+ lb","upToOz":null,"under10":"215.44","from10to50":"216.23","over50":"216.23","step":{"add":"0.19","everyOz":"16","aboveOz":"2416"}}
+      ]
+    },
+    {
+      "kind": "fulfilment",
+      "title": "FBA fulfilment fee, oversize, dangerousGoods, non-peak",
+      "product": "dangerousGoods",
+      "group": "oversize",
+      "season": "non-peak",
+      "from": "2027-02-17",
+      "to": "2027-10-14",
+      "source": "https://sellercentral.amazon.com/help/hub/reference/external/GABBX6GZPA8MSZGW",
+      "rows": [
+        {"tier":"Small oversize","weight":"0 to 50 lb","upToOz":"800","under10":"32.11","from10to50":"32.90","over50":"32.90","step":{"add":"0.05","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Medium oversize","weight":"0 to 70 lb","upToOz":"1120","under10":"35.70","from10to50":"36.47","over50":"36.47","step":{"add":"0.29","everyOz":"16","aboveOz":"816"}},
+        {"tier":"Large oversize","weight":"0 to 150 lb","upToOz":"2400","under10":"45.20","from10to50":"45.98","over50":"45.98","step":{"add":"0.72","everyOz":"16","aboveOz":"1136"}},
+        {"tier":"Long oversize","weight":"0 to 150 lb","upToOz":"2400","under10":"70.21","from10to50":"70.99","over50":"70.99","step":{"add":"0.30","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Special oversize light","weight":"0 to 150 lb","upToOz":"2400","under10":"78.33","from10to50":"79.11","over50":"79.11","step":{"add":"0.30","everyOz":"16","aboveOz":"16"}},
+        {"tier":"Special oversize heavy","weight":"150+ lb","upToOz":null,"under10":"215.44","from10to50":"216.23","over50":"216.23","step":{"add":"0.19","everyOz":"16","aboveOz":"2416"}}
+      ]
+    },
+    {
+      "kind": "sizeTiers",
+      "title": "Product size tier definitions 2027",
+      "from": "2027-01-15",
+      "to": null,
+      "source": "https://sellercentral.amazon.com/help/hub/reference/external/GG5KW835AHDJCH8W",
+      "rows": [
+        {"tier":"Small standard","group":"standard","weight":"Up to 16 oz","upToOz":"16","longestIn":"15","medianIn":"12","shortestIn":"0.75","lengthPlusGirthIn":null,"chargedBy":"unit weight"},
+        {"tier":"Large standard","group":"standard","weight":"Up to 20 lb","upToOz":"320","longestIn":"18","medianIn":"14","shortestIn":"8","lengthPlusGirthIn":null,"chargedBy":"greater of unit and dimensional weight"},
+        {"tier":"Small bulky","group":"bulky","weight":"Up to 50 lb","upToOz":"800","longestIn":"28","medianIn":"24","shortestIn":"20","lengthPlusGirthIn":"130","chargedBy":"greater of unit and dimensional weight"},
+        {"tier":"Medium bulky","group":"bulky","weight":"Up to 50 lb","upToOz":"800","longestIn":"37","medianIn":"28","shortestIn":"20","lengthPlusGirthIn":"130","chargedBy":"greater of unit and dimensional weight"},
+        {"tier":"Large bulky","group":"bulky","weight":"Up to 50 lb","upToOz":"800","longestIn":"52","medianIn":"28","shortestIn":"28","lengthPlusGirthIn":"130","chargedBy":"greater of unit and dimensional weight"},
+        {"tier":"Extra-large bulky","group":"bulky","weight":"Up to 50 lb","upToOz":"800","longestIn":"59","medianIn":"33","shortestIn":"33","lengthPlusGirthIn":"130","chargedBy":"greater of unit and dimensional weight"},
+        {"tier":"Small oversize","group":"oversize","weight":"Up to 50 lb","upToOz":"800","longestIn":"72","medianIn":null,"shortestIn":null,"lengthPlusGirthIn":"130","chargedBy":"greater of unit and dimensional weight"},
+        {"tier":"Medium oversize","group":"oversize","weight":"Up to 70 lb","upToOz":"1120","longestIn":"78","medianIn":null,"shortestIn":null,"lengthPlusGirthIn":"130","chargedBy":"greater of unit and dimensional weight"},
+        {"tier":"Large oversize","group":"oversize","weight":"Up to 150 lb","upToOz":"2400","longestIn":"96","medianIn":null,"shortestIn":null,"lengthPlusGirthIn":"130","chargedBy":"greater of unit and dimensional weight"},
+        {"tier":"Long oversize","group":"oversize","weight":"Up to 150 lb","upToOz":"2400","longestIn":"108","medianIn":null,"shortestIn":null,"lengthPlusGirthIn":"165","chargedBy":"greater of unit and dimensional weight"},
+        {"tier":"Special oversize light","group":"oversize","weight":"Up to 150 lb","upToOz":"2400","longestIn":null,"medianIn":null,"shortestIn":null,"lengthPlusGirthIn":null,"chargedBy":"greater of unit and dimensional weight"},
+        {"tier":"Special oversize heavy","group":"oversize","weight":"Over 150 lb","upToOz":null,"longestIn":null,"medianIn":null,"shortestIn":null,"lengthPlusGirthIn":null,"chargedBy":"unit weight"}
+      ]
+    },
+    {
+      "kind": "storageByAge",
+      "title": "Unified monthly storage fee, off-peak (January to September) by inventory age",
+      "unit": "USD per cubic foot per month",
+      "from": "2027-02-01",
+      "to": null,
+      "source": "https://sellercentral.amazon.com/help/hub/reference/external/GVZX6EAEL2KZ3SGA",
+      "rows": [
+        {"ageDaysFrom":0,"ageDaysTo":180,"standard":{"perCubicFoot":"0.78"},"bulkyAndOversize":{"perCubicFoot":"0.56"},"clothingShoesBagsJewelryWatches_standard":{"perCubicFoot":"0.78"},"clothingShoesBagsJewelryWatches_oversize":{"perCubicFoot":"0.56"}},
+        {"ageDaysFrom":181,"ageDaysTo":210,"standard":{"perCubicFoot":"2.78"},"bulkyAndOversize":{"perCubicFoot":"2.56"},"clothingShoesBagsJewelryWatches_standard":{"perCubicFoot":"1.78"},"clothingShoesBagsJewelryWatches_oversize":{"perCubicFoot":"1.56"}},
+        {"ageDaysFrom":211,"ageDaysTo":240,"standard":{"perCubicFoot":"2.78"},"bulkyAndOversize":{"perCubicFoot":"2.56"},"clothingShoesBagsJewelryWatches_standard":{"perCubicFoot":"1.78"},"clothingShoesBagsJewelryWatches_oversize":{"perCubicFoot":"1.56"}},
+        {"ageDaysFrom":241,"ageDaysTo":270,"standard":{"perCubicFoot":"2.78"},"bulkyAndOversize":{"perCubicFoot":"2.56"},"clothingShoesBagsJewelryWatches_standard":{"perCubicFoot":"1.78"},"clothingShoesBagsJewelryWatches_oversize":{"perCubicFoot":"1.56"}},
+        {"ageDaysFrom":271,"ageDaysTo":300,"standard":{"perCubicFoot":"6.68"},"bulkyAndOversize":{"perCubicFoot":"6.46"},"clothingShoesBagsJewelryWatches_standard":{"perCubicFoot":"6.68"},"clothingShoesBagsJewelryWatches_oversize":{"perCubicFoot":"6.46"}},
+        {"ageDaysFrom":301,"ageDaysTo":330,"standard":{"perCubicFoot":"6.68"},"bulkyAndOversize":{"perCubicFoot":"6.46"},"clothingShoesBagsJewelryWatches_standard":{"perCubicFoot":"6.68"},"clothingShoesBagsJewelryWatches_oversize":{"perCubicFoot":"6.46"}},
+        {"ageDaysFrom":331,"ageDaysTo":365,"standard":{"perCubicFoot":"6.68"},"bulkyAndOversize":{"perCubicFoot":"6.46"},"clothingShoesBagsJewelryWatches_standard":{"perCubicFoot":"6.68"},"clothingShoesBagsJewelryWatches_oversize":{"perCubicFoot":"6.46"}},
+        {"ageDaysFrom":366,"ageDaysTo":455,"standard":{"perCubicFoot":"7.68","orPerCubicFoot":"0.78","plusPerUnit":"0.30","rule":"greater of the two"},"bulkyAndOversize":{"perCubicFoot":"7.46","orPerCubicFoot":"0.56","plusPerUnit":"0.30","rule":"greater of the two"},"clothingShoesBagsJewelryWatches_standard":{"perCubicFoot":"7.68","orPerCubicFoot":"0.78","plusPerUnit":"0.30","rule":"greater of the two"},"clothingShoesBagsJewelryWatches_oversize":{"perCubicFoot":"7.46","orPerCubicFoot":"0.56","plusPerUnit":"0.30","rule":"greater of the two"}},
+        {"ageDaysFrom":456,"ageDaysTo":null,"standard":{"perCubicFoot":"8.68","orPerCubicFoot":"0.78","plusPerUnit":"0.35","rule":"greater of the two"},"bulkyAndOversize":{"perCubicFoot":"8.46","orPerCubicFoot":"0.56","plusPerUnit":"0.35","rule":"greater of the two"},"clothingShoesBagsJewelryWatches_standard":{"perCubicFoot":"8.68","orPerCubicFoot":"0.78","plusPerUnit":"0.35","rule":"greater of the two"},"clothingShoesBagsJewelryWatches_oversize":{"perCubicFoot":"8.46","orPerCubicFoot":"0.56","plusPerUnit":"0.35","rule":"greater of the two"}}
+      ]
+    },
+    {
+      "kind": "storageByAgePeak",
+      "title": "Unified monthly storage fee, amount added on top of off-peak rates in October to December",
+      "unit": "USD per cubic foot per month",
+      "from": "2027-02-01",
+      "to": null,
+      "source": "https://sellercentral.amazon.com/help/hub/reference/external/GVZX6EAEL2KZ3SGA",
+      "rows": [
+        {"months":"October - December","standard":"1.62","bulkyAndOversize":"0.84","clothingShoesBagsJewelryWatches_standard":"1.62","clothingShoesBagsJewelryWatches_oversize":"0.84"}
+      ]
+    },
+    {
+      "kind": "storageByAgeDangerousGoods",
+      "title": "Unified monthly storage fee, dangerous goods surcharge added to non-dangerous rates",
+      "unit": "USD per cubic foot per month",
+      "from": "2027-02-01",
+      "to": null,
+      "source": "https://sellercentral.amazon.com/help/hub/reference/external/GVZX6EAEL2KZ3SGA",
+      "rows": [
+        {"period":"Non-peak","standard":"0.21","bulkyAndOversize":"0.22"},
+        {"period":"Peak","standard":"1.23","bulkyAndOversize":"1.03"}
+      ]
+    },
+    {
+      "kind": "lowInventory",
+      "title": "Low-inventory-level fee per unit shipped",
+      "basis": "higher of trailing 28 days and following 28 days, fee only if both are under 28",
+      "from": "2027-02-01",
+      "to": null,
+      "source": "https://sellercentral.amazon.com/help/hub/reference/external/GFU8NTVGHP2JQLCR",
+      "rows": [
+        {"tiers":["Small standard"],"shippingWeight":"Up to 16 oz","days0to14":"0.89","days14to21":"0.63","days21to28":"0.32","upToOz":"16"},
+        {"tiers":["Large standard"],"shippingWeight":"Up to 3 lb","days0to14":"0.97","days14to21":"0.70","days21to28":"0.36","upToOz":"48"},
+        {"tiers":["Large standard"],"shippingWeight":"3+ lb to 20 lb","days0to14":"1.11","days14to21":"0.87","days21to28":"0.47","upToOz":"320"},
+        {"tiers":["Small bulky","Medium bulky"],"shippingWeight":"Up to 50 lb","days0to14":"1.85","days14to21":"1.02","days21to28":"0.51","upToOz":"800","published":"Small/Medium Bulky"},
+        {"tiers":["Large bulky","Extra-large bulky"],"shippingWeight":"Up to 50 lb","days0to14":"2.09","days14to21":"1.15","days21to28":"0.57","upToOz":"800","published":"Large/Extra Large Bulky"},
+        {"tiers":["Small oversize","Medium oversize","Large oversize"],"shippingWeight":"Up to 150 lbs","days0to14":"2.90","days14to21":"1.30","days21to28":"0.81","upToOz":"2400","published":"Small/Medium/Large Oversize"},
+        {"tiers":["Long oversize","Special oversize light","Special oversize heavy"],"shippingWeight":"n/a","weight":null,"days0to14":"3.50","days14to21":"1.57","days21to28":"0.97","published":"Long/Special Oversize (Light & Heavy)"}
+      ]
+    },
+    {
+      "kind": "returnsProcessing",
+      "title": "Returns processing fee, apparel and shoes, every returned unit",
+      "basis": "ship date",
+      "product": "apparel and shoes",
+      "from": "2027-01-15",
+      "to": null,
+      "source": "https://sellercentral.amazon.com/help/hub/reference/external/GZGEQLTM3RZXUV6T",
+      "rows": [
+        {"tiers":["Small standard"],"shippingWeight":"4 oz or less","fee":"1.65","upToOz":"4"},
+        {"tiers":["Small standard"],"shippingWeight":"4+ to 8 oz","fee":"1.75","upToOz":"8"},
+        {"tiers":["Small standard"],"shippingWeight":"8+ to 12 oz","fee":"1.85","upToOz":"12"},
+        {"tiers":["Small standard"],"shippingWeight":"12+ to 16 oz","fee":"1.95","upToOz":"16"},
+        {"tiers":["Large standard"],"shippingWeight":"4 oz or less","fee":"2.04","upToOz":"4"},
+        {"tiers":["Large standard"],"shippingWeight":"4+ to 8 oz","fee":"2.12","upToOz":"8"},
+        {"tiers":["Large standard"],"shippingWeight":"8+ to 12 oz","fee":"2.19","upToOz":"12"},
+        {"tiers":["Large standard"],"shippingWeight":"12+ to 16 oz","fee":"2.27","upToOz":"16"},
+        {"tiers":["Large standard"],"shippingWeight":"16+ oz to 1.5 lb","fee":"2.62","upToOz":"24"},
+        {"tiers":["Large standard"],"shippingWeight":"1.5+ to 2 lb","fee":"2.98","upToOz":"32"},
+        {"tiers":["Large standard"],"shippingWeight":"2+ to 2.5 lb","fee":"3.33","upToOz":"40"},
+        {"tiers":["Large standard"],"shippingWeight":"2.5+ to 3 lb","fee":"3.69","upToOz":"48"},
+        {"tiers":["Large standard"],"shippingWeight":"3+ lb to 20 lb","fee":"3.89","upToOz":"320","step":{"add":"0.10","everyOz":"8","aboveOz":"48"}},
+        {"tiers":["Small bulky","Medium bulky","Large bulky","Extra-large bulky"],"shippingWeight":"0 to 50 lb","fee":"6.74","upToOz":"800","step":{"add":"0.32","everyOz":"16","aboveOz":"16"},"published":"Small, Medium, Large and Extra-large bulky"},
+        {"tiers":["Small oversize"],"shippingWeight":"0 to 50 lb","fee":"26.33","upToOz":"800","step":{"add":"0.38","everyOz":"16","aboveOz":"16"}},
+        {"tiers":["Medium oversize"],"shippingWeight":"0 to 70 lb","fee":"40.12","upToOz":"1120","step":{"add":"0.75","everyOz":"16","aboveOz":"816"}},
+        {"tiers":["Large oversize","Long oversize","Special oversize light"],"shippingWeight":"0 to 150 lb","fee":"52.45","upToOz":"2400","step":{"add":"0.75","everyOz":"16","aboveOz":"1136"},"published":"Large oversize, Long oversize and Special oversize light"},
+        {"tiers":["Special oversize heavy"],"shippingWeight":"150+ lb","fee":"157.35","upToOz":null,"step":{"add":"0.19","everyOz":"16","aboveOz":"2416"}}
+      ]
+    },
+    {
+      "kind": "returnsProcessing",
+      "title": "Returns processing fee, all other products, only returned units above the category threshold; exempt if fewer than 25 units shipped in the month",
+      "basis": "ship date",
+      "product": "other",
+      "from": "2027-02-01",
+      "to": null,
+      "source": "https://sellercentral.amazon.com/help/hub/reference/external/GZGEQLTM3RZXUV6T",
+      "rows": [
+        {"tiers":["Small standard"],"shippingWeight":"2 oz or less","fee":"1.78","upToOz":"2"},
+        {"tiers":["Small standard"],"shippingWeight":"2+ to 4 oz","fee":"1.84","upToOz":"4"},
+        {"tiers":["Small standard"],"shippingWeight":"4+ to 6 oz","fee":"1.90","upToOz":"6"},
+        {"tiers":["Small standard"],"shippingWeight":"6+ to 8 oz","fee":"1.96","upToOz":"8"},
+        {"tiers":["Small standard"],"shippingWeight":"8+ to 10 oz","fee":"2.02","upToOz":"10"},
+        {"tiers":["Small standard"],"shippingWeight":"10+ to 12 oz","fee":"2.08","upToOz":"12"},
+        {"tiers":["Small standard"],"shippingWeight":"12+ to 14 oz","fee":"2.14","upToOz":"14"},
+        {"tiers":["Small standard"],"shippingWeight":"14+ to 16 oz","fee":"2.21","upToOz":"16"},
+        {"tiers":["Large standard"],"shippingWeight":"4 oz or less","fee":"2.36","upToOz":"4"},
+        {"tiers":["Large standard"],"shippingWeight":"4+ to 8 oz","fee":"2.70","upToOz":"8"},
+        {"tiers":["Large standard"],"shippingWeight":"8+ to 12 oz","fee":"3.05","upToOz":"12"},
+        {"tiers":["Large standard"],"shippingWeight":"12+ to 16 oz","fee":"3.39","upToOz":"16"},
+        {"tiers":["Large standard"],"shippingWeight":"1+ to 1.25 lb","fee":"3.70","upToOz":"20"},
+        {"tiers":["Large standard"],"shippingWeight":"1.25+ to 1.5 lb","fee":"4.01","upToOz":"24"},
+        {"tiers":["Large standard"],"shippingWeight":"1.5+ to 1.75 lb","fee":"4.32","upToOz":"28"},
+        {"tiers":["Large standard"],"shippingWeight":"1.75+ to 2 lb","fee":"4.63","upToOz":"32"},
+        {"tiers":["Large standard"],"shippingWeight":"2+ to 2.25 lb","fee":"4.66","upToOz":"36"},
+        {"tiers":["Large standard"],"shippingWeight":"2.25+ to 2.5 lb","fee":"4.68","upToOz":"40"},
+        {"tiers":["Large standard"],"shippingWeight":"2.5+ to 2.75 lb","fee":"4.71","upToOz":"44"},
+        {"tiers":["Large standard"],"shippingWeight":"2.75+ to 3 lb","fee":"4.73","upToOz":"48"},
+        {"tiers":["Large standard"],"shippingWeight":"3+ lb to 20 lb","fee":"5.00","upToOz":"320","step":{"add":"0.05","everyOz":"4","aboveOz":"48"}},
+        {"tiers":["Small bulky","Medium bulky","Large bulky","Extra-large bulky"],"shippingWeight":"0 to 50 lb","fee":"6.74","upToOz":"800","step":{"add":"0.32","everyOz":"16","aboveOz":"16"},"published":"Small, Medium, Large and Extra-large bulky"},
+        {"tiers":["Small oversize"],"shippingWeight":"0 to 50 lb","fee":"26.33","upToOz":"800","step":{"add":"0.38","everyOz":"16","aboveOz":"16"}},
+        {"tiers":["Medium oversize"],"shippingWeight":"0 to 70 lb","fee":"40.12","upToOz":"1120","step":{"add":"0.75","everyOz":"16","aboveOz":"816"}},
+        {"tiers":["Large oversize","Long oversize","Special oversize light"],"shippingWeight":"0 to 150 lb","fee":"52.45","upToOz":"2400","step":{"add":"0.75","everyOz":"16","aboveOz":"1136"},"published":"Large oversize, Long oversize and Special oversize light"},
+        {"tiers":["Special oversize heavy"],"shippingWeight":"150+ lb","fee":"157.35","upToOz":null,"step":{"add":"0.19","everyOz":"16","aboveOz":"2416"}}
+      ]
+    },
+    {
+      "kind": "flatHandling",
+      "title": "Flat product handling fee: oversize, shortest side under 4 in and median side 25 in or more",
+      "when": "shortest side under 4 in and median side 25 in or more",
+      "from": "2027-01-15",
+      "to": null,
+      "source": "https://sellercentral.amazon.com/help/hub/reference/external/G7BWWPF848CW9DGH",
+      "rows": [
+        {"tiers":["Small oversize"],"shippingWeight":"Up to 50 lb","fee":"8.40"},
+        {"tiers":["Medium oversize"],"shippingWeight":"Up to 70 lb","fee":"8.65"},
+        {"tiers":["Large oversize"],"shippingWeight":"Up to 150 lb","fee":"9.42"},
+        {"tiers":["Long oversize"],"shippingWeight":"Up to 150 lb","fee":"10.48"},
+        {"tiers":["Special oversize light"],"shippingWeight":"Up to 150 lb","fee":"21.67"},
+        {"tiers":["Special oversize heavy"],"shippingWeight":"Over 150 lb","fee":"29.53"}
+      ]
+    },
+    {
+      "kind": "overhangHandling",
+      "title": "Overhang handling fee: oversize, median side over 43 in",
+      "when": "median side over 43 in",
+      "from": "2027-01-15",
+      "to": null,
+      "source": "https://sellercentral.amazon.com/help/hub/reference/external/G7BWWPF848CW9DGH",
+      "rows": [
+        {"tiers":["Long oversize"],"shippingWeight":"Up to 150 lb","fee":"3.45"},
+        {"tiers":["Special oversize light"],"shippingWeight":"Up to 150 lb","fee":"5.23"},
+        {"tiers":["Special oversize heavy"],"shippingWeight":"Over 150 lb","fee":"10.45"}
+      ]
+    },
+    {
+      "kind": "multiUnitDiscount",
+      "title": "Fulfilment fee discount per unit on multi-unit orders of one ASIN (standard size, needs a 5%+ multi-unit offer)",
+      "from": "2027-01-15",
+      "to": null,
+      "source": "https://sellercentral.amazon.com/help/hub/reference/external/G3CSP9ZZELUPETQS",
+      "rows": [
+        {"tiers":["Small standard"],"shippingWeight":"2 oz or less","qty2":"0.35","qty3":"0.38","qty4to9":"0.53","qty10to24":"0.67","qty25plus":"0.77","upToOz":"2"},
+        {"tiers":["Small standard"],"shippingWeight":"2+ to 4 oz","qty2":"0.40","qty3":"0.45","qty4to9":"0.61","qty10to24":"0.74","qty25plus":"0.85","upToOz":"4"},
+        {"tiers":["Small standard"],"shippingWeight":"4+ to 6 oz","qty2":"0.41","qty3":"0.46","qty4to9":"0.63","qty10to24":"0.76","qty25plus":"0.87","upToOz":"6"},
+        {"tiers":["Small standard"],"shippingWeight":"6+ to 8 oz","qty2":"0.42","qty3":"0.49","qty4to9":"0.68","qty10to24":"0.81","qty25plus":"0.91","upToOz":"8"},
+        {"tiers":["Small standard"],"shippingWeight":"8+ to 10 oz","qty2":"0.45","qty3":"0.52","qty4to9":"0.71","qty10to24":"0.84","qty25plus":"0.95","upToOz":"10"},
+        {"tiers":["Small standard"],"shippingWeight":"10+ to 12 oz","qty2":"0.46","qty3":"0.54","qty4to9":"0.73","qty10to24":"0.86","qty25plus":"0.96","upToOz":"12"},
+        {"tiers":["Small standard"],"shippingWeight":"12+ to 14 oz","qty2":"0.50","qty3":"0.59","qty4to9":"0.79","qty10to24":"0.93","qty25plus":"1.01","upToOz":"14"},
+        {"tiers":["Small standard"],"shippingWeight":"14+ to 16 oz","qty2":"0.51","qty3":"0.60","qty4to9":"0.80","qty10to24":"0.94","qty25plus":"1.03","upToOz":"16"},
+        {"tiers":["Large standard"],"shippingWeight":"4 oz or less","qty2":"0.52","qty3":"0.61","qty4to9":"0.81","qty10to24":"0.95","qty25plus":"1.04","upToOz":"4"},
+        {"tiers":["Large standard"],"shippingWeight":"4+ to 8 oz","qty2":"0.53","qty3":"0.62","qty4to9":"0.82","qty10to24":"0.96","qty25plus":"1.05","upToOz":"8"},
+        {"tiers":["Large standard"],"shippingWeight":"8+ to 12 oz","qty2":"0.54","qty3":"0.63","qty4to9":"0.83","qty10to24":"0.97","qty25plus":"1.06","upToOz":"12"},
+        {"tiers":["Large standard"],"shippingWeight":"12+ to 16 oz","qty2":"0.55","qty3":"0.64","qty4to9":"0.84","qty10to24":"0.98","qty25plus":"1.07","upToOz":"16"},
+        {"tiers":["Large standard"],"shippingWeight":"1+ to 1.25 lb","qty2":"0.59","qty3":"0.65","qty4to9":"0.85","qty10to24":"1.00","qty25plus":"1.08","upToOz":"20"},
+        {"tiers":["Large standard"],"shippingWeight":"1.25+ to 1.5 lb","qty2":"0.60","qty3":"0.66","qty4to9":"0.86","qty10to24":"1.02","qty25plus":"1.09","upToOz":"24"},
+        {"tiers":["Large standard"],"shippingWeight":"1.5+ to 1.75 lb","qty2":"0.61","qty3":"0.67","qty4to9":"0.89","qty10to24":"1.05","qty25plus":"1.10","upToOz":"28"},
+        {"tiers":["Large standard"],"shippingWeight":"1.75+ to 2 lb","qty2":"0.62","qty3":"0.68","qty4to9":"0.91","qty10to24":"1.06","qty25plus":"1.11","upToOz":"32"},
+        {"tiers":["Large standard"],"shippingWeight":"2+ to 2.25 lb","qty2":"0.63","qty3":"0.70","qty4to9":"0.94","qty10to24":"1.07","qty25plus":"1.12","upToOz":"36"},
+        {"tiers":["Large standard"],"shippingWeight":"2.25+ to 2.5 lb","qty2":"0.64","qty3":"0.71","qty4to9":"0.95","qty10to24":"1.08","qty25plus":"1.13","upToOz":"40"},
+        {"tiers":["Large standard"],"shippingWeight":"2.5+ to 2.75 lb","qty2":"0.65","qty3":"0.73","qty4to9":"0.97","qty10to24":"1.09","qty25plus":"1.14","upToOz":"44"},
+        {"tiers":["Large standard"],"shippingWeight":"2.75+ to 3 lb","qty2":"0.66","qty3":"0.74","qty4to9":"0.98","qty10to24":"1.10","qty25plus":"1.15","upToOz":"48"},
+        {"tiers":["Large standard"],"shippingWeight":"3+ to 20 lb","qty2":"0.67","qty3":"0.75","qty4to9":"0.99","qty10to24":"1.11","qty25plus":"1.16","upToOz":"320"}
+      ]
+    },
+    {
+      "kind": "lowPriceExclusions",
+      "title": "Categories that lose the lower fee under $10",
+      "from": "2027-01-15",
+      "to": null,
+      "source": "https://sellercentral.amazon.com/help/hub/reference/external/GMUTB89XM7AATPR3",
+      "rows": [
+        {"category":"Automotive and Powersports"},
+        {"category":"Compact Appliances"},
+        {"category":"Musical Instruments and AV Production"},
+        {"category":"Media - Books, DVD, Music, Software, Video"},
+        {"category":"Computers"}
+      ]
+    }
+  ]
+}

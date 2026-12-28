@@ -1,0 +1,11 @@
+node_modules/
+dist/
+local/
+test-results/
+playwright-report/
+.wrangler/
+.env
+.env.*
+PROGRESS.md
+HANDOVER.md
+*.log
