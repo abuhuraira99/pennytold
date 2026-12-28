@@ -14,9 +14,9 @@ On invented businesses the true profit is known, so this can be measured. The wi
 
 | When                   | Products | Truth inside the range |
 | ---------------------- | -------- | ---------------------- |
-| 9 days after the month | 693      | 91.6%                  |
-| 25 days after          | 693      | 92.1%                  |
-| 60 days after          | 693      | 93.8%                  |
+| 9 days after the month | 693      | 91.8%                  |
+| 25 days after          | 693      | 90.9%                  |
+| 60 days after          | 693      | 94.2%                  |
 
 The full record, with the settings that were too narrow, is in [measurements](measurements.md).
 
@@ -38,4 +38,4 @@ flowchart TD
 
 All unknowns are pushed in the bad direction together, then in the good one. A verdict has to survive both, and the range as well.
 
-"Depends" is a common answer: 415 of 693 products in the measurement. So it always comes with three more things: how strongly it leans ("loses in 8 of 10 fair ways of counting"), the one question that matters most, and how much money hangs on that question.
+"Depends" is a common answer: 414 of 693 products in the measurement. So it always comes with three more things: how strongly it leans ("loses in 8 of 10 fair ways of counting"), the one question that matters most, and how much money hangs on that question.

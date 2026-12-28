@@ -50,17 +50,17 @@ A range should hold the truth nine times out of ten. Sales that Amazon still hol
 
 | Look at July  | Truth inside | Below | Above | Range as a share of sales | Error of the best estimate | Error of the usual way | Whole shop inside |
 | ------------- | ------------ | ----- | ----- | ------------------------- | -------------------------- | ---------------------- | ----------------- |
-| 9 days after  | 91.6%        | 5.1%  | 3.3%  | 29.7%                     | 6.1%                       | 8.2%                   | 76 of 80          |
-| 25 days after | 92.1%        | 3.2%  | 4.8%  | 29.3%                     | 5.9%                       | 8.2%                   | 79 of 80          |
-| 60 days after | 93.8%        | 3.0%  | 3.2%  | 28.9%                     | 5.7%                       | 8.2%                   | 79 of 80          |
+| 9 days after  | 91.8%        | 4.9%  | 3.3%  | 29.4%                     | 6.1%                       | 8.2%                   | 76 of 80          |
+| 25 days after | 90.9%        | 3.8%  | 5.3%  | 29.3%                     | 5.9%                       | 8.2%                   | 79 of 80          |
+| 60 days after | 94.2%        | 2.5%  | 3.3%  | 29.0%                     | 5.7%                       | 8.2%                   | 79 of 80          |
 
 The ranges are wide. Most of the width comes from one question: which products the shop's own adverts really sold. An owner who can answer it gets a much narrower range.
 
-Of 80 products called "makes money however you count", 2 lost money. Of 198 called "loses money however you count", 2 made some. 415 were left as "depends".
+Of 79 products called "makes money however you count", 2 lost money. Of 200 called "loses money however you count", 2 made some. 414 were left as "depends".
 
 ### What went wrong before
 
-The width was set on a tuning set. A second set showed 86%, so it was widened, and a third showed 90%. Then the first trial with whole payout files, as a seller really has them, showed a flaw all three had missed: the test had cut payouts in the middle and so could see sales that Amazon was still holding. With real files a shop's newest month came out far too low, because all of its rent and adverts lay on two thirds of its sales. Two rules were added ([unfinished months](unfinished-months.md)), the test was changed to whole files, and the table above is from a fourth set that was used once.
+The width was set on a tuning set. A second set showed 86%, so it was widened, and a third showed 90%. Then the first trial with whole payout files, as a seller really has them, showed a flaw all three had missed: the test had cut payouts in the middle and so could see sales that Amazon was still holding. With real files a shop's newest month came out far too low, because all of its rent and adverts lay on two thirds of its sales. Two rules were added ([unfinished months](unfinished-months.md)), the test was changed to whole files, and the table above is from a fourth set. It was measured again after the [review](#what-a-review-found) below changed the engine, and not used to tune anything.
 
 ## Better decisions?
 
@@ -77,16 +77,16 @@ The width was set on a tuning set. A second set showed 86%, so it was widened, a
 | ------- | --------------- | ------------ | --------- | ------------------------------- |
 | Usual   | 103             | 47           | 0         | $39,635                         |
 | Careful | 114             | 34           | 0         | $35,457                         |
-| Sure    | 1               | 2            | 423       | $57,415                         |
-| Leaning | 57              | 62           | 0         | $23,380                         |
+| Sure    | 1               | 3            | 427       | $59,909                         |
+| Leaning | 55              | 63           | 0         | $22,804                         |
 
-"Sure" is worse than the usual way when every open question is answered with "keep it": 151 of the 423 open products should have gone. It almost never sends a good product away, and that is all it can promise. "Leaning" made the cheapest mistakes, and still 119 of them.
+"Sure" is worse than the usual way when every open question is answered with "keep it": 155 of the 427 open products should have gone. It almost never sends a good product away, and that is all it can promise. "Leaning" made the cheapest mistakes, and still 118 of them.
 
 Is the lean honest? Of the products said to be better gone in so many of ten ways, this many really were:
 
 | Said | 0-1       | 1-2      | 2-3      | 3-4      | 4-5      | 5-6      | 6-7      | 7-8      | 8-9      | 9-10       |
 | ---- | --------- | -------- | -------- | -------- | -------- | -------- | -------- | -------- | -------- | ---------- |
-| Were | 10 of 178 | 14 of 82 | 12 of 41 | 15 of 44 | 11 of 31 | 13 of 30 | 10 of 27 | 21 of 32 | 26 of 34 | 190 of 194 |
+| Were | 11 of 182 | 13 of 71 | 12 of 54 | 17 of 45 | 10 of 27 | 13 of 27 | 10 of 31 | 22 of 30 | 22 of 29 | 192 of 197 |
 
 Good at both ends, rough in the middle.
 
@@ -107,6 +107,12 @@ Payouts come every two weeks, so day 7 and day 14 look at the same files here.
 ## Businesses with a sealed answer
 
 @@SEALED@@
+
+## What a review found
+
+`npx vitest run packages/engine/test/penny.test.ts`
+
+Before the first release a reviewer was asked to find a lost or doubled penny. They proved 22 cases, although every payout matched and no line was without a place. The worst: a fee that named no product and wasn't one of seven known bills was in the payout and in nobody's profit, a month without sales lost its rent, and an advert report that used ASINs made the adverts disappear. All 22 are fixed, and the test above holds the ones that touch a sum. "Every line has a place" had been checked. "Every place reaches a result" hadn't.
 
 ## Speed
 
