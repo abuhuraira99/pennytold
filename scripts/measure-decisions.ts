@@ -9,6 +9,7 @@
 import * as e from '@pennytold/engine';
 import * as w from '@pennytold/worlds';
 import { shopOf } from './world-shop.ts';
+import { inShards } from './shards.ts';
 
 const [set = 'check', count = '60'] = process.argv.slice(2);
 type Way = 'usual' | 'careful' | 'sure' | 'leaning';
@@ -30,12 +31,24 @@ const zero = (): Score => ({
   openWrong: 0,
   right: 0,
 });
-const score: Record<Way, Score> = { usual: zero(), careful: zero(), sure: zero(), leaning: zero() };
-/** Of the products said to be better gone in 7 to 8 of 10 ways, how many really were? */
-const honest = Array.from({ length: 10 }, () => ({ n: 0, gone: 0 }));
-let products = 0;
-let bad = 0;
-for (let s = 0; s < Number(count); s++) {
+type Bin = { n: number; gone: number };
+interface Part {
+  score: Record<Way, Score>;
+  honest: Bin[];
+  products: number;
+  bad: number;
+}
+function one(s: number): Part {
+  const score: Record<Way, Score> = {
+    usual: zero(),
+    careful: zero(),
+    sure: zero(),
+    leaning: zero(),
+  };
+  /** Of the products said to be better gone in 7 to 8 of 10 ways, how many really were? */
+  const honest = Array.from({ length: 10 }, () => ({ n: 0, gone: 0 }));
+  let products = 0;
+  let bad = 0;
   const b = w.makeBusiness(`${set}-${s}`);
   const h = w.live(b);
   const month = '2026-07';
@@ -110,6 +123,30 @@ for (let s = 0; s < Number(count); s++) {
         if (shouldGo) bin.gone++;
       }
     }
+  }
+  return { score, honest, products, bad };
+}
+const parts = await inShards(
+  'scripts/measure-decisions.ts',
+  process.argv.slice(2),
+  Number(count),
+  one,
+);
+const score = {} as Record<Way, Score>;
+const honest: Bin[] = Array.from({ length: 10 }, () => ({ n: 0, gone: 0 }));
+let products = 0;
+let bad = 0;
+for (const p of parts) {
+  products += p.products;
+  bad += p.bad;
+  p.honest.forEach((h, i) => {
+    const all = honest[i] as Bin;
+    all.n += h.n;
+    all.gone += h.gone;
+  });
+  for (const [way, x] of Object.entries(p.score) as [Way, Score][]) {
+    const all = (score[way] ??= zero());
+    for (const k of Object.keys(x) as (keyof Score)[]) all[k] += x[k];
   }
 }
 console.log(

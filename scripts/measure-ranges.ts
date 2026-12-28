@@ -8,6 +8,7 @@
 import * as e from '@pennytold/engine';
 import * as w from '@pennytold/worlds';
 import { shopOf } from './world-shop.ts';
+import { inShards } from './shards.ts';
 
 const [set = 'check', count = '60'] = process.argv.slice(2);
 const waits = [9, 25, 60];
@@ -31,14 +32,15 @@ const empty = (): Tally => ({
   usualError: 0,
   price: 0,
 });
-const by = new Map<number, Tally>(waits.map((x) => [x, empty()]));
-const verdicts: Record<string, { n: number; wrong: number }> = {
-  makes: { n: 0, wrong: 0 },
-  loses: { n: 0, wrong: 0 },
-  depends: { n: 0, wrong: 0 },
-};
-let sums = 0;
-for (let s = 0; s < Number(count); s++) {
+type Verdicts = Record<string, { n: number; wrong: number }>;
+function one(s: number): { by: [number, Tally][]; verdicts: Verdicts; sums: number } {
+  const by = new Map<number, Tally>(waits.map((x) => [x, empty()]));
+  const verdicts: Verdicts = {
+    makes: { n: 0, wrong: 0 },
+    loses: { n: 0, wrong: 0 },
+    depends: { n: 0, wrong: 0 },
+  };
+  let sums = 0;
   const b = w.makeBusiness(`${set}-${s}`);
   const h = w.live(b);
   for (const wait of waits) {
@@ -86,6 +88,28 @@ for (let s = 0; s < Number(count); s++) {
         }
       }
     }
+  }
+  return { by: [...by], verdicts, sums };
+}
+const parts = await inShards(
+  'scripts/measure-ranges.ts',
+  process.argv.slice(2),
+  Number(count),
+  one,
+);
+const by = new Map<number, Tally>(waits.map((x) => [x, empty()]));
+const verdicts: Verdicts = {};
+let sums = 0;
+for (const p of parts) {
+  sums += p.sums;
+  for (const [wait, t] of p.by) {
+    const all = by.get(wait) as Tally;
+    for (const k of Object.keys(t) as (keyof Tally)[]) all[k] += t[k];
+  }
+  for (const [k, v] of Object.entries(p.verdicts)) {
+    const all = (verdicts[k] ??= { n: 0, wrong: 0 });
+    all.n += v.n;
+    all.wrong += v.wrong;
   }
 }
 const pc = (x: number) => `${(x * 100).toFixed(1)}%`;
