@@ -20,7 +20,7 @@ A product with little history leans on the rate of the whole shop. The more it s
 
 ## How finished is it?
 
-The share of the late money that has arrived: refunds and bills that are here, against those plus the ones still expected. "September is 82% finished" means that about a fifth of the late costs is still an estimate. The estimate is already taken off the profit.
+The share of the late money that has arrived: refunds and bills that are here, against those plus the ones still expected. "82% of its late costs are in" means that about a fifth of them is still an estimate. The estimate is already taken off the profit.
 
 ## When an old month changes
 
