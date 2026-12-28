@@ -1,0 +1,1196 @@
+[
+  {
+    "id": "hollow-pine",
+    "owner": "Marta",
+    "shop": "Hollow Pine",
+    "trap": "late returns and an old cost",
+    "products": [
+      {
+        "sku": "LUNCHBOX",
+        "thing": "lunchbox",
+        "name": "Lunch box",
+        "price": 2499,
+        "sold": 647,
+        "back": 118,
+        "dashboard": 101396,
+        "parts": [
+          {
+            "id": "maker",
+            "cents": 704,
+            "kind": "measured"
+          },
+          {
+            "id": "ship",
+            "cents": 110,
+            "kind": "shared"
+          },
+          {
+            "id": "commission",
+            "cents": 320,
+            "kind": "measured"
+          },
+          {
+            "id": "delivery",
+            "cents": 576,
+            "kind": "measured"
+          },
+          {
+            "id": "shelf",
+            "cents": 14,
+            "kind": "shared"
+          },
+          {
+            "id": "advert",
+            "cents": 189,
+            "kind": "measured"
+          },
+          {
+            "id": "brand",
+            "cents": 253,
+            "kind": "shared"
+          },
+          {
+            "id": "rent",
+            "cents": 66,
+            "kind": "shared"
+          },
+          {
+            "id": "help",
+            "cents": 46,
+            "kind": "shared"
+          },
+          {
+            "id": "back",
+            "cents": 456,
+            "kind": "assumed"
+          }
+        ],
+        "left": -235,
+        "without": [56652, 127019, 183063]
+      },
+      {
+        "sku": "TEAPOT",
+        "thing": "teapot",
+        "name": "Teapot",
+        "price": 3899,
+        "sold": 118,
+        "back": 1,
+        "dashboard": 6890,
+        "parts": [
+          {
+            "id": "maker",
+            "cents": 1607,
+            "kind": "measured"
+          },
+          {
+            "id": "ship",
+            "cents": 199,
+            "kind": "shared"
+          },
+          {
+            "id": "commission",
+            "cents": 581,
+            "kind": "measured"
+          },
+          {
+            "id": "delivery",
+            "cents": 648,
+            "kind": "measured"
+          },
+          {
+            "id": "shelf",
+            "cents": 32,
+            "kind": "shared"
+          },
+          {
+            "id": "advert",
+            "cents": 272,
+            "kind": "measured"
+          },
+          {
+            "id": "brand",
+            "cents": 61,
+            "kind": "shared"
+          },
+          {
+            "id": "rent",
+            "cents": 155,
+            "kind": "shared"
+          },
+          {
+            "id": "help",
+            "cents": 46,
+            "kind": "shared"
+          },
+          {
+            "id": "back",
+            "cents": 33,
+            "kind": "assumed"
+          }
+        ],
+        "left": 265,
+        "without": [-97086, -231236, -341797]
+      },
+      {
+        "sku": "MUG",
+        "thing": "mug",
+        "name": "Camping mug",
+        "price": 1699,
+        "sold": 287,
+        "back": 5,
+        "dashboard": 69732,
+        "parts": [
+          {
+            "id": "maker",
+            "cents": 321,
+            "kind": "measured"
+          },
+          {
+            "id": "ship",
+            "cents": 48,
+            "kind": "shared"
+          },
+          {
+            "id": "commission",
+            "cents": 251,
+            "kind": "measured"
+          },
+          {
+            "id": "delivery",
+            "cents": 435,
+            "kind": "measured"
+          },
+          {
+            "id": "shelf",
+            "cents": 5,
+            "kind": "shared"
+          },
+          {
+            "id": "advert",
+            "cents": 106,
+            "kind": "measured"
+          },
+          {
+            "id": "brand",
+            "cents": 66,
+            "kind": "shared"
+          },
+          {
+            "id": "rent",
+            "cents": 27,
+            "kind": "shared"
+          },
+          {
+            "id": "help",
+            "cents": 46,
+            "kind": "shared"
+          },
+          {
+            "id": "back",
+            "cents": 30,
+            "kind": "assumed"
+          }
+        ],
+        "left": 364,
+        "without": [-155071, -345779, -495283]
+      }
+    ],
+    "go": "LUNCHBOX",
+    "looksWorst": "TEAPOT"
+  },
+  {
+    "id": "little-harbour",
+    "owner": "Idris",
+    "shop": "Little Harbour",
+    "trap": "a big box that fills the ship",
+    "products": [
+      {
+        "sku": "BIRDHOUSE",
+        "thing": "birdhouse",
+        "name": "Bird house",
+        "price": 3999,
+        "sold": 414,
+        "back": 23,
+        "dashboard": 98425,
+        "parts": [
+          {
+            "id": "maker",
+            "cents": 1030,
+            "kind": "measured"
+          },
+          {
+            "id": "ship",
+            "cents": 1088,
+            "kind": "shared"
+          },
+          {
+            "id": "commission",
+            "cents": 573,
+            "kind": "measured"
+          },
+          {
+            "id": "delivery",
+            "cents": 763,
+            "kind": "measured"
+          },
+          {
+            "id": "shelf",
+            "cents": 34,
+            "kind": "shared"
+          },
+          {
+            "id": "advert",
+            "cents": 190,
+            "kind": "measured"
+          },
+          {
+            "id": "brand",
+            "cents": 54,
+            "kind": "shared"
+          },
+          {
+            "id": "rent",
+            "cents": 109,
+            "kind": "shared"
+          },
+          {
+            "id": "help",
+            "cents": 46,
+            "kind": "shared"
+          },
+          {
+            "id": "back",
+            "cents": 222,
+            "kind": "assumed"
+          }
+        ],
+        "left": -110,
+        "without": [81291, 140121, 220979]
+      },
+      {
+        "sku": "BELL",
+        "thing": "bell",
+        "name": "Bike bell",
+        "price": 1499,
+        "sold": 213,
+        "back": 2,
+        "dashboard": -11830,
+        "parts": [
+          {
+            "id": "maker",
+            "cents": 344,
+            "kind": "measured"
+          },
+          {
+            "id": "ship",
+            "cents": 47,
+            "kind": "shared"
+          },
+          {
+            "id": "commission",
+            "cents": 223,
+            "kind": "measured"
+          },
+          {
+            "id": "delivery",
+            "cents": 409,
+            "kind": "measured"
+          },
+          {
+            "id": "shelf",
+            "cents": 2,
+            "kind": "shared"
+          },
+          {
+            "id": "advert",
+            "cents": 164,
+            "kind": "measured"
+          },
+          {
+            "id": "brand",
+            "cents": 20,
+            "kind": "shared"
+          },
+          {
+            "id": "rent",
+            "cents": 5,
+            "kind": "shared"
+          },
+          {
+            "id": "help",
+            "cents": 46,
+            "kind": "shared"
+          },
+          {
+            "id": "back",
+            "cents": 14,
+            "kind": "assumed"
+          }
+        ],
+        "left": 225,
+        "without": [-11327, -59218, -47457]
+      },
+      {
+        "sku": "LANTERN",
+        "thing": "lantern",
+        "name": "Tent lantern",
+        "price": 2999,
+        "sold": 226,
+        "back": 13,
+        "dashboard": -11226,
+        "parts": [
+          {
+            "id": "maker",
+            "cents": 883,
+            "kind": "measured"
+          },
+          {
+            "id": "ship",
+            "cents": 226,
+            "kind": "shared"
+          },
+          {
+            "id": "commission",
+            "cents": 429,
+            "kind": "measured"
+          },
+          {
+            "id": "delivery",
+            "cents": 476,
+            "kind": "measured"
+          },
+          {
+            "id": "shelf",
+            "cents": 8,
+            "kind": "shared"
+          },
+          {
+            "id": "advert",
+            "cents": 362,
+            "kind": "measured"
+          },
+          {
+            "id": "brand",
+            "cents": 41,
+            "kind": "shared"
+          },
+          {
+            "id": "rent",
+            "cents": 27,
+            "kind": "shared"
+          },
+          {
+            "id": "help",
+            "cents": 46,
+            "kind": "shared"
+          },
+          {
+            "id": "back",
+            "cents": 172,
+            "kind": "assumed"
+          }
+        ],
+        "left": 329,
+        "without": [-59808, -158453, -213918]
+      }
+    ],
+    "go": "BIRDHOUSE",
+    "looksWorst": "BELL"
+  },
+  {
+    "id": "copper-lane",
+    "owner": "Noor",
+    "shop": "Copper Lane",
+    "trap": "none: the one that looks bad is bad",
+    "products": [
+      {
+        "sku": "CANDLE",
+        "thing": "candle",
+        "name": "Beeswax candle",
+        "price": 1999,
+        "sold": 376,
+        "back": 7,
+        "dashboard": 121639,
+        "parts": [
+          {
+            "id": "maker",
+            "cents": 490,
+            "kind": "measured"
+          },
+          {
+            "id": "ship",
+            "cents": 22,
+            "kind": "shared"
+          },
+          {
+            "id": "commission",
+            "cents": 296,
+            "kind": "measured"
+          },
+          {
+            "id": "delivery",
+            "cents": 476,
+            "kind": "measured"
+          },
+          {
+            "id": "shelf",
+            "cents": 3,
+            "kind": "shared"
+          },
+          {
+            "id": "advert",
+            "cents": 154,
+            "kind": "measured"
+          },
+          {
+            "id": "brand",
+            "cents": 69,
+            "kind": "shared"
+          },
+          {
+            "id": "rent",
+            "cents": 27,
+            "kind": "shared"
+          },
+          {
+            "id": "help",
+            "cents": 49,
+            "kind": "shared"
+          },
+          {
+            "id": "back",
+            "cents": 37,
+            "kind": "assumed"
+          }
+        ],
+        "left": 376,
+        "without": [26279, 13647, 18481]
+      },
+      {
+        "sku": "PUZZLE",
+        "thing": "puzzle",
+        "name": "Wooden puzzle",
+        "price": 1899,
+        "sold": 277,
+        "back": 20,
+        "dashboard": -81433,
+        "parts": [
+          {
+            "id": "maker",
+            "cents": 786,
+            "kind": "measured"
+          },
+          {
+            "id": "ship",
+            "cents": 46,
+            "kind": "shared"
+          },
+          {
+            "id": "commission",
+            "cents": 269,
+            "kind": "measured"
+          },
+          {
+            "id": "delivery",
+            "cents": 522,
+            "kind": "measured"
+          },
+          {
+            "id": "shelf",
+            "cents": 6,
+            "kind": "shared"
+          },
+          {
+            "id": "advert",
+            "cents": 292,
+            "kind": "measured"
+          },
+          {
+            "id": "brand",
+            "cents": 66,
+            "kind": "shared"
+          },
+          {
+            "id": "rent",
+            "cents": 48,
+            "kind": "shared"
+          },
+          {
+            "id": "help",
+            "cents": 49,
+            "kind": "shared"
+          },
+          {
+            "id": "back",
+            "cents": 137,
+            "kind": "assumed"
+          }
+        ],
+        "left": -322,
+        "without": [246180, 449919, 667956]
+      },
+      {
+        "sku": "TEAPOT",
+        "thing": "teapot",
+        "name": "Teapot",
+        "price": 4299,
+        "sold": 171,
+        "back": 9,
+        "dashboard": 146627,
+        "parts": [
+          {
+            "id": "maker",
+            "cents": 1217,
+            "kind": "measured"
+          },
+          {
+            "id": "ship",
+            "cents": 152,
+            "kind": "shared"
+          },
+          {
+            "id": "commission",
+            "cents": 618,
+            "kind": "measured"
+          },
+          {
+            "id": "delivery",
+            "cents": 648,
+            "kind": "measured"
+          },
+          {
+            "id": "shelf",
+            "cents": 27,
+            "kind": "shared"
+          },
+          {
+            "id": "advert",
+            "cents": 284,
+            "kind": "measured"
+          },
+          {
+            "id": "brand",
+            "cents": 150,
+            "kind": "shared"
+          },
+          {
+            "id": "rent",
+            "cents": 214,
+            "kind": "shared"
+          },
+          {
+            "id": "help",
+            "cents": 49,
+            "kind": "shared"
+          },
+          {
+            "id": "back",
+            "cents": 226,
+            "kind": "assumed"
+          }
+        ],
+        "left": 714,
+        "without": [-9844, -37678, -51770]
+      }
+    ],
+    "go": "PUZZLE",
+    "looksWorst": "PUZZLE"
+  },
+  {
+    "id": "quiet-fox",
+    "owner": "Tomas",
+    "shop": "Quiet Fox",
+    "trap": "adverts that only sell one thing",
+    "products": [
+      {
+        "sku": "HELMET",
+        "thing": "helmet",
+        "name": "Bike helmet",
+        "price": 5299,
+        "sold": 312,
+        "back": 18,
+        "dashboard": 97698,
+        "parts": [
+          {
+            "id": "maker",
+            "cents": 1731,
+            "kind": "measured"
+          },
+          {
+            "id": "ship",
+            "cents": 325,
+            "kind": "shared"
+          },
+          {
+            "id": "commission",
+            "cents": 758,
+            "kind": "measured"
+          },
+          {
+            "id": "delivery",
+            "cents": 881,
+            "kind": "measured"
+          },
+          {
+            "id": "shelf",
+            "cents": 59,
+            "kind": "shared"
+          },
+          {
+            "id": "advert",
+            "cents": 263,
+            "kind": "measured"
+          },
+          {
+            "id": "brand",
+            "cents": 1038,
+            "kind": "shared"
+          },
+          {
+            "id": "rent",
+            "cents": 142,
+            "kind": "shared"
+          },
+          {
+            "id": "help",
+            "cents": 44,
+            "kind": "shared"
+          },
+          {
+            "id": "back",
+            "cents": 306,
+            "kind": "assumed"
+          }
+        ],
+        "left": -248,
+        "without": [175955, 346269, 501066]
+      },
+      {
+        "sku": "BOTTLE",
+        "thing": "bottle",
+        "name": "Steel bottle",
+        "price": 2499,
+        "sold": 370,
+        "back": 9,
+        "dashboard": 79514,
+        "parts": [
+          {
+            "id": "maker",
+            "cents": 717,
+            "kind": "measured"
+          },
+          {
+            "id": "ship",
+            "cents": 38,
+            "kind": "shared"
+          },
+          {
+            "id": "commission",
+            "cents": 368,
+            "kind": "measured"
+          },
+          {
+            "id": "delivery",
+            "cents": 476,
+            "kind": "measured"
+          },
+          {
+            "id": "shelf",
+            "cents": 6,
+            "kind": "shared"
+          },
+          {
+            "id": "advert",
+            "cents": 162,
+            "kind": "measured"
+          },
+          {
+            "id": "brand",
+            "cents": 27,
+            "kind": "shared"
+          },
+          {
+            "id": "rent",
+            "cents": 14,
+            "kind": "shared"
+          },
+          {
+            "id": "help",
+            "cents": 45,
+            "kind": "shared"
+          },
+          {
+            "id": "back",
+            "cents": 61,
+            "kind": "assumed"
+          }
+        ],
+        "left": 585,
+        "without": [-133713, -248240, -393541]
+      },
+      {
+        "sku": "ROPE",
+        "thing": "rope",
+        "name": "Skipping rope",
+        "price": 1599,
+        "sold": 171,
+        "back": 7,
+        "dashboard": 12346,
+        "parts": [
+          {
+            "id": "maker",
+            "cents": 347,
+            "kind": "measured"
+          },
+          {
+            "id": "ship",
+            "cents": 26,
+            "kind": "shared"
+          },
+          {
+            "id": "commission",
+            "cents": 232,
+            "kind": "measured"
+          },
+          {
+            "id": "delivery",
+            "cents": 435,
+            "kind": "measured"
+          },
+          {
+            "id": "shelf",
+            "cents": 5,
+            "kind": "shared"
+          },
+          {
+            "id": "advert",
+            "cents": 128,
+            "kind": "measured"
+          },
+          {
+            "id": "brand",
+            "cents": 7,
+            "kind": "shared"
+          },
+          {
+            "id": "rent",
+            "cents": 13,
+            "kind": "shared"
+          },
+          {
+            "id": "help",
+            "cents": 45,
+            "kind": "shared"
+          },
+          {
+            "id": "back",
+            "cents": 65,
+            "kind": "assumed"
+          }
+        ],
+        "left": 296,
+        "without": [-4511, 9560, -17071]
+      }
+    ],
+    "go": "HELMET",
+    "looksWorst": "ROPE"
+  },
+  {
+    "id": "second-kettle",
+    "owner": "Wren",
+    "shop": "Second Kettle",
+    "trap": "a maker who raised the price in August",
+    "products": [
+      {
+        "sku": "KETTLE",
+        "thing": "kettle",
+        "name": "Stove kettle",
+        "price": 4699,
+        "sold": 333,
+        "back": 11,
+        "dashboard": 219314,
+        "parts": [
+          {
+            "id": "maker",
+            "cents": 2126,
+            "kind": "measured"
+          },
+          {
+            "id": "ship",
+            "cents": 304,
+            "kind": "shared"
+          },
+          {
+            "id": "commission",
+            "cents": 686,
+            "kind": "measured"
+          },
+          {
+            "id": "delivery",
+            "cents": 788,
+            "kind": "measured"
+          },
+          {
+            "id": "shelf",
+            "cents": 44,
+            "kind": "shared"
+          },
+          {
+            "id": "advert",
+            "cents": 251,
+            "kind": "measured"
+          },
+          {
+            "id": "brand",
+            "cents": 143,
+            "kind": "shared"
+          },
+          {
+            "id": "rent",
+            "cents": 161,
+            "kind": "shared"
+          },
+          {
+            "id": "help",
+            "cents": 50,
+            "kind": "shared"
+          },
+          {
+            "id": "back",
+            "cents": 155,
+            "kind": "assumed"
+          }
+        ],
+        "left": -9,
+        "without": [102129, 208000, 312105]
+      },
+      {
+        "sku": "MUG",
+        "thing": "mug",
+        "name": "Camping mug",
+        "price": 1599,
+        "sold": 284,
+        "back": 8,
+        "dashboard": 45466,
+        "parts": [
+          {
+            "id": "maker",
+            "cents": 401,
+            "kind": "measured"
+          },
+          {
+            "id": "ship",
+            "cents": 41,
+            "kind": "shared"
+          },
+          {
+            "id": "commission",
+            "cents": 235,
+            "kind": "measured"
+          },
+          {
+            "id": "delivery",
+            "cents": 435,
+            "kind": "measured"
+          },
+          {
+            "id": "shelf",
+            "cents": 6,
+            "kind": "shared"
+          },
+          {
+            "id": "advert",
+            "cents": 129,
+            "kind": "measured"
+          },
+          {
+            "id": "brand",
+            "cents": 49,
+            "kind": "shared"
+          },
+          {
+            "id": "rent",
+            "cents": 20,
+            "kind": "shared"
+          },
+          {
+            "id": "help",
+            "cents": 49,
+            "kind": "shared"
+          },
+          {
+            "id": "back",
+            "cents": 45,
+            "kind": "assumed"
+          }
+        ],
+        "left": 189,
+        "without": [-131455, -284901, -446516]
+      },
+      {
+        "sku": "APRON",
+        "thing": "apron",
+        "name": "Linen apron",
+        "price": 3199,
+        "sold": 191,
+        "back": 21,
+        "dashboard": 89558,
+        "parts": [
+          {
+            "id": "maker",
+            "cents": 784,
+            "kind": "measured"
+          },
+          {
+            "id": "ship",
+            "cents": 42,
+            "kind": "shared"
+          },
+          {
+            "id": "commission",
+            "cents": 496,
+            "kind": "measured"
+          },
+          {
+            "id": "delivery",
+            "cents": 489,
+            "kind": "measured"
+          },
+          {
+            "id": "shelf",
+            "cents": 6,
+            "kind": "shared"
+          },
+          {
+            "id": "advert",
+            "cents": 203,
+            "kind": "measured"
+          },
+          {
+            "id": "brand",
+            "cents": 97,
+            "kind": "shared"
+          },
+          {
+            "id": "rent",
+            "cents": 24,
+            "kind": "shared"
+          },
+          {
+            "id": "help",
+            "cents": 50,
+            "kind": "shared"
+          },
+          {
+            "id": "back",
+            "cents": 376,
+            "kind": "assumed"
+          }
+        ],
+        "left": 632,
+        "without": [-204676, -421024, -659552]
+      }
+    ],
+    "go": "KETTLE",
+    "looksWorst": "MUG"
+  },
+  {
+    "id": "blue-ladder",
+    "owner": "Elif",
+    "shop": "Blue Ladder",
+    "trap": "none: the dashboard has it right again",
+    "products": [
+      {
+        "sku": "BEAR",
+        "thing": "bear",
+        "name": "Stuffed bear",
+        "price": 2999,
+        "sold": 305,
+        "back": 12,
+        "dashboard": 118257,
+        "parts": [
+          {
+            "id": "maker",
+            "cents": 716,
+            "kind": "measured"
+          },
+          {
+            "id": "ship",
+            "cents": 227,
+            "kind": "shared"
+          },
+          {
+            "id": "commission",
+            "cents": 436,
+            "kind": "measured"
+          },
+          {
+            "id": "delivery",
+            "cents": 779,
+            "kind": "measured"
+          },
+          {
+            "id": "shelf",
+            "cents": 38,
+            "kind": "shared"
+          },
+          {
+            "id": "advert",
+            "cents": 193,
+            "kind": "measured"
+          },
+          {
+            "id": "brand",
+            "cents": 87,
+            "kind": "shared"
+          },
+          {
+            "id": "rent",
+            "cents": 159,
+            "kind": "shared"
+          },
+          {
+            "id": "help",
+            "cents": 52,
+            "kind": "shared"
+          },
+          {
+            "id": "back",
+            "cents": 118,
+            "kind": "assumed"
+          }
+        ],
+        "left": 194,
+        "without": [27038, 59446, 93066]
+      },
+      {
+        "sku": "ROBOT",
+        "thing": "robot",
+        "name": "Tin robot",
+        "price": 2999,
+        "sold": 226,
+        "back": 33,
+        "dashboard": -60404,
+        "parts": [
+          {
+            "id": "maker",
+            "cents": 1172,
+            "kind": "measured"
+          },
+          {
+            "id": "ship",
+            "cents": 42,
+            "kind": "shared"
+          },
+          {
+            "id": "commission",
+            "cents": 397,
+            "kind": "measured"
+          },
+          {
+            "id": "delivery",
+            "cents": 476,
+            "kind": "measured"
+          },
+          {
+            "id": "shelf",
+            "cents": 7,
+            "kind": "shared"
+          },
+          {
+            "id": "advert",
+            "cents": 491,
+            "kind": "measured"
+          },
+          {
+            "id": "brand",
+            "cents": 87,
+            "kind": "shared"
+          },
+          {
+            "id": "rent",
+            "cents": 30,
+            "kind": "shared"
+          },
+          {
+            "id": "help",
+            "cents": 53,
+            "kind": "shared"
+          },
+          {
+            "id": "back",
+            "cents": 438,
+            "kind": "assumed"
+          }
+        ],
+        "left": -194,
+        "without": [128107, 278565, 412166]
+      },
+      {
+        "sku": "TRAIN",
+        "thing": "train",
+        "name": "Pull-along train",
+        "price": 3599,
+        "sold": 229,
+        "back": 14,
+        "dashboard": 132727,
+        "parts": [
+          {
+            "id": "maker",
+            "cents": 1049,
+            "kind": "measured"
+          },
+          {
+            "id": "ship",
+            "cents": 90,
+            "kind": "shared"
+          },
+          {
+            "id": "commission",
+            "cents": 514,
+            "kind": "measured"
+          },
+          {
+            "id": "delivery",
+            "cents": 602,
+            "kind": "measured"
+          },
+          {
+            "id": "shelf",
+            "cents": 15,
+            "kind": "shared"
+          },
+          {
+            "id": "advert",
+            "cents": 215,
+            "kind": "measured"
+          },
+          {
+            "id": "brand",
+            "cents": 104,
+            "kind": "shared"
+          },
+          {
+            "id": "rent",
+            "cents": 64,
+            "kind": "shared"
+          },
+          {
+            "id": "help",
+            "cents": 53,
+            "kind": "shared"
+          },
+          {
+            "id": "back",
+            "cents": 220,
+            "kind": "assumed"
+          }
+        ],
+        "left": 673,
+        "without": [-59109, -121557, -180757]
+      }
+    ],
+    "go": "ROBOT",
+    "looksWorst": "ROBOT"
+  }
+]
