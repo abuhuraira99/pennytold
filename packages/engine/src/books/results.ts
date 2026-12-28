@@ -96,6 +96,8 @@ export interface Result {
   readonly toCome: Micros;
   /** For the whole month, micros. */
   readonly left: { readonly best: Micros; readonly low: Micros; readonly high: Micros } | null;
+  /** The drawn results from worst to luckiest in 20 equal steps. Empty while the cost is missing. */
+  readonly steps: readonly Micros[];
   readonly verdict: Verdict;
   readonly reasons: readonly Reason[];
   readonly mix: { readonly measured: Micros; readonly shared: Micros; readonly assumed: Micros };
@@ -284,7 +286,8 @@ export function results(shop: Shop, month: string, asOf = shop.today): Result[] 
       toCome,
       mix,
     };
-    if (w.goods === null) return { ...base, left: null, verdict: 'cantTell' as const, reasons: [] };
+    if (w.goods === null)
+      return { ...base, left: null, steps: [], verdict: 'cantTell' as const, reasons: [] };
     const best = w.sum - w.goods + goodsBack - toCome - shared;
     const sorted = (drawn[i] as Float64Array).map((x) => x + w.sum - (w.goods ?? 0) - exact).sort();
     const air = AIR * Math.abs(w.printed.price ?? 0);
@@ -296,10 +299,24 @@ export function results(shop: Shop, month: string, asOf = shop.today): Result[] 
     return {
       ...base,
       left: { best, low, high },
+      steps: Array.from({ length: 21 }, (_, k) => Math.round(quantile(sorted, k / 20))),
       verdict,
       reasons: verdict === 'depends' ? reasons : reasons.filter((r) => r.swing > 0),
     };
   });
+}
+/** In how many of ten fair ways of counting does at least `line` stay? From 0 to 1. */
+export function odds(r: Pick<Result, 'steps'>, line: Micros = 0): number | null {
+  const n = r.steps.length;
+  if (n < 2) return null;
+  if (line <= (r.steps[0] ?? 0)) return 1;
+  if (line > (r.steps[n - 1] ?? 0)) return 0;
+  for (let i = 1; i < n; i++) {
+    const a = r.steps[i - 1] ?? 0;
+    const b = r.steps[i] ?? 0;
+    if (line <= b) return 1 - (i - 1 + (b > a ? (line - a) / (b - a) : 1)) / (n - 1);
+  }
+  return 0;
 }
 const between = (a: number, b: number): number => (a + b) / 2;
 

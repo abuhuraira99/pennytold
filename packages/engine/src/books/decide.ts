@@ -9,7 +9,7 @@ import {
   type ProductType,
 } from '@pennytold/fees';
 import { round } from '../money.ts';
-import type { Result, Share } from './results.ts';
+import { odds, type Result, type Share } from './results.ts';
 
 /**
  * What a decision would change, with the same honest range as the result it starts from. These are
@@ -28,6 +28,8 @@ const range = (a: Micros, b: Micros, c: Micros): Range => {
 export interface Dropping {
   /** What the shop would have more (or less) of in a month like this one. */
   readonly change: Range;
+  /** In how many of all fair ways of counting the shop has more without it. 0 to 1. */
+  readonly betterWithout: number;
   /** Bills that stay, and land on the products that are left. */
   readonly stays: readonly { readonly share: Share; readonly micros: Micros }[];
   readonly stops: readonly { readonly share: Share; readonly micros: Micros }[];
@@ -59,6 +61,7 @@ export function dropping(
   // Without it, its result goes away and the staying bills have to be paid by the others.
   return {
     change: range(-(r.left.high + stay), -(r.left.best + stay), -(r.left.low + stay)),
+    betterWithout: 1 - (odds(r, -stay) ?? 0.5),
     stays,
     stops,
     stock: stock
