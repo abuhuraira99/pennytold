@@ -31,6 +31,8 @@ interface Read {
   /** The net the file prints for this row, to check the parts against. */
   readonly net?: string;
 }
+export const SHOPIFY_ORDERS = 'Shopify orders';
+const WAITING = 'waiting';
 const SHOPIFY: Shape = {
   channel: 'shopify',
   needs: ['payout-id', 'type', 'amount', 'fee', 'net', 'payout-date'],
@@ -51,12 +53,13 @@ const SHOPIFY: Shape = {
       payout: 'moved',
     };
     return {
-      payout: get('payout-id') || 'waiting',
+      payout: get('payout-id') || WAITING,
       deposit: get('payout-date'),
       currency: get('currency') || 'USD',
       day: get('transaction-date'),
       order: get('order'),
-      sku: '',
+      // Shopify's payouts name no product. Its orders stand together as one, without a cost.
+      sku: get('order') ? SHOPIFY_ORDERS : '',
       quantity: type === 'charge' ? 1 : 0,
       transaction: type,
       parts: [
@@ -148,12 +151,13 @@ const EBAY: Shape = {
       add('promoted-listings-fee', 'adverts');
     } else
       parts.push({
-        line: get('type'),
+        // Two fees of one type can be two different things, so the description belongs to the name.
+        line: [get('type'), none(get('description'))].filter(Boolean).join(': '),
         text: none(get('net-amount')),
         place: /ad fee|promoted/.test(get('description').toLowerCase()) ? 'adverts' : main,
       });
     return {
-      payout: none(get('payout-id')) || 'waiting',
+      payout: none(get('payout-id')) || WAITING,
       deposit: none(get('payout-date')),
       currency: none(get('payout-currency')) || 'USD',
       day: get('transaction-creation-date'),
@@ -208,20 +212,40 @@ export function readChannel(ledger: Ledger, file: string, text: string): Trouble
   const troubles: Trouble[] = [];
   const { shape, header } = f;
   const at = new Map(header.map((h, i) => [h, i]));
-  const known = new Set(ledger.payouts.filter((p) => p.channel === shape.channel).map((p) => p.id));
-  const open = new Map<
-    string,
-    {
-      position: number;
-      sum: number;
-      lines: number;
-      first: number;
-      last: number;
-      deposit: string;
-      currency: string;
-      skip: boolean;
+  /** Places of this channel's payouts, those of earlier files included. */
+  const places = new Map<string, number>();
+  ledger.payouts.forEach((p, i) => {
+    if (p.channel === shape.channel) places.set(`${p.id}|${p.currency}`, i);
+  });
+  const touched = new Map<number, string>();
+  const payoutOf = (r: Read): number => {
+    const id = `${r.payout}|${r.currency}`;
+    let i = places.get(id);
+    if (i === undefined) {
+      i = ledger.payouts.length;
+      ledger.payouts.push({
+        id: r.payout,
+        channel: shape.channel,
+        start: '',
+        end: '',
+        deposit: '',
+        currency: r.currency,
+        stated: null,
+        sum: 0,
+        lines: 0,
+        file,
+      });
+      places.set(id, i);
     }
-  >();
+    if (!touched.has(i) || r.deposit) touched.set(i, r.deposit);
+    return i;
+  };
+  // How often this very row was seen in this file. Two equal rows in one file are two sales.
+  const times = new Map<string, number>();
+  let old = 0;
+  const ids = new Set<string>();
+  let fresh = 0;
+  let moved = 0;
   eachRow(text, f.delimiter, (cells, n) => {
     if (n <= f.skip) return;
     const r = shape.read((name) => (cells[at.get(name) ?? -1] ?? '').trim(), n);
@@ -229,34 +253,7 @@ export function readChannel(ledger: Ledger, file: string, text: string): Trouble
     const digits = minorDigits(r.currency);
     const day = anyDay(r.day);
     if (day === null) troubles.push({ what: 'badDate', row: n, text: r.day });
-    let p = open.get(r.payout);
-    if (!p) {
-      p = {
-        position: ledger.payouts.length,
-        sum: 0,
-        lines: 0,
-        first: Infinity,
-        last: 0,
-        deposit: r.deposit,
-        currency: r.currency,
-        skip: known.has(r.payout),
-      };
-      if (!p.skip)
-        ledger.payouts.push({
-          id: r.payout,
-          channel: shape.channel,
-          start: '',
-          end: '',
-          deposit: '',
-          currency: r.currency,
-          stated: null,
-          sum: 0,
-          lines: 0,
-          file,
-        });
-      open.set(r.payout, p);
-      if (p.skip) troubles.push({ what: 'alreadyRead', payout: r.payout });
-    }
+    const parts: { kind: number; cents: number; price: boolean }[] = [];
     let sum = 0;
     for (const part of r.parts) {
       if (part.text === '') continue;
@@ -267,23 +264,17 @@ export function readChannel(ledger: Ledger, file: string, text: string): Trouble
       }
       const cents = part.minus ? 0 - v.amount : v.amount;
       sum += cents;
-      if (cents === 0 || p.skip) continue;
-      ledger.add(
-        p.position,
-        ledger.kindId(`${shape.channel}: ${r.transaction}`, shape.channel, part.line, part.place),
-        day ?? 0,
-        r.sku,
-        r.order,
-        part.place === 'price' ? r.quantity : 0,
-        cents,
-        n,
-      );
-      p.lines++;
-    }
-    p.sum += sum;
-    if (day !== null) {
-      p.first = Math.min(p.first, day);
-      p.last = Math.max(p.last, day);
+      if (cents !== 0)
+        parts.push({
+          kind: ledger.kindId(
+            `${shape.channel}: ${r.transaction}`,
+            shape.channel,
+            part.line,
+            part.place,
+          ),
+          cents,
+          price: part.place === 'price',
+        });
     }
     if (r.net) {
       const net = toMinor(r.net, digits, 'point');
@@ -295,21 +286,68 @@ export function readChannel(ledger: Ledger, file: string, text: string): Trouble
           currency: r.currency,
         });
     }
+    // The payout isn't part of the name, because a waiting row gets one later.
+    const print = [
+      shape.channel,
+      r.transaction,
+      r.order,
+      r.sku,
+      day,
+      r.currency,
+      ...parts.map((p) => `${p.kind}=${p.cents}`),
+    ].join('|');
+    const k = times.get(print) ?? 0;
+    times.set(print, k + 1);
+    const before = ledger.rows.get(print) ?? [];
+    const known = before[k];
+    if (known) {
+      old++;
+      ids.add(r.payout);
+      const p = ledger.payouts[known.payout];
+      if (p?.id === WAITING && r.payout !== WAITING) {
+        const to = payoutOf(r);
+        ledger.move(known.from, known.to, to);
+        touched.set(known.payout, touched.get(known.payout) ?? '');
+        known.payout = to;
+        moved++;
+      }
+      return;
+    }
+    fresh++;
+    const position = payoutOf(r);
+    const from = ledger.size;
+    for (const p of parts)
+      ledger.add(position, p.kind, day ?? 0, r.sku, r.order, p.price ? r.quantity : 0, p.cents, n);
+    before.push({ payout: position, from, to: ledger.size });
+    ledger.rows.set(print, before);
   });
-  for (const [id, p] of open) {
-    if (p.skip) continue;
-    const paid = anyDay(p.deposit);
-    ledger.payouts[p.position] = {
-      id,
-      channel: shape.channel,
-      start: p.first === Infinity ? '' : dayText(p.first),
-      end: p.last ? dayText(p.last) : '',
-      deposit: paid === null ? '' : dayText(paid),
-      currency: p.currency,
-      stated: null,
-      sum: p.sum,
-      lines: p.lines,
-      file,
+  if (old > 0 && fresh === 0 && moved === 0)
+    troubles.push({ what: 'alreadyRead', payout: [...ids].join(', ') });
+  // Payouts that got lines, or gave some away, are added up again.
+  const sums = new Map(
+    [...touched.keys()].map((i) => [i, { sum: 0, lines: 0, first: Infinity, last: 0 }]),
+  );
+  ledger.each((_, cents, __, ___, day, ____, _____, payout) => {
+    const s = sums.get(payout);
+    if (!s) return;
+    s.sum += cents;
+    s.lines++;
+    if (day > 0) {
+      s.first = Math.min(s.first, day);
+      s.last = Math.max(s.last, day);
+    }
+  });
+  for (const [i, s] of sums) {
+    const p = ledger.payouts[i];
+    if (!p) continue;
+    const paid = anyDay(touched.get(i) ?? '');
+    ledger.payouts[i] = {
+      ...p,
+      start: s.first === Infinity ? '' : dayText(s.first),
+      end: s.last ? dayText(s.last) : '',
+      deposit: paid === null ? p.deposit : dayText(paid),
+      sum: s.sum,
+      lines: s.lines,
     };
   }
   return troubles;

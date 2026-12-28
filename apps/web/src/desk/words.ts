@@ -172,6 +172,11 @@ export const step = (id: e.Step['id'], cents: number): { label: string; says: st
         label: 'Products without a cost',
         says: 'Paid out, and left out of the profit until you say what they cost.',
       };
+    case 'mismatch':
+      return {
+        label: 'Paid out and in no line',
+        says: 'A payout file whose lines don’t add up to what was paid. “Books” shows which.',
+      };
     default:
       return { label: 'Rounding', says: 'Shares of a cent.' };
   }
@@ -274,6 +279,8 @@ export function trouble(t: e.Trouble): string {
       return `Nothing between ${dayName(t.from)} and ${dayName(t.to)}. Download the payout for those days.`;
     case 'overlap':
       return `Two payouts both cover ${dayName(t.from)} to ${dayName(t.to)}. Look whether one of them is here twice.`;
+    case 'replaced':
+      return `${many(t.count, 'figure')} differed from an earlier file (${t.example}). The newer one counts.`;
     case 'empty':
       return 'There is nothing in it.';
   }

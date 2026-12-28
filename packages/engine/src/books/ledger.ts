@@ -123,8 +123,18 @@ export class Ledger {
   private readonly amount = new Column((n) => new Float64Array(n));
   private readonly row = new Column((n) => new Int32Array(n));
 
+  /**
+   * Rows of exports that are cut by date instead of by payout. The same row can come again in the
+   * next export, and a row that was waiting for its payout comes back with one.
+   */
+  readonly rows = new Map<string, { payout: number; from: number; to: number }[]>();
+
   get size(): number {
     return this.amount.size;
+  }
+  /** Lines that were waiting have got their payout. */
+  move(from: number, to: number, payout: number): void {
+    for (let i = from; i < to; i++) this.payout.data[i] = payout;
   }
 
   kindId(

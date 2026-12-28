@@ -132,7 +132,7 @@ export function number(
   }
   s = s.replace(/^\$/, '');
   if (comma === 'comma') s = s.replace(/\.(?=\d{3}(?:\D|$))/g, '').replace(',', '.');
-  else if (/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
+  else if (/^[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
   else if (/^\d+,\d{1,2}$/.test(s)) s = s.replace(',', '.');
   return /^\d*\.?\d+$|^\d+\.$/.test(s) ? sign * Number(s) : null;
 }

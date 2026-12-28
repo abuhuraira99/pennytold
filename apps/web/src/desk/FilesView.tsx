@@ -1,6 +1,8 @@
 import { useSignal } from '@preact/signals';
 import type { JSX } from 'preact';
+import { csvCell } from '@pennytold/engine';
 import type * as e from '@pennytold/engine';
+import { noteSentence } from '../january/words.ts';
 import { many, usd } from '../words.ts';
 import { Files } from './Door.tsx';
 import { addFiles, download, open, removeFiles, settle } from './state.ts';
@@ -36,6 +38,17 @@ export function FilesView(): JSX.Element {
             </ul>
           </div>
         ) : null}
+        {v.strangers.length > 0 ? (
+          <div class="sheet slip">
+            <h2>Adverts for products that aren’t here</h2>
+            <p>
+              {many(v.strangers.length, 'name')} in the advert report{' '}
+              {v.strangers.length === 1 ? 'fits' : 'fit'} no product:{' '}
+              {[...new Set(v.strangers.map((s) => s.name))].slice(0, 4).join(', ')}. Their{' '}
+              {usd(m(v.strangers.reduce((a, s) => a + s.cents, 0)))} count for the whole shop.
+            </p>
+          </div>
+        ) : null}
         {v.unknown.length > 0 ? (
           <NotUnderstood list={v.unknown} settings={o.stored.settings} />
         ) : null}
@@ -68,6 +81,11 @@ function FileList({ reports }: { reports: readonly e.FileReport[] }): JSX.Elemen
                   And {many(r.troubles.length - 3, 'more like this', 'more like these')}.
                 </small>
               ) : null}
+              {r.notes.map((n) => (
+                <small key={n.what} class="odd-say">
+                  {noteSentence(n)}
+                </small>
+              ))}
               {r.refused.length > 0 ? (
                 <small class="odd-say">
                   Not counted: line{' '}
@@ -111,7 +129,7 @@ function Costs({
   const sheet = () =>
     download(
       'what-goods-cost.csv',
-      `sku,day,units,goods,freight,duty,prep,currency,rate,name\n${noCost.map((p) => `${csv(p.sku)},,,,,,,USD,,${csv(p.name)}`).join('\n')}\n`,
+      `sku,day,units,goods,freight,duty,prep,currency,rate,name\n${noCost.map((p) => `${csvCell(p.sku)},,,,,,,USD,,${csvCell(p.name)}`).join('\n')}\n`,
       'text/csv',
     );
   return (
@@ -126,6 +144,34 @@ function Costs({
       ) : (
         <p>They are left out of every profit until you say what one costs, delivered to Amazon.</p>
       )}
+      {Object.keys(settings.costs).length > 0 ? (
+        <ul class="file-list">
+          {Object.entries(settings.costs).map(([sku, c]) => (
+            <li key={sku}>
+              <span>
+                <b>{sku}</b>
+                <small>{c === null ? 'no cost' : usd(c)}, typed by you</small>
+              </span>
+              <button
+                type="button"
+                class="client-off"
+                aria-label={`Take back the cost of ${sku}`}
+                onClick={() =>
+                  void settle({
+                    costs: Object.fromEntries(
+                      Object.entries(settings.costs).filter(([s]) => s !== sku),
+                    ),
+                  })
+                }
+              >
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
+                </svg>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {noCost.length > 0 ? (
         <ul class="cost-list">
           {noCost.slice(0, 12).map((p) => (
@@ -162,11 +208,6 @@ function Costs({
     </div>
   );
 }
-const csv = (s: string): string => {
-  // A name that begins like a formula must not become one in a spreadsheet.
-  const t = /^[=+\-@\t]/.test(s) ? `'${s}` : s;
-  return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
-};
 
 const WAYS: readonly { id: string; label: string; keys: readonly e.Key[] }[] = [
   { id: 'freight', label: 'By size of what was sold', keys: ['bulk', 'units'] },
@@ -193,10 +234,7 @@ function Bills({
   const add = () => {
     const n = number(amount.value);
     if (!name.value.trim() || n === null) return;
-    const id = `${name.value
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')}-${settings.bills.length + 1}`;
+    const id = `own-${crypto.randomUUID().slice(0, 13)}`;
     const b: e.OwnBill = {
       id,
       name: name.value.trim(),

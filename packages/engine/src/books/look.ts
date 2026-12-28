@@ -62,10 +62,10 @@ export function sizeLooks(
   }
   const seen = new Map<number, Seen>();
   const fees = new Map<string, { fee: Cents; tier: string }>();
-  const price = new Map<number, Cents>();
+  const price = new Map<string, Cents>();
   ledger.each((_, cents, place, sku, __, quantity, order) => {
     if (place === 'price' && order >= 0 && sku >= 0)
-      price.set(order, Math.round(cents / Math.max(1, quantity)));
+      price.set(`${order}|${sku}`, Math.round(cents / Math.max(1, quantity)));
   });
   ledger.each((i, cents, place, sku, day, quantity, order, payout, kind) => {
     if (
@@ -79,7 +79,7 @@ export function sizeLooks(
     const name = ledger.skus.list[sku] as string;
     const item = items.get(name);
     if (!item) return;
-    const p = price.get(order);
+    const p = price.get(`${order}|${sku}`);
     const paid = p === undefined ? item.price : p * CENT;
     const memo = `${sku}|${day}|${paid}`;
     let own = fees.get(memo);
@@ -151,8 +151,18 @@ export function readReturns(bytes: Uint8Array): ReturnRow[] | null {
   });
 }
 /** Share of returned units that could be sold again, where at least a few came back. */
-export function resoldShares(rows: readonly ReturnRow[], least = 5): Map<string, number> {
+/** `gone` are refunds for which nothing ever came back. Those goods can't be sold again. */
+export function resoldShares(
+  rows: readonly ReturnRow[],
+  least = 5,
+  gone: readonly { readonly sku: string }[] = [],
+): Map<string, number> {
   const by = new Map<string, { all: number; good: number }>();
+  for (const g of gone) {
+    const x = by.get(g.sku) ?? { all: 0, good: 0 };
+    x.all++;
+    by.set(g.sku, x);
+  }
   for (const r of rows) {
     const x = by.get(r.sku) ?? { all: 0, good: 0 };
     x.all += r.units;

@@ -46,8 +46,18 @@ export function Books(): JSX.Element {
   if (!o) return <span />;
   const pays = [...o.over.payouts].sort((a, b) => (a.deposit < b.deposit ? 1 : -1));
   const right = pays.filter((p) => p.stated === null || p.stated === p.sum).length;
-  const save = async (x: (typeof OUT)[number]) =>
-    download(x.file, await o.room.ask('file', [x.kind, month.value]), 'text/csv');
+  const save = async (x: (typeof OUT)[number]) => {
+    const journal = x.kind === 'quickbooks' || x.kind === 'xero';
+    // One file for each currency, or the bookkeeping would add dollars to pounds.
+    for (const c of journal ? o.over.currencies : [o.stored.settings.home])
+      download(
+        journal && o.over.currencies.length > 1
+          ? x.file.replace('.csv', `-${c.toLowerCase()}.csv`)
+          : x.file,
+        await o.room.ask('file', [x.kind, month.value, c]),
+        'text/csv',
+      );
+  };
   return (
     <section class="page books-page">
       <div class="page-say">

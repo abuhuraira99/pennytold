@@ -24,8 +24,18 @@ export function readBatches(
   rows: readonly (readonly string[])[],
   home = 'USD',
 ): { batches: Batch[]; refused: Refused[] } | null {
-  const head = rows[0] ?? [];
-  const at = finder(head);
+  // A title above the table is fine, so the header is looked for in the first rows.
+  const top = Math.max(
+    0,
+    rows.slice(0, 12).findIndex((r) => {
+      const f = finder(r);
+      return (
+        f('sku', 'seller-sku', 'msku', 'asin') >= 0 &&
+        f('day', 'date', 'arrived', 'available-from') >= 0
+      );
+    }),
+  );
+  const at = finder(rows[top] ?? []);
   const c = {
     sku: at('sku', 'seller-sku', 'msku', 'asin'),
     day: at('day', 'date', 'arrived', 'available-from'),
@@ -40,10 +50,10 @@ export function readBatches(
   if (c.sku < 0 || c.day < 0 || c.goods < 0) return null;
   const batches: Batch[] = [];
   const refused: Refused[] = [];
-  rows.slice(1).forEach((r, i) => {
+  rows.slice(top + 1).forEach((r, i) => {
     const get = (k: number) => (k < 0 ? '' : (r[k] ?? '').trim());
     if (r.every((x) => x.trim() === '')) return;
-    const line = i + 2;
+    const line = top + i + 2;
     const no = (why: Refused['why'], text: string) => refused.push({ line, why, text });
     const sku = get(c.sku);
     if (!sku) return no('noSku', r.join(' ').slice(0, 60));
@@ -107,7 +117,12 @@ export function readAds(
   return { ads, refused };
 }
 
-const cell = (s: string): string => (/[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
+/** A name that begins like a formula must not become one in a spreadsheet. */
+export const csvCell = (s: string): string => {
+  const safe = /^[=+\-@\t\r]/.test(s) && !/^-?\d+(?:\.\d+)?$/.test(s) ? `'${s}` : s;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+};
+const cell = csvCell;
 const file = (rows: readonly (readonly string[])[]): string =>
   `${rows.map((r) => r.map(cell).join(',')).join('\r\n')}\r\n`;
 const each = (m: Micros, units: number): string => (m / Math.max(1, units) / 1_000_000).toFixed(2);

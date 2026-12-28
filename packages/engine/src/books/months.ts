@@ -86,6 +86,9 @@ const PER_SALE: ReadonlySet<Place> = new Set([
   'lowStock',
 ]);
 
+const isPrincipal = (k: { type: string; line: string }): boolean =>
+  (k.type === 'ItemPrice' && k.line === 'Principal') || /^(?:item-subtotal|amount)$/.test(k.line);
+
 /** Goes over the ledger once per currency. Every line lands in exactly one of cells, pool, unknown or apart. */
 export function byMonth(ledger: Ledger, currency: string, until = Infinity): Months {
   const saleDay = new Int32Array(ledger.orders.list.length).fill(-1);
@@ -96,6 +99,22 @@ export function byMonth(ledger: Ledger, currency: string, until = Infinity): Mon
     const known = saleDay[order] as number;
     if (known < 0 || day < known) saleDay[order] = day;
   });
+  // A refund says how much money went back, seldom how many units. The price of that sale tells.
+  const asked = new Set<number>();
+  const refundKind = ledger.kinds.map((k) => k.place === 'refund' && isPrincipal(k));
+  ledger.each((_, __, ___, ____, day, _____, order, payout, kind) => {
+    if (mine[payout] && refundKind[kind] && order >= 0 && day <= until) asked.add(order);
+  });
+  const sales = new Map<string, { units: number; cents: Cents; back: Cents; counted: number }>();
+  if (asked.size > 0)
+    ledger.each((_, cents, ____, sku, day, quantity, order, payout, kind) => {
+      if (!mine[payout] || !priceKind[kind] || day > until || !asked.has(order)) return;
+      const key = `${order}|${sku}`;
+      const s = sales.get(key) ?? { units: 0, cents: 0, back: 0, counted: 0 };
+      s.units += Math.max(1, quantity);
+      s.cents += cents;
+      sales.set(key, s);
+    });
   const cells = new Map<string, Map<string, Cell>>();
   const pool = new Map<string, PoolItem>();
   const unknown = new Map<number, Unknown>();
@@ -154,10 +173,21 @@ export function byMonth(ledger: Ledger, currency: string, until = Infinity): Mon
       const n = Math.max(1, quantity);
       cell.units += n;
       const days = sold.get(sku) ?? new Map<number, number>();
-      days.set(day, (days.get(day) ?? 0) + n);
+      // An order that was shipped in parts counts on its first day, with its cost.
+      const on = sale >= 0 ? sale : day;
+      days.set(on, (days.get(on) ?? 0) + n);
       sold.set(sku, days);
-    } else if (place === 'refund' && k?.type === 'ItemPrice' && k.line === 'Principal') {
-      const n = Math.max(1, quantity);
+    } else if (place === 'refund' && k && isPrincipal(k)) {
+      const s = sales.get(`${order}|${skuAt}`);
+      let n: number;
+      if (s && s.cents > 0) {
+        // Five dollars given back on a hundred is an apology, and nothing was returned.
+        s.back -= cents;
+        const all = Math.min(s.units, Math.max(0, Math.round((s.back / s.cents) * s.units)));
+        n = Math.max(0, all - s.counted);
+        s.counted += n;
+      } else n = cents < 0 ? Math.max(1, quantity) : 0;
+      if (n === 0) return;
       cell.returned += n;
       if (sale >= 0) {
         const list = back.get(sku) ?? [];

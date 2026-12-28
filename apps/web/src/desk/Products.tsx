@@ -260,21 +260,15 @@ function Since({ m }: { m: e.Moved }): JSX.Element {
   return (
     <p class="since">
       Since you last looked: {money(Math.abs(m.by) * 10_000)} {m.by < 0 ? 'less' : 'more'}.{' '}
-      {[
-        m.refundsArrived > 0 ? `${many(m.refundsArrived, 'refund')} arrived` : '',
-        m.costsAdded.length > 0 ? `${many(m.costsAdded.length, 'cost')} came in` : '',
-        ...(m.refundsArrived > 0 || m.costsAdded.length > 0
-          ? []
-          : m.pieces
-              .slice(0, 2)
-              .map(
-                (p) =>
-                  `${PART[p.part][p.cents > 0 ? 'more' : 'less'].toLowerCase()} (${money(Math.abs(p.cents) * 10_000)})`,
-              )),
-      ]
-        .filter(Boolean)
+      {m.pieces
+        .slice(0, 2)
+        .map(
+          (p) =>
+            `${PART[p.part][p.cents > 0 ? 'more' : 'less']} (${money(Math.abs(p.cents) * 10_000)})`,
+        )
         .join(', ')}
-      .
+      .{m.refundsArrived > 0 ? ` ${many(m.refundsArrived, 'refund')} arrived.` : ''}
+      {m.costsAdded.length > 0 ? ` ${many(m.costsAdded.length, 'cost')} came in.` : ''}
     </p>
   );
 }
@@ -382,7 +376,11 @@ function Glance(): JSX.Element {
               <b class="num">{say(x.best)}</b> {x.best >= 0 ? 'of every sale.' : 'on every sale.'}
             </p>
           ) : (
-            <p class="lead">What is left can’t be worked out without its cost.</p>
+            <p class="lead">
+              {r.units === 0 && r.left
+                ? `Nothing sold, and ${money(Math.abs(r.left.best))} ${r.left.best < 0 ? 'to pay' : 'came in'}.`
+                : 'What is left can’t be worked out without its cost.'}
+            </p>
           )}
         </div>
       </div>
@@ -397,7 +395,7 @@ function Glance(): JSX.Element {
             </>
           ) : null}
         </div>
-      ) : (
+      ) : r.units === 0 ? null : (
         <p>{many(r.missing, 'sale')} without a cost. You can type it on the product’s own page.</p>
       )}
       <button type="button" class="btn" onClick={() => go({ sku: r.sku })}>

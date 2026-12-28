@@ -68,7 +68,9 @@ export function Product(): JSX.Element {
         <h1>
           {x
             ? `You ${x.best >= 0 ? 'keep' : 'lose'} ${say(x.best)} ${x.best >= 0 ? 'of' : 'on'} every ${r.name.toLowerCase()}`
-            : `${r.name} has no cost yet`}
+            : r.units === 0 && r.left
+              ? `${r.name}: nothing sold, and ${money(Math.abs(r.left.best))} ${r.left.best < 0 ? 'to pay' : 'came in'}`
+              : `${r.name} has no cost yet`}
         </h1>
         <p>
           {monthName(month.value)}, {many(r.units, 'sale')} at {usd(r.price)} on average.{' '}
@@ -76,7 +78,7 @@ export function Product(): JSX.Element {
         </p>
       </div>
       <aside class="sheet breakdown">
-        {x ? null : <CostField id={r.sku} />}
+        {x || r.units === 0 ? null : <CostField id={r.sku} />}
         {r.verdict === 'depends' && x ? (
           <div class="stack verdict">
             <h2>It depends</h2>

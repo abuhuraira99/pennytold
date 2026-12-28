@@ -5,7 +5,14 @@ import {
   type Parcel,
   type ProductType,
 } from '@pennytold/fees';
-import { categoryOf, readRows, type CostRow, type FeeRow, type StockRow } from '../files/seller.ts';
+import {
+  categoryOf,
+  readRows,
+  type CostRow,
+  type FeeRow,
+  type Note,
+  type StockRow,
+} from '../files/seller.ts';
 import { readAds, readBatches, type Refused } from '../files/family.ts';
 import { decode, key, table } from '../files/text.ts';
 import { isXlsx, readXlsx } from '../files/xlsx.ts';
@@ -13,7 +20,7 @@ import type { Cents } from '../money.ts';
 import { PLACES, type Place } from './places.ts';
 import { missingDays, SettlementReader, type Trouble } from './amazon.ts';
 import { readChannel, shapeOf } from './channels.ts';
-import type { Batch } from './costs.ts';
+import { eachUnit, type Batch } from './costs.ts';
 import { dayNumber, dayText, Ledger } from './ledger.ts';
 import {
   lostLooks,
@@ -28,6 +35,7 @@ import {
 } from './look.ts';
 import { byMonth, monthAfter, type Months } from './months.ts';
 import {
+  allBills,
   results,
   type Bill,
   type Key,
@@ -57,6 +65,9 @@ export interface FileReport {
   readonly lines: number;
   readonly troubles: readonly Trouble[];
   readonly refused: readonly Refused[];
+  readonly notes: readonly Note[];
+  /** Products this file gave a cost to. */
+  readonly priced: readonly string[];
 }
 /** A bill the owner pays outside Amazon, once or every month. */
 export interface OwnBill {
@@ -109,6 +120,9 @@ export class ClientBook {
   private lostBytes: Uint8Array | null = null;
   private now: Settings;
   private readonly book: FeeBook;
+  private names: (name: string) => string | null = () => null;
+  /** Adverts in a report under a name that is no product here. They count for the whole shop. */
+  readonly strangers: { month: string; name: string; cents: Cents }[] = [];
   private memo: { shop: Shop; items: Map<string, Item> } | null = null;
 
   constructor(book: FeeBook, settings: Settings = NO_SETTINGS) {
@@ -136,7 +150,9 @@ export class ClientBook {
       lines: number,
       troubles: readonly Trouble[] = [],
       refused: readonly Refused[] = [],
-    ): FileReport => ({ name, kind, lines, troubles, refused });
+      notes: readonly Note[] = [],
+      priced: readonly string[] = [],
+    ): FileReport => ({ name, kind, lines, troubles, refused, notes, priced });
     if (!isXlsx(bytes)) {
       const head = decode(bytes.subarray(0, 40_000));
       if (SettlementReader.looksRight(head)) {
@@ -172,15 +188,35 @@ export class ClientBook {
     if (keys.includes('month') && (keys.includes('spend') || keys.includes('total-spend'))) {
       const a = readAds(rows);
       if (a) {
-        for (const [month, row] of a.ads) this.ads.set(month, row);
-        return say('ads', rows.length - 1, [], a.refused);
+        // Another file for the same month adds its products. For the same product the newer counts.
+        const changed: string[] = [];
+        for (const [month, row] of a.ads) {
+          const old = this.ads.get(month) ?? new Map<string, Cents>();
+          for (const [sku, c] of row) {
+            if (old.has(sku) && old.get(sku) !== c) changed.push(`${sku}, ${month}`);
+            old.set(sku, c);
+          }
+          this.ads.set(month, old);
+        }
+        return say('ads', rows.length - 1, replaced(changed), a.refused);
       }
     }
     const b = readBatches(rows, this.settings.home);
     if (b) {
-      const mine = new Set(b.batches.map((x) => x.sku));
-      this.batches = [...this.batches.filter((x) => !mine.has(x.sku)), ...b.batches];
-      return say('batches', b.batches.length, [], b.refused);
+      // Deliveries of another month are added. The same product on the same day is a correction.
+      const mine = new Set(b.batches.map((x) => `${x.sku}|${x.day}`));
+      const old = this.batches.filter((x) => mine.has(`${x.sku}|${x.day}`));
+      const print = (x: Batch) => `${x.sku}|${x.day}|${x.units ?? ''}|${eachUnit(x)}`;
+      const same = new Set(b.batches.map(print));
+      this.batches = [...this.batches.filter((x) => !old.includes(x)), ...b.batches];
+      return say(
+        'batches',
+        b.batches.length,
+        replaced(old.filter((x) => !same.has(print(x))).map((x) => `${x.sku}, ${x.day}`)),
+        b.refused,
+        [],
+        [...new Set(b.batches.map((x) => x.sku))],
+      );
     }
     const s = readRows(name, rows);
     if (s.kind === 'feePreview') for (const r of s.fees) this.fees.set(r.sku, r);
@@ -188,7 +224,14 @@ export class ClientBook {
     if (s.kind === 'costs')
       for (const r of s.costs)
         if (r.cost !== null || !this.sheet.has(r.sku)) this.sheet.set(r.sku, r);
-    return say(s.kind, s.rows);
+    return say(
+      s.kind,
+      s.rows,
+      [],
+      [],
+      s.notes,
+      s.kind === 'costs' ? s.costs.filter((c) => c.cost !== null).map((c) => c.sku) : [],
+    );
   }
 
   /** The last day anything in the files happened. The engine has no clock. */
@@ -222,13 +265,20 @@ export class ClientBook {
     const months = byMonth(this.ledger, this.settings.home);
     const items = new Map<string, Item>();
     const products = new Map<string, ProductFacts>();
-    const resold = resoldShares(this.returned);
-    const batches: Batch[] = [...this.batches];
-    const withBatch = new Set(batches.map((b) => b.sku));
+    const resold =
+      this.returned.length > 0
+        ? resoldShares(this.returned, 5, returnLooks(this.ledger, this.returned, dayNumber(today)))
+        : new Map<string, number>();
     const skus = new Set<string>([
       ...[...months.cells.values()].flatMap((r) => [...r.keys()]),
       ...this.fees.keys(),
     ]);
+    this.names = namesOf(skus, this.fees, months);
+    // A sheet may call a product by its ASIN.
+    const batches: Batch[] = this.batches.map((b) =>
+      skus.has(b.sku) ? b : { ...b, sku: this.names(b.sku) ?? b.sku },
+    );
+    const withBatch = new Set(batches.map((b) => b.sku));
     for (const sku of skus) {
       const f = this.fees.get(sku);
       const s = this.stock.get(sku);
@@ -256,7 +306,7 @@ export class ClientBook {
         ...(resold.has(sku) ? { resold: resold.get(sku) } : {}),
       });
       if (withBatch.has(sku)) continue;
-      const typed = this.settings.costs[sku];
+      const typed = Object.hasOwn(this.settings.costs, sku) ? this.settings.costs[sku] : undefined;
       const each =
         typed !== undefined ? typed : (this.sheet.get(sku) ?? this.sheet.get(f?.asin ?? ''))?.cost;
       if (each !== null && each !== undefined)
@@ -288,7 +338,8 @@ export class ClientBook {
   }
   private bills(months: Months): Bill[] {
     const out: Bill[] = [];
-    for (const month of months.cells.keys()) {
+    this.strangers.length = 0;
+    for (const month of span(months)) {
       for (const b of this.settings.bills)
         if (b.from <= month && (b.to === null || month <= b.to))
           out.push({
@@ -303,31 +354,42 @@ export class ClientBook {
       const named = this.ads.get(month);
       if (!named) continue;
       // The report names products. What the payout charged beyond it was for the whole shop.
-      const sum = [...named.values()].reduce((a, x) => a + x, 0);
+      const exact = new Map<string, Cents>();
+      let lost = 0;
+      for (const [name, cents] of named) {
+        const sku = this.names(name);
+        if (sku === null) {
+          lost += cents;
+          this.strangers.push({ month, name, cents });
+        } else exact.set(sku, (exact.get(sku) ?? 0) + cents);
+      }
+      const sum = [...exact.values()].reduce((a, x) => a + x, 0);
       const charged = -months.pool
         .filter((p) => p.month === month && p.place === 'adverts')
         .reduce((a, p) => a + p.cents, 0);
+      const fromPayout = charged >= sum + lost;
       out.push({
         id: 'adverts',
         name: 'Adverts by product',
         month,
         cents: sum,
         keys: ['sales'],
-        exact: named,
+        exact,
         stays: false,
         loose: 0,
-        fromPayout: charged >= sum,
+        fromPayout,
       });
-      if (charged > sum)
+      const rest = Math.max(charged - sum, lost);
+      if (rest > 0)
         out.push({
           id: 'advertsRest',
           name: 'Adverts for the whole shop',
           month,
-          cents: charged - sum,
+          cents: rest,
           keys: ['sales', 'units'],
           stays: false,
           loose: 0.9,
-          fromPayout: true,
+          fromPayout,
         });
     }
     return out;
@@ -336,14 +398,21 @@ export class ClientBook {
     const { shop } = this.shop();
     return results(shop, month, asOf ?? shop.today);
   }
-  /** Months with sales, oldest first. The running one is the last. */
+  /**
+   * Every month from the first to the running one, oldest first. A month without sales is in it when
+   * something had to be paid. The newest ones are left out while all their sales are held back.
+   */
   months(): string[] {
     const { shop } = this.shop();
-    const all = [...shop.months.cells]
-      .filter(([, row]) => [...row.values()].some((c) => c.units > 0))
-      .map(([m]) => m)
-      .sort();
-    return all.filter((m) => m <= monthAfter(shop.today.slice(0, 7)));
+    const now = shop.today.slice(0, 7);
+    return span(shop.months).filter((m) => {
+      const row = shop.months.cells.get(m);
+      if (row && [...row.values()].some((c) => c.units > 0)) return m <= monthAfter(now);
+      if (m >= now) return false;
+      return (
+        (row?.size ?? 0) > 0 || allBills(shop, m, dayNumber(shop.today)).some((b) => b.cents !== 0)
+      );
+    });
   }
   looks(): { size: SizeLook[]; returns: ReturnLook[]; lost: LostLook[] } {
     const { items, shop } = this.shop();
@@ -368,6 +437,45 @@ export class ClientBook {
       lost: this.lostBytes ? (lostLooks(this.ledger, this.lostBytes) ?? []) : [],
     };
   }
+}
+const replaced = (list: readonly string[]): Trouble[] =>
+  list.length > 0 ? [{ what: 'replaced', count: list.length, example: list[0] ?? '' }] : [];
+/** All months between the first and the last line that counts. */
+function span(m: Months): string[] {
+  const all = [...m.cells.keys(), ...m.pool.map((p) => p.month)].sort();
+  const [first, last] = [all[0], all.at(-1)];
+  const out: string[] = [];
+  if (first && last) for (let x = first; x <= last; x = monthAfter(x)) out.push(x);
+  return out;
+}
+/** Which product does a sheet mean? Its SKU, the same in other letters, or its ASIN. */
+function namesOf(
+  skus: ReadonlySet<string>,
+  fees: ReadonlyMap<string, FeeRow>,
+  months: Months,
+): (name: string) => string | null {
+  const sold = new Map<string, number>();
+  for (const row of months.cells.values())
+    for (const c of row.values()) sold.set(c.sku, (sold.get(c.sku) ?? 0) + c.units);
+  const other = new Map<string, string | null>();
+  for (const sku of skus) {
+    const low = sku.trim().toLowerCase();
+    // Two SKUs that differ only by case stay two. Then the short way isn't safe.
+    other.set(low, other.has(low) ? null : sku);
+  }
+  const asins = new Map<string, string>();
+  for (const f of fees.values()) {
+    if (!f.asin) continue;
+    const at = f.asin.toLowerCase();
+    const best = asins.get(at);
+    // One ASIN can have several SKUs. The one that sells is meant.
+    if (best === undefined || (sold.get(f.sku) ?? 0) > (sold.get(best) ?? 0)) asins.set(at, f.sku);
+  }
+  return (name) => {
+    if (skus.has(name)) return name;
+    const low = name.trim().toLowerCase();
+    return other.get(low) ?? asins.get(low) ?? null;
+  };
 }
 /** The name under which a person's explanation of a line is kept. */
 export const lineName = (k: { transaction: string; type: string; line: string }): string =>

@@ -141,20 +141,35 @@ interface Work {
 }
 
 /** The results of all products for one month. */
+/** The name of the row that carries bills of a month in which nothing was sold. */
+export const THE_SHOP = '(the shop itself)';
+
 export function results(shop: Shop, month: string, asOf = shop.today): Result[] {
   const { months } = shop;
   const today = dayNumber(asOf);
   // Refunds are only seen up to the end of the last payout, however late it is today.
   const known = shop.paidUntil ? Math.min(today, dayNumber(shop.paidUntil) - 1) : today;
-  const row = months.cells.get(month);
-  if (!row) return [];
+  const bills = [...allBills(shop, month, today)].sort((a, b) =>
+    a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
+  );
+  const found = months.cells.get(month);
+  if (!found && bills.length === 0) return [];
+  const row = new Map<string, Cell>(found ?? []);
+  // A product can have cost money in a month without a single sale.
+  for (const b of bills)
+    for (const [sku, c] of b.exact ?? [])
+      if (c !== 0 && !row.has(sku)) row.set(sku, { sku, month, units: 0, returned: 0, by: {} });
+  // With no sales at all there is nothing to split a bill by. It still has to be paid.
+  if (bills.some((b) => !b.exact) && ![...row.values()].some((c) => c.units > 0))
+    row.set(THE_SHOP, { sku: THE_SHOP, month, units: 0, returned: 0, by: {} });
   const delay = learnDelay(
     [...months.sales.back.values()].flat().filter(([, on]) => on <= known),
     known,
   );
   const rate = shopRate(months, known, delay);
   const work: Work[] = [];
-  for (const cell of row.values()) {
+  // Always in the same order, so that the order of the files changes nothing.
+  for (const cell of [...row.values()].sort((a, b) => (a.sku < b.sku ? -1 : 1))) {
     const facts = shop.products.get(cell.sku);
     const printed: Partial<Record<Place, Micros>> = {};
     let sum = 0;
@@ -196,11 +211,10 @@ export function results(shop: Shop, month: string, asOf = shop.today): Result[] 
         units: cell.units,
         bulk: feet === null ? 0 : feet * cell.units,
         space: feet === null ? 0 : feet * (facts?.onShelf?.get(month) ?? cell.units),
-        equal: cell.units > 0 ? 1 : 0,
+        equal: cell.units > 0 || cell.sku === THE_SHOP ? 1 : 0,
       },
     });
   }
-  const bills = allBills(shop, month, today);
   const total = { sales: 0, units: 0, bulk: 0, space: 0, equal: 0 } as Record<Key, number>;
   for (const w of work) for (const k of Object.keys(total) as Key[]) total[k] += w.keys[k];
 
@@ -225,7 +239,9 @@ export function results(shop: Shop, month: string, asOf = shop.today): Result[] 
   });
 
   // Possible worlds. All products are drawn together, because what one doesn't pay another does.
-  const dice = chance(`${month}|${work.length}`);
+  // Every product has a chance of its own, so another product in the files doesn't move its range.
+  const dice = chance(month);
+  const own = work.map((w) => chance(`${month}|${w.cell.sku}`));
   const drawn = work.map(() => new Float64Array(DRAWS));
   const weights = new Float64Array(work.length);
   for (let d = 0; d < DRAWS; d++) {
@@ -237,10 +253,11 @@ export function results(shop: Shop, month: string, asOf = shop.today): Result[] 
       let sum = 0;
       for (let i = 0; i < work.length; i++) {
         const w = work[i] as Work;
+        const one = own[i] as (typeof own)[number];
         let x = 0;
         keys.forEach((k, j) => (x += ((pull[j] ?? 0) / all) * (w.keys[k] / total[k])));
         // A bill nobody can trace may have nothing at all to do with a product.
-        x *= bill.loose >= 0.5 && dice.next() < NOTHING ? 0 : Math.exp(bill.loose * dice.bell());
+        x *= bill.loose >= 0.5 && one.next() < NOTHING ? 0 : Math.exp(bill.loose * one.bell());
         weights[i] = x;
         sum += x;
       }
@@ -251,20 +268,19 @@ export function results(shop: Shop, month: string, asOf = shop.today): Result[] 
     });
     for (let i = 0; i < work.length; i++) {
       const w = work[i] as Work;
+      const one = own[i] as (typeof own)[number];
       const r = w.resold.known
         ? w.resold.best
-        : w.resold.low + (w.resold.high - w.resold.low) * between(dice.next(), dice.next());
+        : w.resold.low + (w.resold.high - w.resold.low) * between(one.next(), one.next());
       const more =
         w.forecast.exposureLeft > 0
-          ? dice.poisson(
-              (dice.gamma(w.forecast.shape) / w.forecast.scale) * w.forecast.exposureLeft,
-            )
+          ? one.poisson((one.gamma(w.forecast.shape) / w.forecast.scale) * w.forecast.exposureLeft)
           : 0;
       // Returned units go back to an unknown batch, bills are rounded. Small, and never quite zero.
-      const dust = (0.012 * (w.goods ?? 0) + 0.003 * Math.abs(w.sum)) * dice.bell();
+      const dust = (0.012 * (w.goods ?? 0) + 0.003 * Math.abs(w.sum)) * one.bell();
       const wrong =
         w.cost.guessed > 0
-          ? (w.goods ?? 0) * (w.cost.guessed / Math.max(1, w.cost.known)) * 0.12 * dice.bell()
+          ? (w.goods ?? 0) * (w.cost.guessed / Math.max(1, w.cost.known)) * 0.12 * one.bell()
           : 0;
       (drawn[i] as Float64Array)[d]! +=
         r * w.unitCost * (w.cell.returned + more) - more * w.perReturn - wrong + dust;
@@ -402,7 +418,6 @@ function press(
   return { worst, luckiest, reasons };
 }
 
-/** The pool of the files and the owner's own bills, as bills of one month. */
 /** Days before the end of a payout on which some sales may still be held back. */
 const HOLD = 12;
 export interface Seen {
@@ -434,7 +449,20 @@ export function seenSales(shop: Shop, month: string): Seen {
   if (!shop.paidUntil) return all;
   const end = dayNumber(shop.paidUntil);
   const sure = end - HOLD;
-  if (last <= sure || units === 0) return all;
+  if (last <= sure) return all;
+  if (units === 0) {
+    // Everything of this month is still held back, so none of its bills count yet.
+    const from = Math.max(sure - 27, Math.min(...daily.keys(), sure));
+    const before = sum(from, sure);
+    if (before === 0 || first <= sure) return all;
+    const each = before / Math.max(1, sure - from + 1);
+    return {
+      units,
+      held: each * Math.max(0, Math.min(last, end - 1) - first + 1),
+      soFar: 0,
+      ofMonth: 0,
+    };
+  }
   const start = Math.max(sure - 27, Math.min(...daily.keys()));
   const days = sure - start + 1;
   if (days < 10) return all;
@@ -491,11 +519,18 @@ export function allBills(shop: Shop, month: string, today: number): Bill[] {
       ...b,
       whole: b.cents,
       cents: Math.round(b.cents * part),
-      ...(b.exact
-        ? { exact: new Map([...b.exact].map(([sku, c]) => [sku, Math.round(c * part)])) }
-        : {}),
+      ...(b.exact ? { exact: cut(b.exact, Math.round(b.cents * part)) } : {}),
     };
   });
+}
+/** Exact shares made smaller together, so that they still add up to the bill. */
+function cut(exact: ReadonlyMap<string, Cents>, cents: Cents): Map<string, Cents> {
+  const names = [...exact.keys()];
+  const parts = shareOut(
+    cents,
+    [...exact.values()].map((c) => Math.max(0, c)),
+  );
+  return new Map(names.map((n, i) => [n, parts?.[i] ?? 0]));
 }
 function wholeBills(shop: Shop, month: string, today: number): Bill[] {
   const out: Bill[] = shop.bills.filter((b) => b.month === month);
@@ -512,7 +547,8 @@ function wholeBills(shop: Shop, month: string, today: number): Bill[] {
     const cents = shop.months.pool
       .filter((p) => p.month === month && p.place === place)
       .reduce((a, p) => a + p.cents, 0);
-    if (cents < 0)
+    // A credit is a bill below zero. It is shared in the same way.
+    if (cents !== 0)
       out.push({ id, name, month, cents: -cents, keys, stays, loose, fromPayout: true });
   };
   fromPool('shelf', 'shelf', 'Storage at Amazon', ['space', 'bulk', 'units'], 0.12, false);
@@ -522,6 +558,18 @@ function wholeBills(shop: Shop, month: string, today: number): Bill[] {
   fromPool('inbound', 'inbound', 'Sending stock in', ['bulk', 'units'], 0.25, false);
   fromPool('deals', 'deals', 'Deals and coupons', ['sales', 'units'], 0.5, false);
   fromPool('removal', 'removal', 'Taking stock back', ['units', 'bulk'], 0.7, false);
+  // Whatever else came without a product still belongs to the month.
+  fromPool('price', 'price', 'Sales without a product', ['sales', 'units'], 0.9, false);
+  fromPool('extras', 'extras', 'Shipping paid by customers', ['units', 'sales'], 0.9, false);
+  fromPool('discount', 'discount', 'Discounts', ['sales', 'units'], 0.9, false);
+  fromPool('refund', 'refund', 'Refunds without a product', ['sales', 'units'], 0.9, false);
+  fromPool('commission', 'commission', 'Fees without a product', ['sales', 'units'], 0.9, false);
+  fromPool('kept', 'kept', 'Commission kept on refunds', ['sales', 'units'], 0.9, false);
+  fromPool('delivery', 'delivery', 'Delivery without a product', ['units', 'bulk'], 0.9, false);
+  fromPool('returnsFee', 'returnsFee', 'Handling of returns', ['units', 'sales'], 0.9, false);
+  fromPool('lowStock', 'lowStock', 'Fee for running low', ['units', 'sales'], 0.9, false);
+  fromPool('madeGood', 'madeGood', 'Paid back by Amazon', ['units', 'sales'], 0.9, false);
+  fromPool('exchange', 'exchange', 'Exchange', ['sales', 'units'], 0.9, false);
   for (const [place, id, name, keys, loose] of [
     ['shelf', 'shelf', 'Storage at Amazon', ['space', 'bulk', 'units'], 0.12],
     ['adverts', 'adverts', 'Adverts', ['sales', 'units'], 0.55],

@@ -1,7 +1,7 @@
 import { useSignal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
-import { sentences } from '@pennytold/engine';
+import { sentences, termsFor } from '@pennytold/engine';
 import type * as e from '@pennytold/engine';
 import { many, usd, whole as money } from '../words.ts';
 import { change, download, month, open, view } from './state.ts';
@@ -61,7 +61,7 @@ export function LetterView(): JSX.Element {
       ship:
         v && mix && v.sales > 0
           ? {
-              label: `${monthName(l.month)}: what each $20 of sales had to carry`,
+              label: `${monthName(l.month)}: what $20 of sales carried`,
               price: 2000,
               share: v.total.best / v.sales,
               loads: (['measured', 'shared', 'assumed'] as const).map((kind) => ({
@@ -173,6 +173,7 @@ export function LetterView(): JSX.Element {
           <button type="button" class="btn" onClick={() => void send()}>
             Save it as a page
           </button>
+          {l.fee ? <Sent f={l.fee} /> : null}
           <p class="small">
             One file that opens in any browser and prints well. Read it first, then send it
             yourself.
@@ -181,6 +182,38 @@ export function LetterView(): JSX.Element {
         <Agreement names={names.value} />
       </div>
     </section>
+  );
+}
+/** Remembers the fee that was sent, so that a later change can be settled once. */
+function Sent({ f }: { f: e.FeeCalculation }): JSX.Element {
+  const o = open.value;
+  const b = o?.stored.billed[f.month];
+  if (b)
+    return (
+      <p class="since">
+        Sent on {b.on} with a fee of {usd(m(b.fee))}. If {monthName(f.month)} changes, the
+        difference goes into the next fee.
+      </p>
+    );
+  return (
+    <button
+      type="button"
+      class="btn quiet"
+      onClick={() =>
+        void change({
+          billed: {
+            ...o?.stored.billed,
+            [f.month]: {
+              fee: f.fee,
+              on: new Date().toLocaleDateString('sv-SE'),
+              settled: Object.fromEntries(f.corrections.map((c) => [c.month, c.cents])),
+            },
+          },
+        })
+      }
+    >
+      I have sent it
+    </button>
   );
 }
 const STEPS: Readonly<Record<string, string>> = {
@@ -220,6 +253,23 @@ function Fee({
           </span>
           <span class="num">{usd(m(f.fee))}</span>
         </li>
+        {f.corrections.map((c) => (
+          <li key={c.month}>
+            <span>{monthName(c.month)} changed after its fee was sent</span>
+            <span class="num">
+              {c.cents > 0 ? '+' : ''}
+              {usd(m(c.cents))}
+            </span>
+          </li>
+        ))}
+        {f.corrections.length > 0 ? (
+          <li class="all">
+            <span>To pay</span>
+            <span class="num">
+              {usd(m(f.fee + f.corrections.reduce((a, c) => a + c.cents, 0)))}
+            </span>
+          </li>
+        ) : null}
       </ul>
     </div>
   );
@@ -229,10 +279,7 @@ function Fee({
 function Agreement({ names }: { names: readonly { id: string; name: string }[] }): JSX.Element {
   const o = open.value;
   const all = o?.stored.terms ?? [];
-  const now = [...all]
-    .filter((t) => t.from <= month.value)
-    .sort((a, b) => a.version - b.version)
-    .at(-1);
+  const now = termsFor(all, month.value) ?? undefined;
   const editing = useSignal(false);
   const t = useSignal<e.Terms>(
     now ?? {

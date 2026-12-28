@@ -116,6 +116,8 @@ export interface StoredFile {
   readonly name: string;
   readonly added: string;
   readonly size: number;
+  /** Files are read again in the order they came, because a newer sheet corrects an older one. */
+  readonly at?: number;
 }
 
 export class WrongPassphrase extends Error {}
@@ -207,6 +209,7 @@ export class Vault {
 
 export class Client {
   readonly id: string;
+  private last = 0;
   private readonly db: IDBDatabase;
   private readonly key: CryptoKey;
   constructor(id: string, db: IDBDatabase, key: CryptoKey) {
@@ -225,7 +228,8 @@ export class Client {
       .slice(0, 16)
       .map((x) => x.toString(16).padStart(2, '0'))
       .join('');
-    const file: StoredFile = { id, name, added: today, size: data.length };
+    this.last = Math.max(this.last + 1, Date.now());
+    const file: StoredFile = { id, name, added: today, size: data.length, at: this.last };
     if (await get(this.db, 'files', id)) return { file, isNew: false };
     const [about, body] = await Promise.all([
       seal(this.key, `about:${id}`, text.encode(JSON.stringify(file))),
@@ -248,7 +252,7 @@ export class Client {
           ) as StoredFile,
       ),
     );
-    return list.sort((a, b) => a.name.localeCompare(b.name));
+    return list.sort((a, b) => (a.at ?? 0) - (b.at ?? 0) || a.name.localeCompare(b.name));
   }
   async file(id: string): Promise<Uint8Array<ArrayBuffer>> {
     const row = await get<{ body: Sealed }>(this.db, 'files', id);

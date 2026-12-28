@@ -53,7 +53,7 @@ export function costOfSales(
 ): CostOfSales {
   const mine = batches
     .filter((b) => b.sku === sku)
-    .sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+    .sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : eachUnit(a) - eachUnit(b)));
   const first = dayNumber(`${month}-01`);
   const last = Math.min(until, first + daysIn(month) - 1);
   const days = [...(sales.sold.get(sku) ?? [])]

@@ -49,6 +49,12 @@ export interface MonthView {
   readonly movers: readonly { readonly sku: string; readonly name: string; readonly by: Micros }[];
 }
 export interface Overview {
+  /** Names in the advert report that are no product here. */
+  readonly strangers: readonly {
+    readonly month: string;
+    readonly name: string;
+    readonly cents: number;
+  }[];
   /** The month to show first. */
   readonly first: string;
   /** Every month at a glance. */
@@ -114,6 +120,8 @@ export interface Stored {
   readonly snapshots: Readonly<Record<string, e.Snapshot>>;
   /** What was paid out of the bank in a month, in cents. Nobody's file says it. */
   readonly paid: Readonly<Record<string, e.Bought>>;
+  /** Fees that were sent to the client, by month. */
+  readonly billed: Readonly<Record<string, e.Billed>>;
 }
 export interface Summary {
   readonly month: string;
@@ -161,6 +169,7 @@ class Desk {
     terms: [],
     snapshots: {},
     paid: {},
+    billed: {},
   };
   private readonly memo = new Map<string, e.Result[]>();
 
@@ -173,6 +182,7 @@ class Desk {
     return list;
   }
   private name(sku: string): string {
+    if (sku === e.THE_SHOP) return 'The shop itself';
     return this.book.shop().items.get(sku)?.name ?? sku;
   }
 
@@ -227,6 +237,7 @@ class Desk {
     if (b.ledger.size === 0)
       return {
         today: '',
+        strangers: [],
         first: '',
         convoy: [],
         months: [],
@@ -267,6 +278,7 @@ class Desk {
       currencies: b.currencies,
       reports: b.reports,
       gaps: b.gaps(),
+      strangers: [...b.strangers],
       unknown: shop.months.unknown,
       payouts: b.ledger.payouts,
       lines: b.ledger.size,
@@ -316,7 +328,10 @@ class Desk {
       : null;
     return {
       month,
-      rows: list.filter((r) => r.units > 0).map((r) => this.row(r)),
+      // A product without a sale can still have cost something, and it is in the sum above the list.
+      rows: list
+        .filter((r) => r.units > 0 || Math.abs(r.left?.best ?? 0) >= 5_000)
+        .map((r) => this.row(r)),
       total: e.together(list),
       snapshot: snap,
       finished: {
@@ -579,7 +594,7 @@ class Desk {
   looks(): ReturnType<e.ClientBook['looks']> {
     return this.book.looks();
   }
-  fee(month: string): e.FeeCalculation | null {
+  private feeOf(month: string): e.FeeCalculation | null {
     const t = e.termsFor(this.stored.terms, month);
     if (!t) return null;
     // A loss is carried from month to month under the terms of each month.
@@ -591,11 +606,23 @@ class Desk {
     }
     return e.agreedFee(t, month, this.results(month), carried);
   }
+  fee(month: string): e.FeeCalculation | null {
+    const f = this.feeOf(month);
+    return (
+      f && {
+        ...f,
+        corrections: e.corrections(this.stored.billed, month, (m) => this.feeOf(m)?.fee ?? 0),
+      }
+    );
+  }
   billNames(): readonly { id: string; name: string }[] {
     const { shop } = this.book.shop();
     const all = new Map<string, string>();
     for (const m of this.book.months())
-      for (const b of e.allBills(shop, m, e.dayNumber(shop.today))) all.set(b.id, b.name);
+      for (const b of e.allBills(shop, m, e.dayNumber(shop.today)))
+        // Named adverts and those for the whole shop are one bill in an agreement.
+        if (b.id === 'adverts' || b.id === 'advertsRest') all.set('adverts', 'Adverts');
+        else all.set(b.id, b.name);
     return [...all].map(([id, name]) => ({ id, name }));
   }
   letter(month: string, question: Record<string, string>): e.Letter {
@@ -605,7 +632,10 @@ class Desk {
     return e.letter({
       month,
       results: list,
-      names: new Map([...this.book.shop().items].map(([sku, i]) => [sku, i.name])),
+      names: new Map([
+        ...[...this.book.shop().items].map(([sku, i]) => [sku, i.name] as const),
+        [e.THE_SHOP, 'Bills of a month without sales'] as const,
+      ]),
       now: e.snapshot(list, month, shop.today),
       last: this.book.months().includes(before)
         ? e.snapshot(this.results(before), before, shop.today)
@@ -620,15 +650,23 @@ class Desk {
       .flatMap((p) => e.entriesFor(this.book.ledger, p))
       .map((x) => ({ ...x, balanced: e.balanced(x) }));
   }
-  file(kind: 'quickbooks' | 'xero' | 'adLimits' | 'suppliers', month: string): string {
+  /** Journals are for one currency. Two in one file would be added up by the bookkeeping. */
+  file(
+    kind: 'quickbooks' | 'xero' | 'adLimits' | 'suppliers',
+    month: string,
+    currency: string,
+  ): string {
     const entries = () =>
-      this.book.ledger.payouts.flatMap((p) => e.entriesFor(this.book.ledger, p));
+      this.book.ledger.payouts
+        .filter((p) => p.currency === currency)
+        .flatMap((p) => e.entriesFor(this.book.ledger, p));
     if (kind === 'quickbooks') return e.quickBooksFile(entries());
     if (kind === 'xero') return e.xeroFile(entries());
     if (kind === 'adLimits') return e.adLimitFile(this.results(month));
-    return e.supplierFile(
-      this.results(month),
-      (sku) => this.stored.settings.suppliers[sku] ?? null,
+    return e.supplierFile(this.results(month), (sku) =>
+      Object.hasOwn(this.stored.settings.suppliers, sku)
+        ? (this.stored.settings.suppliers[sku] ?? null)
+        : null,
     );
   }
   lookBacks(): readonly { decision: e.Decision; looks: e.LookBack[] }[] {

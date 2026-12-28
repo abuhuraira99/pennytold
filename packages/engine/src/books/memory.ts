@@ -36,11 +36,19 @@ export function snapshot(list: readonly Result[], month: string, takenOn: string
     bills: -c((r) => r.shares.reduce((a, s) => a + s.best, 0)),
     expected: -c((r) => r.toCome),
   };
+  // The parts are rounded one by one. The odd cent goes to the largest, so that the sum is the
+  // profit every other page shows.
+  const profit = c((r) => r.left?.best ?? 0);
+  const off = profit - PARTS.reduce((a, p) => a + parts[p], 0);
+  if (off !== 0) {
+    const largest = PARTS.reduce((a, p) => (Math.abs(parts[p]) > Math.abs(parts[a]) ? p : a));
+    parts[largest] += off;
+  }
   return {
     month,
     takenOn,
     parts,
-    profit: PARTS.reduce((a, p) => a + parts[p], 0),
+    profit,
     returned: known.reduce((a, r) => a + r.returns.arrived, 0),
     units: known.reduce((a, r) => a + r.units, 0),
     withoutCost: list.filter((r) => r.left === null).map((r) => r.sku),

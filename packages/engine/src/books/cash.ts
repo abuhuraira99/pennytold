@@ -24,6 +24,7 @@ export interface Step {
     | 'notUnderstood'
     | 'goodsBack'
     | 'costMissing'
+    | 'mismatch'
     | 'rounding';
   readonly cents: Cents;
 }
@@ -108,6 +109,9 @@ export function whereIsIt(
     { id: 'billsLater', cents: paid.bills - ownBills },
     { id: 'costMissing', cents: -unpriced },
   ];
+  // A payout that doesn't add up is its own piece, and never called rounding.
+  const mismatch = inBank - paidLines;
+  if (mismatch !== 0) steps.push({ id: 'mismatch', cents: -mismatch });
   const explained = bank + steps.reduce((a, s) => a + s.cents, 0);
   if (explained !== profit) steps.push({ id: 'rounding', cents: profit - explained });
   return {

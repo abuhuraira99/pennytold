@@ -52,7 +52,9 @@ export type Trouble =
     }
   | { readonly what: 'gap'; readonly from: string; readonly to: string }
   | { readonly what: 'overlap'; readonly from: string; readonly to: string }
-  | { readonly what: 'empty' };
+  | { readonly what: 'empty' }
+  /** A newer file gave another figure for the same thing, and the newer one counts. */
+  | { readonly what: 'replaced'; readonly count: number; readonly example: string };
 
 const DIGITS: Readonly<Record<string, number>> = { JPY: 0, KRW: 0, CLP: 0, VND: 0 };
 export const minorDigits = (currency: string): number => DIGITS[currency] ?? 2;
@@ -106,7 +108,7 @@ export function toMinor(
     const other = mark === 'point' ? comma : point;
     const alone = s.indexOf(s[at] ?? '') === at;
     // "1,234" could be both. Three digits after a lone sign are thousands, unless the file said otherwise.
-    const thousands = tail === 3 && other < 0 && decimals !== mark;
+    const thousands = tail === 3 && other < 0 && decimals !== mark && !/^0/.test(s);
     if (thousands || !alone) {
       if (!alone && other >= 0) return null;
       whole = s;
@@ -193,7 +195,7 @@ export class SettlementReader {
   private last: Open | null = null;
   private stopped = false;
   private readonly kinds = new Map<string, { t: string; a: string; id: number }[]>();
-  private lastDay = '';
+  private lastDay: string | null = null;
   private lastDayNumber = 0;
 
   constructor(ledger: Ledger, file: string) {
@@ -282,7 +284,7 @@ export class SettlementReader {
       list.push({ t, a, id: kind });
     }
     const when = get(c.day) || get(c.time);
-    if (when !== this.lastDay) {
+    if (when !== this.lastDay || when === '') {
       const n = toDay(when);
       if (n === null && when !== '')
         this.troubles.push({ what: 'badDate', row: this.row, text: when });

@@ -40,6 +40,7 @@ const EMPTY: Stored = {
   terms: [],
   snapshots: {},
   paid: {},
+  billed: {},
 };
 
 const loose = new Map<string, Loose>();
@@ -264,6 +265,13 @@ export async function addFiles(files: Iterable<File>): Promise<void> {
     );
     if (open.value?.id !== o.id) return;
     open.value = { ...open.value, over: r.overview };
+    // A newer sheet corrects what was typed before.
+    const priced = new Set(r.reports.flatMap((x) => x.priced));
+    const costs = open.value.stored.settings.costs;
+    if (Object.keys(costs).some((s) => priced.has(s)))
+      await settle({
+        costs: Object.fromEntries(Object.entries(costs).filter(([s]) => !priced.has(s))),
+      });
     if (r.foreign.length > 0) foreign.value = { files: r.foreign, names };
     await showMonth(r.overview.months.includes(month.value) ? month.value : lastWhole.value);
     void remember();

@@ -1,4 +1,4 @@
-import type { Micros } from '../money.ts';
+import type { Cents, Micros } from '../money.ts';
 import type { Result } from './results.ts';
 
 /**
@@ -55,7 +55,8 @@ export function sentences(t: Terms, billName: (id: string) => string): string[] 
       : 'No shared bills are taken off.',
     t.expectedReturns
       ? 'Returns that will probably still come are taken off now and corrected when they arrive.'
-      : 'Only returns that have arrived are taken off. Later ones count in the month they arrive.',
+      : 'Only returns that have arrived are taken off. Later ones are settled in a later fee.',
+    'When a month changes after its fee was sent, the difference is added to or taken off the next fee.',
     t.withoutCost === 'wait'
       ? 'While a product has no cost, the fee waits.'
       : 'A product without a cost is left out and listed.',
@@ -84,6 +85,8 @@ export interface FeeCalculation {
   readonly waitsFor: readonly string[];
   readonly leftOut: readonly string[];
   readonly carriesOn: number;
+  /** Older months whose fee changed after it was sent. */
+  readonly corrections: readonly { readonly month: string; readonly cents: Cents }[];
 }
 /** Every step in whole cents, so that a client can add them up on paper. `carried` is a loss from before, zero or less. */
 export function agreedFee(
@@ -112,7 +115,9 @@ export function agreedFee(
   ];
   if (t.goods) steps.push({ id: 'goods', cents: -cents((r) => (r.goods ?? 0) - r.goodsBack) });
   for (const id of t.bills) {
-    const c = cents((r) => r.shares.find((s) => s.bill.id === id)?.best ?? 0);
+    // Adverts that a report names and those for the whole shop are one bill to the two who agreed.
+    const covers = (x: string) => x === id || (id === 'adverts' && x === 'advertsRest');
+    const c = cents((r) => r.shares.reduce((a, s) => a + (covers(s.bill.id) ? s.best : 0), 0));
     if (c !== 0) steps.push({ id: `bill:${id}`, cents: -c });
   }
   if (t.expectedReturns) {
@@ -135,5 +140,33 @@ export function agreedFee(
     waitsFor: waits,
     leftOut: t.withoutCost === 'leaveOut' ? missing : [],
     carriesOn: t.carryLoss && profit < 0 ? profit : 0,
+    corrections: [],
   };
+}
+
+/** What was sent to the client for a month: the fee of that day, and which older months it settled. */
+export interface Billed {
+  readonly fee: Cents;
+  readonly on: string;
+  readonly settled: Readonly<Record<string, Cents>>;
+}
+/**
+ * Months whose fee was sent and has changed since. Each difference is settled once, in the next fee
+ * that is sent.
+ */
+export function corrections(
+  billed: Readonly<Record<string, Billed>>,
+  month: string,
+  feeNow: (month: string) => Cents,
+): { month: string; cents: Cents }[] {
+  const out: { month: string; cents: Cents }[] = [];
+  for (const m of Object.keys(billed).sort()) {
+    if (m >= month) continue;
+    const settled = Object.entries(billed)
+      .filter(([x]) => x > m && x < month)
+      .reduce((a, [, b]) => a + (b.settled[m] ?? 0), 0);
+    const cents = feeNow(m) - (billed[m]?.fee ?? 0) - settled;
+    if (cents !== 0) out.push({ month: m, cents });
+  }
+  return out;
 }

@@ -1,4 +1,5 @@
 import type { Cents } from '../money.ts';
+import { minorDigits } from './amazon.ts';
 import { dayNumber, dayText, type Ledger, type Payout } from './ledger.ts';
 import { monthAfter, monthOf } from './months.ts';
 import type { Place } from './places.ts';
@@ -148,7 +149,11 @@ export const ACCOUNTS: AccountNames = {
 };
 const cell = (s: string) =>
   /[",\n]/.test(s) || /^[=+\-@]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-const amount = (c: Cents) => (c / 100).toFixed(2);
+/** Yen have no cents, so 5000 stays 5000. */
+const amount = (c: Cents, currency: string) => {
+  const digits = minorDigits(currency);
+  return (c / 10 ** digits).toFixed(digits);
+};
 const us = (day: string) => `${day.slice(5, 7)}/${day.slice(8, 10)}/${day.slice(0, 4)}`;
 
 /** Journal lines for QuickBooks Online: debits and credits in their own columns. */
@@ -161,9 +166,9 @@ export function quickBooksFile(entries: readonly Entry[], names: AccountNames = 
           `PT-${e.payout}-${i + 1}`,
           us(e.day),
           cell(names[l.account].name),
-          l.debit ? amount(l.debit) : '',
-          l.credit ? amount(l.credit) : '',
-          cell(`Amazon payout ${e.payout}, ${e.month}`),
+          l.debit ? amount(l.debit, e.currency) : '',
+          l.credit ? amount(l.credit, e.currency) : '',
+          cell(`Amazon payout ${e.payout}, ${e.month}, ${e.currency}`),
         ].join(','),
       );
   });
@@ -178,12 +183,12 @@ export function xeroFile(entries: readonly Entry[], names: AccountNames = ACCOUN
     for (const l of e.lines)
       rows.push(
         [
-          cell(`Amazon payout ${e.payout}, ${e.month}, ${e.what}`),
+          cell(`Amazon payout ${e.payout}, ${e.month}, ${e.what}, ${e.currency}`),
           e.day,
           cell(names[l.account].name),
           names[l.account].code,
           'Tax Exempt',
-          amount(l.debit - l.credit),
+          amount(l.debit - l.credit, e.currency),
           '',
           '',
           '',
