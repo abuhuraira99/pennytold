@@ -174,6 +174,26 @@ test('bills nobody spoke of, a drop on the door, and one count for several bills
   await expect(page.getByRole('note')).toHaveCount(0);
 });
 
+test('everything is where it belongs, with six months and with nine', async ({ page }) => {
+  const box = async (sel: string) => (await page.locator(sel).first().boundingBox())!;
+  for (const id of ['little-harbour', 'north-shelf']) {
+    await openSample(page, id);
+    const [months, find, list] = [
+      await box('.convoy'),
+      await box('.find input'),
+      await box('.book'),
+    ];
+    expect(months.y + months.height).toBeLessThanOrEqual(find.y + 1);
+    expect(find.y + find.height).toBeLessThanOrEqual(list.y + 1);
+    await tab(page, 'Letter').click();
+    await expect(page.locator('.letter h1')).toBeVisible();
+    const [letter, side] = [await box('.letter'), await box('.letter-side')];
+    expect(letter.x).toBeLessThan(60);
+    expect(letter.width).toBeGreaterThan(side.width);
+    expect(side.x).toBeGreaterThan(letter.x + letter.width);
+  }
+});
+
 test('the same bill typed twice gives the same range twice', async ({ page }) => {
   const seen: string[] = [];
   for (let i = 0; i < 2; i++) {

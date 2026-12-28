@@ -65,7 +65,7 @@ export function Cash(): JSX.Element {
   }
   rows.push({
     id: 'bank',
-    label: told ? 'Stayed in the bank' : 'Amazon paid out',
+    label: !told ? 'Amazon paid out' : w.bank >= 0 ? 'Stayed in the bank' : 'Taken out of the bank',
     says: told
       ? `${usd(m(w.deposits))} of payouts, less ${usd(m(w.paidStock))} for goods and ${usd(m(w.paidBills))} for bills.`
       : `What reached the bank in ${monthName(month.value)}.`,

@@ -373,7 +373,7 @@ function Convoy(): JSX.Element | null {
   const most = Math.max(...c.map((m) => (m.sales ? Math.abs(m.best / m.sales) : 0)), 0.01);
   const part = (m: (typeof c)[number], x: number) => (m.sales ? (x / m.sales / most) * 0.24 : 0);
   return (
-    <>
+    <div class="months-line">
       <div class="convoy" role="group" aria-label="Month">
         {c.map((m) => (
           <button
@@ -401,7 +401,7 @@ function Convoy(): JSX.Element | null {
         ))}
       </div>
       <OtherMonths />
-    </>
+    </div>
   );
 }
 

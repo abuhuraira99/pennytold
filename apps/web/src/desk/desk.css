@@ -701,7 +701,7 @@
 .cash {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.cash > .pills,
+.cash > .month-row,
 .cash > .page-say,
 .cash > .fall {
   grid-column: 1 / -1;
@@ -799,7 +799,7 @@
 .letter-page {
   grid-template-columns: minmax(0, 1fr) 380px;
 }
-.letter-page > .pills {
+.letter-page > .month-row {
   grid-column: 1 / -1;
 }
 .letter {
@@ -1662,5 +1662,28 @@ details p {
 @media (max-width: 760px) {
   .history .convoy {
     flex-wrap: nowrap;
+  }
+}
+.month-row,
+.months-line {
+  grid-column: 1 / -1;
+}
+.months-line {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+}
+.months-line .convoy {
+  flex: 1 1 0;
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .months-line {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .months-line .convoy {
+    flex: none;
   }
 }
