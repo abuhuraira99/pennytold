@@ -35,6 +35,11 @@ export interface Bill {
   readonly fromPayout?: boolean | undefined;
   /** The bill hasn't come yet and this is what it will probably be. */
   readonly expected?: boolean | undefined;
+  /**
+   * The whole bill, when `cents` is only the part that belongs to the sales in the files. The rest
+   * waits for the sales that are still held back.
+   */
+  readonly whole?: Cents | undefined;
 }
 
 export interface ProductFacts {
@@ -53,6 +58,11 @@ export interface Shop {
   readonly bills: readonly Bill[];
   /** What the files know up to. */
   readonly today: string;
+  /**
+   * The end of the last payout. Amazon lets go of the money for a sale about a week after it was
+   * delivered, so the newest sales are missing from the files. Left out, nothing is held back.
+   */
+  readonly paidUntil?: string | undefined;
 }
 
 /** Something nobody measured, with its likely limits. */
@@ -134,13 +144,15 @@ interface Work {
 export function results(shop: Shop, month: string, asOf = shop.today): Result[] {
   const { months } = shop;
   const today = dayNumber(asOf);
+  // Refunds are only seen up to the end of the last payout, however late it is today.
+  const known = shop.paidUntil ? Math.min(today, dayNumber(shop.paidUntil) - 1) : today;
   const row = months.cells.get(month);
   if (!row) return [];
   const delay = learnDelay(
-    [...months.sales.back.values()].flat().filter(([, on]) => on <= today),
-    today,
+    [...months.sales.back.values()].flat().filter(([, on]) => on <= known),
+    known,
   );
-  const rate = shopRate(months, today, delay);
+  const rate = shopRate(months, known, delay);
   const work: Work[] = [];
   for (const cell of row.values()) {
     const facts = shop.products.get(cell.sku);
@@ -150,14 +162,21 @@ export function results(shop: Shop, month: string, asOf = shop.today): Result[] 
       printed[place] = toMicros(cents);
       sum += toMicros(cents);
     }
-    const cost = costOfSales(shop.batches, months.sales, cell.sku, month, today);
-    const forecast = forecastReturns(months, cell.sku, month, today, delay, rate);
+    const cost = costOfSales(
+      shop.batches,
+      months.sales,
+      cell.sku,
+      month,
+      today,
+      facts?.resold ?? RESOLD.best,
+    );
+    const forecast = forecastReturns(months, cell.sku, month, known, delay, rate);
     const units = Math.max(1, cell.units);
     const price = (printed.price ?? 0) / units;
     // Commission of units that came back was returned, so use the part per kept unit.
     const keptUnits = Math.max(1, cell.units - cell.returned);
     const commission = -(printed.commission ?? 0) / keptUnits;
-    const known = facts?.resold;
+    const sellable = facts?.resold;
     const feet = facts?.cubicFeet ?? null;
     work.push({
       cell,
@@ -169,8 +188,8 @@ export function results(shop: Shop, month: string, asOf = shop.today): Result[] 
       unitCost: cost.known > 0 ? cost.total / cost.known : 0,
       perReturn: price - commission + Math.min(commission * 0.2, 5_000_000),
       resold:
-        known !== undefined
-          ? { best: known, low: known, high: known, known: true }
+        sellable !== undefined
+          ? { best: sellable, low: sellable, high: sellable, known: true }
           : { ...RESOLD, known: false },
       keys: {
         sales: Math.max(0, cell.by.price ?? 0),
@@ -384,7 +403,81 @@ function press(
 }
 
 /** The pool of the files and the owner's own bills, as bills of one month. */
+/** Days before the end of a payout on which some sales may still be held back. */
+const HOLD = 12;
+export interface Seen {
+  /** Units of the month that are in the files. */
+  readonly units: number;
+  /** Units that were probably sold and aren't in any file yet, up to the last payout. */
+  readonly held: number;
+  /** The seen part of the sales up to the last payout, and of the whole month. 0 to 1. */
+  readonly soFar: number;
+  readonly ofMonth: number;
+}
+/**
+ * How much of a month's sales can be seen? The pace of the four weeks before the held days says how
+ * many there should be. When nothing is missing, or it can't be told, everything is seen.
+ */
+export function seenSales(shop: Shop, month: string): Seen {
+  const first = dayNumber(`${month}-01`);
+  const last = first + daysIn(month) - 1;
+  const daily = new Map<number, number>();
+  for (const days of shop.months.sales.sold.values())
+    for (const [d, n] of days) daily.set(d, (daily.get(d) ?? 0) + n);
+  const sum = (a: number, z: number) => {
+    let s = 0;
+    for (let d = a; d <= z; d++) s += daily.get(d) ?? 0;
+    return s;
+  };
+  const units = sum(first, last);
+  const all: Seen = { units, held: 0, soFar: 1, ofMonth: 1 };
+  if (!shop.paidUntil) return all;
+  const end = dayNumber(shop.paidUntil);
+  const sure = end - HOLD;
+  if (last <= sure || units === 0) return all;
+  const start = Math.max(sure - 27, Math.min(...daily.keys()));
+  const days = sure - start + 1;
+  if (days < 10) return all;
+  const pace = sum(start, sure) / days;
+  const open = Math.max(first, sure + 1);
+  const until = Math.min(last, end - 1);
+  const should = pace * Math.max(0, until - open + 1);
+  const here = sum(open, until);
+  const missing = should - here;
+  // A slow week isn't a held week. It has to be more than chance.
+  const held = missing > Math.max(2 * Math.sqrt(should), 0.08 * should) ? missing : 0;
+  const later = pace * Math.max(0, last - Math.max(until, open - 1));
+  return {
+    units,
+    held,
+    soFar: units / (units + held),
+    ofMonth: units / (units + held + later),
+  };
+}
+
+/**
+ * The bills of a month. While sales are held back, each bill counts with the part that belongs to
+ * the sales in the files, or the few that are here would carry everything.
+ */
 export function allBills(shop: Shop, month: string, today: number): Bill[] {
+  const bills = wholeBills(shop, month, today);
+  const seen = seenSales(shop, month);
+  if (seen.ofMonth === 1) return bills;
+  return bills.map((b) => {
+    // Adverts and fees in a payout run up to its end. Rent and freight are for the whole month.
+    const part = (b.fromPayout || b.exact) && !b.expected ? seen.soFar : seen.ofMonth;
+    if (part === 1) return b;
+    return {
+      ...b,
+      whole: b.cents,
+      cents: Math.round(b.cents * part),
+      ...(b.exact
+        ? { exact: new Map([...b.exact].map(([sku, c]) => [sku, Math.round(c * part)])) }
+        : {}),
+    };
+  });
+}
+function wholeBills(shop: Shop, month: string, today: number): Bill[] {
   const out: Bill[] = shop.bills.filter((b) => b.month === month);
   const named = new Set(out.map((b) => b.id));
   const fromPool = (
@@ -437,6 +530,8 @@ export interface Finished {
   readonly refundsToCome: number;
   readonly toCome: Micros;
   readonly billsToCome: readonly Bill[];
+  /** Sales that were probably made and aren't in a payout yet. */
+  readonly held: number;
 }
 export function finished(
   shop: Shop,
@@ -455,7 +550,8 @@ export function finished(
       .filter((b) => !b.expected && (b.id === 'shelf' || b.id === 'oldStock'))
       .reduce((a, b) => a + toMicros(b.cents), 0);
   const running = dayNumber(asOf) < dayNumber(`${month}-01`) + daysIn(month);
-  const share = late + here > 0 ? here / (late + here) : 1;
+  const seen = seenSales(shop, month);
+  const share = (late + here > 0 ? here / (late + here) : 1) * seen.soFar;
   return {
     share: running
       ? Math.min(share, (dayNumber(asOf) - dayNumber(`${month}-01`) + 1) / daysIn(month))
@@ -463,5 +559,6 @@ export function finished(
     refundsToCome,
     toCome,
     billsToCome,
+    held: seen.held,
   };
 }

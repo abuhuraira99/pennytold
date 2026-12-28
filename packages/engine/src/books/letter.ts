@@ -104,6 +104,10 @@ export function letter(o: {
       { money: -cents(losing.reduce((a, r) => a + (r.left?.best ?? 0), 0)) },
       `. The ${call(losing[0]).toLowerCase()} lost the most.`,
     ]);
+  if (f.held >= 1)
+    paragraphs.push([
+      `About ${many(Math.round(f.held), 'sale')} of ${name} ${Math.round(f.held) === 1 ? 'isn’t' : 'aren’t'} in here yet, because Amazon pays them out about a week after they are delivered. They will be in the next letter.`,
+    ]);
   const share = Math.round(f.share * 100);
   if (share < 99)
     paragraphs.push([

@@ -13,10 +13,13 @@ export function shopOf(
   const b = h.business;
   const ledger = new e.Ledger();
   const today = w.dayAfter(b.start, asOfDay);
+  let paidUntil = '';
   for (const p of w.payouts(h, asOfDay)) {
+    // A payout file exists once its two weeks are over. Sales that are held back are in none.
+    if (p.end > w.dayAfter(b.start, asOfDay + 1)) continue;
+    paidUntil = p.end;
     const r = new e.SettlementReader(ledger, `${p.id}.txt`);
-    // Only what has happened by today is in a file.
-    r.push(w.settlementText({ ...p, lines: p.lines.filter((l) => l.day <= today) }));
+    r.push(w.settlementText(p));
     r.end();
   }
   const months = e.byMonth(ledger, 'USD');
@@ -104,5 +107,5 @@ export function shopOf(
       });
     }
   }
-  return { ledger, shop: { months, products, batches, bills, today } };
+  return { ledger, shop: { months, products, batches, bills, today, paidUntil } };
 }

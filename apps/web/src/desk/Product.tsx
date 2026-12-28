@@ -1,0 +1,376 @@
+import { signal, useSignal } from '@preact/signals';
+import type { JSX } from 'preact';
+import { useEffect, useMemo } from 'preact/hooks';
+import type * as e from '@pennytold/engine';
+import { Mark } from '../harbour/Frame.tsx';
+import { Water } from '../harbour/Water.tsx';
+import { cents, many, say, short, usd, whole as money } from '../words.ts';
+import { go, month, open, product, settle, showMonth, sku } from './state.ts';
+import {
+  dayName,
+  keyWords,
+  KIND,
+  leanSentence,
+  monthName,
+  percent,
+  question,
+  shortMonth,
+  turnSentence,
+} from './words.ts';
+import { each, rangeSentence } from './Products.tsx';
+import { Decide } from './Decide.tsx';
+import type { PartView, ProductView } from './worker.ts';
+
+const pointed = signal<string | null>(null);
+
+/** One product: a sale on the water, everyone who took from it, and what could be done. */
+export function Product(): JSX.Element {
+  const p = product.value;
+  const chosen = useSignal<string | null>(null);
+  useEffect(() => {
+    chosen.value = null;
+    pointed.value = null;
+  }, [sku.value]);
+  const x = p ? each(p.row) : null;
+  const ships = useMemo(() => {
+    if (!p || p.row.price <= 0) return [];
+    return [
+      {
+        id: p.row.sku,
+        price: Math.round(cents(p.row.price)),
+        share: x ? x.best / p.row.price : 0,
+        loads: p.parts
+          .filter((q) => q.each < 0)
+          .map((q) => ({ id: q.id, cents: Math.round(cents(-q.each)), kind: q.kind })),
+      },
+    ];
+  }, [p]);
+  if (!p) return <p class="empty-say">Opening the product</p>;
+  const r = p.row;
+  const part = p.parts.find((q) => q.id === (chosen.value ?? pointed.value));
+  return (
+    <section class="one-product">
+      <Water
+        ships={ships}
+        water={0.5}
+        from={0.03}
+        to={0.56}
+        scale={1.25}
+        label={`${r.name} as a cargo ship`}
+        point={chosen.value ?? pointed.value}
+        onPoint={(id) => (pointed.value = id)}
+      />
+      <div class="one-say">
+        <button type="button" class="link" onClick={() => go({ sku: null })}>
+          All products
+        </button>
+        <h1>
+          {x
+            ? `You ${x.best >= 0 ? 'keep' : 'lose'} ${say(x.best)} ${x.best >= 0 ? 'of' : 'on'} every ${r.name.toLowerCase()}`
+            : `${r.name} has no cost yet`}
+        </h1>
+        <p>
+          {monthName(month.value)}, {many(r.units, 'sale')} at {usd(r.price)} on average.{' '}
+          {x ? rangeSentence(x) : ''}
+        </p>
+      </div>
+      <aside class="sheet breakdown">
+        {x ? null : <CostField id={r.sku} />}
+        {r.verdict === 'depends' && x ? (
+          <div class="stack verdict">
+            <h2>It depends</h2>
+            <p>{turnSentence(r, p.rate)}</p>
+            <p>{leanSentence(r.odds)}</p>
+            <p class="find-out">Worth finding out: {question(r)}</p>
+          </div>
+        ) : null}
+        <Parts
+          p={p}
+          chosen={chosen.value}
+          onChoose={(id) => (chosen.value = chosen.value === id ? null : id)}
+        />
+        <ul class="kinds">
+          {(['measured', 'shared', 'assumed'] as const).map((k) => (
+            <li key={k} title={KIND[k].says}>
+              <Sample kind={k} /> {KIND[k].label}
+            </li>
+          ))}
+        </ul>
+      </aside>
+      <div class="one-more">
+        {part && chosen.value ? (
+          <Behind key={part.id} p={p} part={part} />
+        ) : (
+          <p class="hint">Touch a container or a line, and it says where the figure comes from.</p>
+        )}
+        <History p={p} />
+        {x ? <Decide p={p} /> : null}
+      </div>
+    </section>
+  );
+}
+export const Sample = ({ kind }: { kind: e.Kind }): JSX.Element => (
+  <svg class="swatch" viewBox="0 0 28 14" aria-hidden="true">
+    {kind === 'measured' ? (
+      <>
+        <rect x="1" y="1" width="26" height="12" rx="3" class="b-m" />
+        <rect x="1" y="1" width="26" height="12" rx="3" fill="url(#cor)" />
+      </>
+    ) : kind === 'shared' ? (
+      <>
+        <rect x="1" y="1" width="26" height="12" rx="3" class="b-s" />
+        <rect x="1" y="1" width="26" height="12" rx="3" fill="url(#net)" />
+      </>
+    ) : (
+      <rect x="1" y="1" width="26" height="12" rx="6" class="b-a" />
+    )}
+  </svg>
+);
+
+function Parts(q: {
+  p: ProductView;
+  chosen: string | null;
+  onChoose: (id: string) => void;
+}): JSX.Element {
+  const { p } = q;
+  const x = each(p.row);
+  // The last line has to be the sum of the lines above it, cent for cent.
+  const shownSum = p.shown.price + p.shown.parts.reduce((a, c) => a + c, 0);
+  return (
+    <div class="parts" onPointerLeave={() => (q.chosen ? undefined : (pointed.value = null))}>
+      <div class="part head">
+        <span />
+        <span>One sale brings in</span>
+        <span class="num">{usd(p.shown.price * 10_000)}</span>
+      </div>
+      {p.parts.map((c, i) => (
+        <button
+          key={c.id}
+          type="button"
+          class="part"
+          aria-pressed={q.chosen === c.id}
+          onClick={() => q.onChoose(c.id)}
+          onPointerEnter={() => (pointed.value = c.id)}
+          onFocus={() => (pointed.value = c.id)}
+        >
+          <Sample kind={c.kind} />
+          <span>
+            {c.name}
+            <span class="hide">, {KIND[c.kind].label}</span>
+          </span>
+          <span class="num">{usd((p.shown.parts[i] ?? 0) * 10_000).replace('$', '')}</span>
+        </button>
+      ))}
+      {x ? (
+        <div class="part sum">
+          <span />
+          <span>{x.best >= 0 ? 'Yours' : 'Missing'}</span>
+          <span class="num">{usd(shownSum * 10_000)}</span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function CostField({ id }: { id: string }): JSX.Element {
+  const text = useSignal('');
+  return (
+    <form
+      class="ask"
+      onSubmit={(ev) => {
+        ev.preventDefault();
+        const n = Number(text.value.trim().replace(/^\$/, '').replace(',', '.'));
+        const s = open.value?.stored.settings;
+        if (s && text.value.trim() && Number.isFinite(n) && n >= 0)
+          void settle({ costs: { ...s.costs, [id]: Math.round(n * 100) * 10_000 } });
+      }}
+    >
+      <label class="field">
+        <span>What does one cost you, delivered to Amazon?</span>
+        <span class="box-in">
+          <i>$</i>
+          <input
+            inputMode="decimal"
+            value={text.value}
+            onInput={(ev) => (text.value = ev.currentTarget.value)}
+          />
+        </span>
+      </label>
+      <button class="btn" type="submit">
+        Count it
+      </button>
+    </form>
+  );
+}
+
+/** Where one figure comes from: lines of a file, a bill with its ways of splitting, or a reason. */
+function Behind({ p, part }: { p: ProductView; part: PartView }): JSX.Element {
+  const lines = useSignal<Awaited<ReturnType<typeof ask>> | null>(null);
+  const ask = async () =>
+    open.value?.room.ask('lines', [p.row.sku, month.value, part.place as e.Place]);
+  useEffect(() => {
+    if (part.place) void ask().then((l) => (lines.value = l ?? null));
+  }, [part.id, month.value]);
+  const n = Math.max(1, p.row.units);
+  const share = p.result.shares.find((s) => `bill:${s.bill.id}` === part.id);
+  return (
+    <div class="sheet behind">
+      <h2>
+        {part.name}: {say(part.each)} a sale
+      </h2>
+      {part.place ? (
+        <>
+          <p>
+            {many(part.lines ?? 0, 'line')} in the payout files, together{' '}
+            {usd((lines.value?.sum ?? 0) * 10_000)}. Divided by {many(p.row.units, 'sale')}.
+          </p>
+          <div class="table-in">
+            <table class="lines">
+              <thead>
+                <tr>
+                  <th>Day</th>
+                  <th>What the file says</th>
+                  <th>Order</th>
+                  <th>File and line</th>
+                  <th class="right">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                {lines.value?.lines.slice(0, 60).map((l, i) => (
+                  <tr key={i}>
+                    <td>{dayName(l.day)}</td>
+                    <td>{l.kind}</td>
+                    <td class="num">{l.order}</td>
+                    <td>
+                      {l.file}, {l.row.toLocaleString('en-US')}
+                    </td>
+                    <td class="right num">{usd(l.amount * 10_000)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {(part.lines ?? 0) > 60 ? (
+            <p class="small">
+              The first 60 of {many(part.lines ?? 0, 'line')}. All of them are in the sum.
+            </p>
+          ) : null}
+        </>
+      ) : share ? (
+        <>
+          <p>
+            The bill {share.bill.expected ? 'will probably be' : 'was'}{' '}
+            {usd((share.bill.whole ?? share.bill.cents) * 10_000)} for the whole shop
+            {share.bill.expected ? ', like in the months before' : ''}.{' '}
+            {share.bill.whole !== undefined
+              ? `Part of the month’s sales is still held back, so ${usd(share.bill.cents * 10_000)} of it counts for the ones that are here. `
+              : ''}
+            {share.bill.exact
+              ? 'A report names this product, so its part is known.'
+              : 'Nobody measured this product’s part. These are the fair ways to split it, and we count with the middle of them.'}
+          </p>
+          {share.bill.exact ? null : (
+            <ul class="ways">
+              {(Object.entries(share.by) as [e.Key, number][]).map(([k, m]) => (
+                <li key={k}>
+                  <span>{keyWords[k]}</span>
+                  <b class="num">{say(m / n)}</b> a sale
+                </li>
+              ))}
+            </ul>
+          )}
+          <p class="small">
+            {share.bill.stays
+              ? 'It would have to be paid without this product too.'
+              : 'It would get smaller without this product.'}
+          </p>
+        </>
+      ) : part.id === 'goods' ? (
+        <>
+          <p>The oldest units leave first. This month’s sales came from these deliveries.</p>
+          <ul class="ways">
+            {p.batches.map((b, i) => (
+              <li key={i}>
+                <span>
+                  {b.batch.day === '2000-01-01'
+                    ? 'From your cost sheet'
+                    : `Arrived ${dayName(b.batch.day)}`}
+                </span>
+                <b class="num">{b.units.toLocaleString('en-US')}</b> at{' '}
+                {usd(b.batch.goods + b.batch.freight + b.batch.duty + b.batch.prep)}
+                {b.batch.paid ? (
+                  <small>
+                    {' '}
+                    paid in {b.batch.paid.currency}, at {short(b.batch.paid.rate)} from{' '}
+                    {b.batch.paid.on}
+                  </small>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : part.id === 'toCome' ? (
+        <p>
+          {many(p.result.returns.arrived, 'refund')}{' '}
+          {p.result.returns.arrived === 1 ? 'has' : 'have'} arrived. From how long returns take in
+          this shop, about {short(p.result.returns.toCome)} more will come. In the end{' '}
+          {percent(p.rate, 1)} of the sales come back.
+        </p>
+      ) : (
+        <p>
+          Returned units that can be sold again keep their value.{' '}
+          {p.result.cost.known === 0
+            ? ''
+            : 'We count with half of them, and the range goes from 15% to 85%. A returns report settles it.'}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function History({ p }: { p: ProductView }): JSX.Element | null {
+  const list = p.history.slice(-7);
+  if (list.length < 2) return null;
+  return (
+    <div class="history">
+      <h2>Month by month</h2>
+      <div class="convoy" role="group" aria-label="Month">
+        {list.map((h) => {
+          const f = (m: number | null) =>
+            m !== null && h.units > 0 && p.row.price > 0 ? m / h.units / p.row.price : 0;
+          return (
+            <button
+              key={h.month}
+              type="button"
+              aria-pressed={h.month === month.value}
+              disabled={h.units === 0}
+              onClick={() => void showMonth(h.month)}
+              aria-label={`${monthName(h.month)}: ${h.best === null ? 'no cost' : `${usd(h.best / Math.max(1, h.units))} a sale`}`}
+            >
+              <Mark
+                size={44}
+                share={f(h.best)}
+                low={f(h.low)}
+                high={f(h.high)}
+                fine={false}
+                fog={h.best === null || h.units === 0}
+              />
+              <span>
+                <b>{shortMonth(h.month)}</b>
+                <small class="num">
+                  {h.units === 0 ? 'no sales' : h.best === null ? 'no cost' : usd(h.best / h.units)}
+                </small>
+                {h.units > 0 ? <small class="num">{h.units} sold</small> : null}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <p class="small">What one sale left. In the month: {h2(p)}.</p>
+    </div>
+  );
+}
+const h2 = (p: ProductView): string =>
+  p.row.left
+    ? `${money(p.row.left.best)}, between ${money(p.row.left.low)} and ${money(p.row.left.high)}`
+    : 'not known';

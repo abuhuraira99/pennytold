@@ -13,6 +13,10 @@ import { inShards } from './shards.ts';
 const [set = 'check', count = '60'] = process.argv.slice(2);
 const waits = [9, 25, 60];
 interface Tally {
+  /** Whole shops, and how many of their totals lay inside the range. */
+  shops: number;
+  shopsInside: number;
+  seen: number;
   n: number;
   inside: number;
   below: number;
@@ -23,6 +27,9 @@ interface Tally {
   price: number;
 }
 const empty = (): Tally => ({
+  shops: 0,
+  shopsInside: 0,
+  seen: 0,
   n: 0,
   inside: 0,
   below: 0,
@@ -65,20 +72,29 @@ function one(s: number): { by: [number, Tally][]; verdicts: Verdicts; sums: numb
       sums++;
     }
     const t = by.get(wait) as Tally;
+    let shopReal = 0;
+    let units = 0;
+    let trueUnits = 0;
     for (const r of list) {
       const truth = h.truth.get(month)?.get(r.sku);
-      if (!truth || r.units < 5 || !r.left) continue;
-      const real = w.trulyLeft(truth) * 10_000 + 0;
+      if (!truth) continue;
+      // Sales that are still held back are in no file. The answer is about the ones that are.
+      const seen = Math.min(1, r.units / Math.max(1, truth.units));
+      units += r.units;
+      trueUnits += truth.units;
+      const real = w.trulyLeft(truth) * 10_000 * seen;
+      shopReal += real;
+      if (r.units < 5 || !r.left) continue;
       const { low, best, high } = r.left;
       t.n++;
       if (real < low) t.below++;
       else if (real > high) t.above++;
       else t.inside++;
-      const sales = truth.revenue * 10_000;
+      const sales = truth.revenue * 10_000 * seen;
       t.width += (high - low) / sales;
       t.error += Math.abs(best - real) / sales;
       t.usualError +=
-        Math.abs((usual.find((u) => u.sku === r.sku)?.profit ?? 0) * 10_000 - real) / sales;
+        Math.abs((usual.find((u) => u.sku === r.sku)?.profit ?? 0) * 10_000 * seen - real) / sales;
       if (wait === 25) {
         const v = verdicts[r.verdict];
         if (v) {
@@ -88,6 +104,10 @@ function one(s: number): { by: [number, Tally][]; verdicts: Verdicts; sums: numb
         }
       }
     }
+    const all = e.together(list);
+    t.shops++;
+    t.seen += units / Math.max(1, trueUnits);
+    if (shopReal >= all.low && shopReal <= all.high) t.shopsInside++;
   }
   return { by: [...by], verdicts, sums };
 }
@@ -118,7 +138,7 @@ console.log(
 );
 for (const [wait, t] of by)
   console.log(
-    `${String(wait).padStart(3)} days after the month: ${t.n} products, truth inside ${pc(t.inside / t.n)} (below ${pc(t.below / t.n)}, above ${pc(t.above / t.n)}), width ${pc(t.width / t.n)} of sales, usual error ${pc(t.usualError / t.n)}, ours ${pc(t.error / t.n)}`,
+    `${String(wait).padStart(3)} days after the month: ${t.n} products, truth inside ${pc(t.inside / t.n)} (below ${pc(t.below / t.n)}, above ${pc(t.above / t.n)}), width ${pc(t.width / t.n)} of sales, usual error ${pc(t.usualError / t.n)}, ours ${pc(t.error / t.n)}, sales seen ${pc(t.seen / t.shops)}, whole shop inside ${t.shopsInside} of ${t.shops}`,
   );
 for (const [k, v] of Object.entries(verdicts))
   console.log(`${k.padEnd(8)} ${v.n}, wrong ${v.wrong}`);

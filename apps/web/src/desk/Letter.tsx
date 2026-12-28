@@ -1,0 +1,382 @@
+import { useSignal } from '@preact/signals';
+import type { JSX } from 'preact';
+import { useEffect } from 'preact/hooks';
+import { sentences } from '@pennytold/engine';
+import type * as e from '@pennytold/engine';
+import { many, usd, whole as money } from '../words.ts';
+import { change, download, month, open, view } from './state.ts';
+import { MonthPick } from './Client.tsx';
+import { letterPage } from './letter-page.ts';
+import { monthName, question } from './words.ts';
+
+const m = (cents: number) => cents * 10_000;
+const Say = ({ p }: { p: e.Paragraph }): JSX.Element => (
+  <>
+    {p.map((x, i) =>
+      typeof x === 'string' ? (
+        x
+      ) : x.strong ? (
+        <b key={i}>{money(m(x.money))}</b>
+      ) : (
+        <span key={i}>{money(m(x.money))}</span>
+      ),
+    )}
+  </>
+);
+
+/** The letter an agency sends at the end of a month, and the agreement its fee comes from. */
+export function LetterView(): JSX.Element {
+  const o = open.value;
+  const got = useSignal<e.Letter | null>(null);
+  const names = useSignal<readonly { id: string; name: string }[]>([]);
+  const own = useSignal('');
+  const from = useSignal('');
+  useEffect(() => {
+    const v = view.value;
+    if (!o || !v) return;
+    const asks = Object.fromEntries(
+      v.rows.filter((r) => r.verdict === 'depends').map((r) => [r.sku, question(r)]),
+    );
+    void o.room.ask('letter', [v.month, asks]).then((l) => (got.value = l));
+    void o.room.ask('billNames', []).then((b) => (names.value = b));
+  }, [view.value]);
+  const l = got.value;
+  if (!l || !o) return <p class="empty-say">Writing the letter</p>;
+  const send = () =>
+    download(
+      `${o.name}-${l.month}.html`.toLowerCase().replace(/[^a-z0-9.]+/g, '-'),
+      letterPage(l, {
+        client: o.name,
+        own: own.value,
+        from: from.value,
+        bill: (id) => names.value.find((b) => b.id === id)?.name ?? id,
+      }),
+      'text/html',
+    );
+  return (
+    <section class="page letter-page">
+      <MonthPick />
+      <article class="sheet letter">
+        <p class="small">
+          {o.name}, {monthName(l.month)} {l.month.slice(0, 4)}
+        </p>
+        <h1>
+          <Say p={l.headline} />
+        </h1>
+        {l.paragraphs.map((p, i) => (
+          <p key={i}>
+            <Say p={p} />
+          </p>
+        ))}
+        {own.value.trim() ? <p>{own.value}</p> : null}
+        {l.moved ? (
+          <>
+            <p>
+              <Say p={l.moved.intro} />
+            </p>
+            <ul class="plain-rows">
+              {l.moved.rows.map((r) => (
+                <li key={r.what}>
+                  <span>{r.what}</span>
+                  <b class="num">
+                    {r.cents > 0 ? '+' : ''}
+                    {money(m(r.cents))}
+                  </b>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+        <h2>Your products</h2>
+        <table class="letter-table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th class="right">Of a sale</th>
+              <th class="right">In the month</th>
+              <th class="right">Between</th>
+            </tr>
+          </thead>
+          <tbody>
+            {l.products.slice(0, 12).map((p) => (
+              <tr key={p.sku}>
+                <td>{p.name}</td>
+                <td class="right num">{usd(m(p.perSale))}</td>
+                <td class="right num">{money(m(p.total))}</td>
+                <td class="right num small">
+                  {money(m(p.low))} and {money(m(p.high))}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {l.products.length > 12 ? (
+          <p class="small">The page you send has all {l.products.length}.</p>
+        ) : null}
+        {l.questions.length > 0 ? (
+          <>
+            <h2>What would help us</h2>
+            <ul class="asks">
+              {l.questions.map((q, i) => (
+                <li key={i}>
+                  <Say p={q} />
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+        {l.fee ? <Fee f={l.fee} names={names.value} /> : null}
+        {from.value.trim() ? <p>{from.value}</p> : null}
+      </article>
+      <div class="letter-side">
+        <div class="sheet slip">
+          <h2>Send it</h2>
+          <label class="field">
+            <span>Something in your own words</span>
+            <textarea
+              rows={3}
+              value={own.value}
+              onInput={(ev) => (own.value = ev.currentTarget.value)}
+            />
+          </label>
+          <label class="field">
+            <span>Signed by</span>
+            <span class="box-in">
+              <input value={from.value} onInput={(ev) => (from.value = ev.currentTarget.value)} />
+            </span>
+          </label>
+          <button type="button" class="btn" onClick={send}>
+            Save it as a page
+          </button>
+          <p class="small">
+            One file that opens in any browser and prints well. Read it first, then send it
+            yourself.
+          </p>
+        </div>
+        <Agreement names={names.value} />
+      </div>
+    </section>
+  );
+}
+const STEPS: Readonly<Record<string, string>> = {
+  sales: 'Paid by customers, without tax',
+  refunds: 'Money given back',
+  charges: 'Charged by Amazon',
+  goods: 'Cost of the goods',
+  expected: 'Returns still to come',
+  carried: 'Loss from earlier months',
+};
+function Fee({
+  f,
+  names,
+}: {
+  f: e.FeeCalculation;
+  names: readonly { id: string; name: string }[];
+}): JSX.Element {
+  return (
+    <div class="fee">
+      <h2>Our fee</h2>
+      <ul class="plain-rows">
+        {f.steps.map((s) => (
+          <li key={s.id}>
+            <span>{STEPS[s.id] ?? names.find((b) => `bill:${b.id}` === s.id)?.name ?? s.id}</span>
+            <span class="num">{usd(m(s.cents))}</span>
+          </li>
+        ))}
+        <li class="all">
+          <span>Profit as agreed</span>
+          <span class="num">{usd(m(f.profit))}</span>
+        </li>
+        <li class="all">
+          <span>
+            {f.waitsFor.length > 0
+              ? `Waits for ${many(f.waitsFor.length, 'cost')}`
+              : `${f.terms.percent}% of it`}
+          </span>
+          <span class="num">{usd(m(f.fee))}</span>
+        </li>
+      </ul>
+    </div>
+  );
+}
+
+/** What both agreed on, once, with a version for every change. */
+function Agreement({ names }: { names: readonly { id: string; name: string }[] }): JSX.Element {
+  const o = open.value;
+  const all = o?.stored.terms ?? [];
+  const now = [...all]
+    .filter((t) => t.from <= month.value)
+    .sort((a, b) => a.version - b.version)
+    .at(-1);
+  const editing = useSignal(false);
+  const t = useSignal<e.Terms>(
+    now ?? {
+      version: 0,
+      from: month.value,
+      agreedOn: o?.over.today ?? '',
+      agency: '',
+      client: o?.name ?? '',
+      percent: '10',
+      goods: true,
+      bills: [],
+      expectedReturns: true,
+      withoutCost: 'wait',
+      carryLoss: false,
+      leastProfit: null,
+    },
+  );
+  const set = (p: Partial<e.Terms>) => (t.value = { ...t.value, ...p });
+  const percentOk = /^\d{1,2}(\.\d{1,3})?$/.test(t.value.percent.trim());
+  const save = () => {
+    if (!o || !percentOk) return;
+    const version = Math.max(0, ...all.map((x) => x.version)) + 1;
+    editing.value = false;
+    void change({
+      terms: [
+        ...all,
+        {
+          ...t.value,
+          percent: t.value.percent.trim(),
+          version,
+          agreedOn: new Date().toLocaleDateString('sv-SE'),
+        },
+      ],
+    });
+  };
+  if (!editing.value)
+    return (
+      <div class="sheet slip">
+        <h2>Your agreement</h2>
+        {now ? (
+          <ol class="terms">
+            {sentencesOf(now, names).map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ol>
+        ) : (
+          <p>
+            If your fee is a share of the profit, write down once what profit means. The letter then
+            shows how the fee was worked out, step by step.
+          </p>
+        )}
+        {now ? (
+          <p class="small">
+            Version {now.version}, agreed on {now.agreedOn}. Older months keep the version they had.
+          </p>
+        ) : null}
+        <button
+          type="button"
+          class="btn quiet"
+          onClick={() => (
+            (t.value = now ? { ...now, from: month.value } : t.value),
+            (editing.value = true)
+          )}
+        >
+          {now ? 'Change it' : 'Write it down'}
+        </button>
+      </div>
+    );
+  const yes = (label: string, on: boolean, f: (on: boolean) => void) => (
+    <label class="check">
+      <input type="checkbox" checked={on} onChange={(ev) => f(ev.currentTarget.checked)} />
+      <span>{label}</span>
+    </label>
+  );
+  const v = t.value;
+  return (
+    <form
+      class="sheet slip"
+      onSubmit={(ev) => {
+        ev.preventDefault();
+        save();
+      }}
+    >
+      <h2>Your agreement</h2>
+      <div class="fields two">
+        <label class="field">
+          <span>Your agency</span>
+          <span class="box-in">
+            <input
+              value={v.agency}
+              required
+              onInput={(ev) => set({ agency: ev.currentTarget.value })}
+            />
+          </span>
+        </label>
+        <label class="field">
+          <span>Share of the profit</span>
+          <span class="box-in">
+            <input
+              inputMode="decimal"
+              value={v.percent}
+              aria-invalid={!percentOk}
+              onInput={(ev) => set({ percent: ev.currentTarget.value })}
+            />
+            <i>%</i>
+          </span>
+        </label>
+        <label class="field">
+          <span>From</span>
+          <select value={v.from} onChange={(ev) => set({ from: ev.currentTarget.value })}>
+            {o?.over.months.map((x) => (
+              <option key={x} value={x}>
+                {monthName(x)} {x.slice(0, 4)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label class="field">
+          <span>No fee below</span>
+          <span class="box-in">
+            <i>$</i>
+            <input
+              inputMode="decimal"
+              value={v.leastProfit === null ? '' : String(v.leastProfit / 100)}
+              onInput={(ev) => {
+                const n = Number(ev.currentTarget.value.replace(/,/g, ''));
+                set({
+                  leastProfit:
+                    ev.currentTarget.value.trim() === '' || !Number.isFinite(n)
+                      ? null
+                      : Math.round(n * 100),
+                });
+              }}
+            />
+          </span>
+        </label>
+      </div>
+      {yes('Take off what the goods cost', v.goods, (goods) => set({ goods }))}
+      {yes('Take off returns that will probably still come', v.expectedReturns, (expectedReturns) =>
+        set({ expectedReturns }),
+      )}
+      {yes('A loss lowers the profit of the next months', v.carryLoss, (carryLoss) =>
+        set({ carryLoss }),
+      )}
+      {yes('Wait with the fee while a cost is missing', v.withoutCost === 'wait', (on) =>
+        set({ withoutCost: on ? 'wait' : 'leaveOut' }),
+      )}
+      {names.length > 0 ? <h3>Shared bills to take off</h3> : null}
+      {names.map((b) => (
+        <span key={b.id}>
+          {yes(b.name, v.bills.includes(b.id), (on) =>
+            set({ bills: on ? [...v.bills, b.id] : v.bills.filter((x) => x !== b.id) }),
+          )}
+        </span>
+      ))}
+      <div class="acts">
+        <button class="btn" type="submit" disabled={!percentOk || v.agency.trim() === ''}>
+          We agreed on this
+        </button>
+        <button type="button" class="btn quiet" onClick={() => (editing.value = false)}>
+          Leave it
+        </button>
+      </div>
+    </form>
+  );
+}
+function sentencesOf(t: e.Terms, names: readonly { id: string; name: string }[]): string[] {
+  return sentences(
+    { ...t, from: `${monthName(t.from)} ${t.from.slice(0, 4)}` },
+    (id) => names.find((b) => b.id === id)?.name ?? id,
+  );
+}

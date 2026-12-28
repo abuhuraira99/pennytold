@@ -1,0 +1,188 @@
+import { useSignal } from '@preact/signals';
+import type { JSX } from 'preact';
+import { useEffect } from 'preact/hooks';
+import type * as e from '@pennytold/engine';
+import { many, usd } from '../words.ts';
+import { download, month, open } from './state.ts';
+import { ACCOUNT, dayName, monthName, PLACE } from './words.ts';
+
+const m = (cents: number) => cents * 10_000;
+type Entry = e.Entry & { readonly balanced: boolean };
+const OUT = [
+  {
+    kind: 'quickbooks',
+    label: 'QuickBooks',
+    says: 'Journal entries as CSV, one per payout and month.',
+    file: 'quickbooks-journal.csv',
+  },
+  {
+    kind: 'xero',
+    label: 'Xero',
+    says: 'Manual journals as CSV, in Xero’s own columns.',
+    file: 'xero-journals.csv',
+  },
+  {
+    kind: 'adLimits',
+    label: 'Most to pay for adverts',
+    says: 'For each product, what an advert may cost before nothing is left. For Negsift.',
+    file: 'ad-limits.csv',
+  },
+  {
+    kind: 'suppliers',
+    label: 'What a delay costs',
+    says: 'What one day without each product costs, by supplier. For LotSieve.',
+    file: 'supplier-costs.csv',
+  },
+] as const;
+
+/** Every payout to the penny, and the entries a bookkeeper needs. */
+export function Books(): JSX.Element {
+  const o = open.value;
+  const entries = useSignal<readonly Entry[]>([]);
+  const shown = useSignal<string | null>(null);
+  useEffect(() => {
+    void o?.room.ask('entries', []).then((r) => (entries.value = r));
+  }, [o?.over]);
+  if (!o) return <span />;
+  const pays = [...o.over.payouts].sort((a, b) => (a.deposit < b.deposit ? 1 : -1));
+  const right = pays.filter((p) => p.stated === null || p.stated === p.sum).length;
+  const save = async (x: (typeof OUT)[number]) =>
+    download(x.file, await o.room.ask('file', [x.kind, month.value]), 'text/csv');
+  return (
+    <section class="page books-page">
+      <div class="page-say">
+        <h1>
+          {right === pays.length
+            ? pays.length === 1
+              ? 'The payout matches to the penny'
+              : `All ${pays.length} payouts match to the penny`
+            : `${many(pays.length - right, 'payout')} of ${pays.length} ${pays.length - right === 1 ? 'doesn’t' : 'don’t'} match`}
+        </h1>
+        <p>
+          {o.over.lines.toLocaleString('en-US')} lines were read. Added up, they have to give what
+          the file says was paid.{' '}
+          {o.over.unaccounted === 0
+            ? 'Not one cent is without a place.'
+            : `${usd(m(o.over.unaccounted))} has no place yet. That is a mistake on our side.`}
+        </p>
+      </div>
+      <div class="sheet slip wide">
+        <ul class="pays">
+          {pays.map((p) => {
+            const mine = entries.value.filter((x) => x.payout === p.id);
+            const on = shown.value === p.id;
+            return (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  aria-expanded={on}
+                  onClick={() => (shown.value = on ? null : p.id)}
+                >
+                  <span>
+                    <b>
+                      {dayName(p.start)} to {dayName(p.end)}
+                    </b>
+                    <small>
+                      {many(p.lines, 'line')}, paid {dayName(p.deposit)}
+                    </small>
+                  </span>
+                  <span class="num">
+                    {usd(m(p.sum))}
+                    <small>added up</small>
+                  </span>
+                  <span class="num">
+                    {p.stated === null ? 'not stated' : usd(m(p.stated))}
+                    <small>in the file</small>
+                  </span>
+                  <span class={p.stated === null || p.stated === p.sum ? 'ok' : 'bad'}>
+                    {p.stated === null
+                      ? 'Nothing to compare'
+                      : p.stated === p.sum
+                        ? 'The same'
+                        : `${usd(m(p.sum - p.stated))} apart`}
+                  </span>
+                </button>
+                {on ? <Inside id={p.id} entries={mine} /> : null}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      <div class="sheet slip outs">
+        <h2>Take it with you</h2>
+        <ul>
+          {OUT.map((x) => (
+            <li key={x.kind}>
+              <span>
+                <b>{x.label}</b>
+                <small>{x.says}</small>
+              </span>
+              <button
+                type="button"
+                class="btn quiet"
+                aria-label={`Save the file for ${x.label}`}
+                onClick={() => void save(x)}
+              >
+                Save
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p class="small">
+          The last two are for {monthName(month.value)}. Entries record what happened. Which account
+          and which tax code is right is for your bookkeeper.
+        </p>
+      </div>
+    </section>
+  );
+}
+function Inside({ id, entries }: { id: string; entries: readonly Entry[] }): JSX.Element {
+  const kinds = useSignal<Awaited<ReturnType<typeof ask>> | null>(null);
+  const ask = async () => open.value?.room.ask('payout', [id]);
+  useEffect(() => {
+    void ask().then((k) => (kinds.value = k));
+  }, [id]);
+  return (
+    <div class="inside">
+      <div>
+        <h3>Every kind of line and where it went</h3>
+        <table class="lines">
+          <tbody>
+            {kinds.value?.kinds.map((k) => (
+              <tr key={`${k.transaction}${k.type}${k.line}`}>
+                <td>
+                  {k.transaction}, {k.line || k.type}
+                </td>
+                <td>{k.place ? PLACE[k.place] : 'Not understood yet'}</td>
+                <td class="right num">{k.lines.toLocaleString('en-US')}</td>
+                <td class="right num">{usd(m(k.cents))}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <h3>As entries</h3>
+        {entries.map((x, i) => (
+          <table class="lines" key={i}>
+            <caption>
+              {x.what === 'bank'
+                ? `Deposit, ${dayName(x.day)}`
+                : `${monthName(x.month)}, ${dayName(x.day)}`}
+              {x.balanced ? '' : ' (not balanced)'}
+            </caption>
+            <tbody>
+              {x.lines.map((l, j) => (
+                <tr key={j}>
+                  <td>{ACCOUNT[l.account]}</td>
+                  <td class="right num">{l.debit ? usd(m(l.debit)) : ''}</td>
+                  <td class="right num">{l.credit ? usd(m(l.credit)) : ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ))}
+      </div>
+    </div>
+  );
+}

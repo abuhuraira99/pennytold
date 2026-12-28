@@ -1,12 +1,12 @@
 import type { Batch, Bill, Business, Product } from './business.ts';
-import { GOODS, OWNERS } from './goods.ts';
+import { COLOURS, GOODS, OWNERS } from './goods.ts';
 import { dice } from './random.ts';
 
 /**
  * A business made from a seed. Prices, costs, speed, returns and the real causes of the shared bills
  * are drawn from wide, believable ranges, so that good and bad products both turn up often.
  */
-export function makeBusiness(seed: string, days = 184): Business {
+export function makeBusiness(seed: string, days = 184, howMany?: number): Business {
   const d = dice(seed);
   const [owner, shop] = d.pick(OWNERS);
   const count = d.whole(4, 14);
@@ -15,11 +15,18 @@ export function makeBusiness(seed: string, days = 184): Business {
     .sort((a, b) => a.k - b.k)
     .slice(0, count)
     .map((x) => x.g);
-  const products: Product[] = things.map((good, i) => {
+  // A large shop sells the same goods in several colours, and fewer of each.
+  const coloured = Array.from({ length: Math.max(0, (howMany ?? 0) - things.length) }, (_, i) => {
+    const g = GOODS[i % GOODS.length] as (typeof GOODS)[number];
+    const colour = COLOURS[(i * 7 + Math.floor(i / GOODS.length)) % COLOURS.length] as string;
+    return { ...g, name: `${g.name}, ${colour}` };
+  });
+  const slower = howMany ? Math.min(1, 14 / howMany) : 1;
+  const products: Product[] = [...things, ...coloured].map((good, i) => {
     const r = d.fork(`${good.thing}${i}`);
     const price = Math.round((good.price * r.between(0.85, 1.2)) / 100) * 100 - 1;
     const goods = Math.round(good.cost * r.between(0.9, 1.75));
-    const perDay = Math.exp(r.between(-0.4, 3));
+    const perDay = Math.exp(r.between(-0.4, 3)) * slower;
     const jump = r.chance(0.35) ? r.between(1.1, 1.45) : r.chance(0.15) ? r.between(0.8, 0.95) : 1;
     const at = r.whole(1, 4);
     const lots = r.between(20, 45);

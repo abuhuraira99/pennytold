@@ -270,7 +270,20 @@ export class ClientBook {
           prep: 0,
         });
     }
-    this.memo = { shop: { months, products, batches, bills: this.bills(months), today }, items };
+    const paidUntil = this.ledger.payouts
+      .filter((p) => p.channel === 'amazon' && p.currency === this.settings.home && p.end)
+      .reduce((a, p) => (p.end > a ? p.end : a), '');
+    this.memo = {
+      shop: {
+        months,
+        products,
+        batches,
+        bills: this.bills(months),
+        today,
+        paidUntil: paidUntil || undefined,
+      },
+      items,
+    };
     return this.memo;
   }
   private bills(months: Months): Bill[] {

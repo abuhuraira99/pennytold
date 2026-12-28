@@ -1,0 +1,348 @@
+import { useSignal } from '@preact/signals';
+import type { JSX } from 'preact';
+import { Water, type Afloat } from '../harbour/Water.tsx';
+import { whole as money } from '../words.ts';
+import {
+  address,
+  busy,
+  enter,
+  follow,
+  forget,
+  isSample,
+  listed,
+  lock,
+  lockUp,
+  newClient,
+  problem,
+  sampleAgency,
+  unlock,
+  type Listed,
+} from './state.ts';
+import { monthName, needs, percent } from './words.ts';
+
+export const Files = (p: {
+  label: string;
+  quiet?: boolean;
+  onFiles: (f: FileList) => void;
+}): JSX.Element => (
+  <label class={`btn${p.quiet ? ' quiet' : ''}`}>
+    {p.label}
+    <input
+      type="file"
+      multiple
+      class="hide"
+      accept=".txt,.csv,.tsv,.xlsx"
+      onChange={(ev) => {
+        const l = ev.currentTarget.files;
+        if (l?.length) p.onFiles(l);
+        ev.currentTarget.value = '';
+      }}
+    />
+  </label>
+);
+export const Problem = (): JSX.Element | null =>
+  problem.value ? (
+    <p class="problem" role="alert">
+      {problem.value}
+    </p>
+  ) : null;
+
+const come = (id: string) => void enter(id).then(() => history.pushState(null, '', address()));
+
+const SHOWN: readonly Afloat[] = [
+  {
+    id: 'a',
+    price: 2400,
+    share: 0.14,
+    loads: [
+      { id: '1', cents: 1500, kind: 'measured' },
+      { id: '2', cents: 420, kind: 'shared' },
+      { id: '3', cents: 140, kind: 'assumed' },
+    ],
+  },
+  {
+    id: 'b',
+    price: 1900,
+    share: -0.03,
+    loads: [
+      { id: '1', cents: 1240, kind: 'measured' },
+      { id: '2', cents: 500, kind: 'shared' },
+      { id: '3', cents: 210, kind: 'assumed' },
+    ],
+  },
+];
+
+/** Before any client is open. */
+export function Door(): JSX.Element {
+  return (
+    <section class="door">
+      <Water
+        ships={SHOWN}
+        water={0.56}
+        from={0.02}
+        to={0.6}
+        label="Two cargo ships. What stays above the water is what is left of the sales."
+      />
+      <div class="door-say">
+        <h1>What each product really leaves</h1>
+        <p>
+          Put in the payout files Amazon gives you. Every line finds its place, and every answer
+          says how sure it is.
+        </p>
+      </div>
+      <div class="sheet drop">
+        {lock.value === 'locked' ? <Unlock /> : <First />}
+        {busy.value ? null : <Problem />}
+      </div>
+    </section>
+  );
+}
+function First(): JSX.Element {
+  return (
+    <>
+      <h2>Start with one client, or your own shop</h2>
+      <ol class="needs">
+        <li>
+          <b>Payouts</b>
+          <span>Seller Central, Payments, Reports. The flat file “V2”, as many as you like.</span>
+        </li>
+        <li>
+          <b>What goods cost</b>
+          <span>A sheet with a SKU and a cost. Dates and freight if you have them.</span>
+        </li>
+        <li>
+          <b>Better with</b>
+          <span>Fee Preview for the sizes, adverts by product, customer returns.</span>
+        </li>
+      </ol>
+      <div class="acts">
+        <Files
+          label="Choose files"
+          onFiles={(f) =>
+            void newClient('New client', f).then(() => history.pushState(null, '', address()))
+          }
+        />
+        <button type="button" class="btn quiet" onClick={() => void sampleAgency()}>
+          Look around in a sample agency
+        </button>
+      </div>
+      <p class="small">Nothing is sent anywhere. The page isn’t allowed to connect to anything.</p>
+    </>
+  );
+}
+function Unlock(): JSX.Element {
+  const text = useSignal('');
+  return (
+    <form
+      class="stack"
+      onSubmit={(ev) => {
+        ev.preventDefault();
+        void unlock(text.value).then((ok) => (ok ? follow() : undefined));
+      }}
+    >
+      <h2>Your clients are locked</h2>
+      <p>They are kept in this browser, each with a key of its own.</p>
+      <label class="field">
+        <span>Passphrase</span>
+        <span class="box-in">
+          <input
+            type="password"
+            autocomplete="current-password"
+            value={text.value}
+            onInput={(ev) => (text.value = ev.currentTarget.value)}
+          />
+        </span>
+      </label>
+      <div class="acts">
+        <button class="btn" type="submit" disabled={text.value === ''}>
+          Open them
+        </button>
+        <button type="button" class="btn quiet" onClick={() => void sampleAgency()}>
+          Look around in a sample agency
+        </button>
+      </div>
+      <p class="small">Nobody can get in without it, and nobody can send you a new one.</p>
+    </form>
+  );
+}
+
+const urgency = (c: Listed): number =>
+  c.summary
+    ? c.summary.gaps * 1000 +
+      c.summary.noCost * 100 +
+      c.summary.unknown * 50 +
+      c.summary.loses * 10 +
+      c.summary.looks
+    : 1e9;
+/** A ship for a client: what a month took of a hundred dollars, and what is left. */
+const shipOf = (c: Listed): Afloat | null => {
+  const s = c.summary;
+  if (!s || s.sales <= 0) return null;
+  const part = (m: number) => Math.max(0, Math.round((m / s.sales) * 2000));
+  return {
+    id: c.id,
+    price: 2000,
+    share: s.left.best / s.sales,
+    loads: [
+      { id: 'measured', cents: part(s.mix.measured), kind: 'measured' },
+      { id: 'shared', cents: part(s.mix.shared), kind: 'shared' },
+      { id: 'assumed', cents: part(s.mix.assumed), kind: 'assumed' },
+    ],
+  };
+};
+
+/** The morning view. It knows a few lines about each client and opens none of them. */
+export function Clients(): JSX.Element {
+  const list = [...listed.value].sort(
+    (a, b) => urgency(b) - urgency(a) || a.name.localeCompare(b.name),
+  );
+  const ships = list.slice(0, innerWidth < 760 ? 2 : 4).flatMap((c) => shipOf(c) ?? []);
+  const busyOnes = list.filter((c) => c.summary && needs(c.summary).length > 0).length;
+  const naming = useSignal(false);
+  return (
+    <section class="clients">
+      {ships.length > 0 ? (
+        <Water
+          ships={ships}
+          water={0.62}
+          from={0.02}
+          to={0.98}
+          scale={0.8}
+          label={`${ships.length} clients as ships. The deeper one lies, the less is left.`}
+        />
+      ) : null}
+      <div class="clients-say">
+        <h1>
+          {busyOnes === 0
+            ? 'Nothing is waiting for you'
+            : `${busyOnes} of ${list.length} clients need a look`}
+        </h1>
+        <div class="acts">
+          <button
+            type="button"
+            class="btn"
+            onClick={() => (naming.value = !naming.value)}
+            aria-expanded={naming.value}
+          >
+            Add a client
+          </button>
+          {lock.value === 'open' ? (
+            <button type="button" class="btn quiet" onClick={lockUp}>
+              Lock
+            </button>
+          ) : null}
+        </div>
+      </div>
+      {ships.length > 0 ? (
+        <ol class="ship-names" aria-hidden="true" style={{ '--n': ships.length }}>
+          {ships.map((s) => (
+            <li key={s.id}>{list.find((c) => c.id === s.id)?.name}</li>
+          ))}
+        </ol>
+      ) : null}
+      <div class="clients-in">
+        {naming.value ? <NewClient /> : null}
+        <Problem />
+        <ul class="client-list">
+          {list.map((c) => (
+            <ClientRow key={c.id} c={c} />
+          ))}
+        </ul>
+        {isSample.value ? (
+          <p class="small">
+            These six are invented, with files in Amazon’s own layout. Close the page and they are
+            gone.
+          </p>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+function NewClient(): JSX.Element {
+  const name = useSignal('');
+  return (
+    <div class="sheet slip">
+      <label class="field">
+        <span>What is this client called?</span>
+        <span class="box-in">
+          <input value={name.value} onInput={(ev) => (name.value = ev.currentTarget.value)} />
+        </span>
+      </label>
+      <Files
+        label="Choose their files"
+        onFiles={(f) =>
+          void newClient(name.value.trim() || 'New client', f).then(() =>
+            history.pushState(null, '', address()),
+          )
+        }
+      />
+    </div>
+  );
+}
+function ClientRow({ c }: { c: Listed }): JSX.Element {
+  const s = c.summary;
+  const todo = s ? needs(s) : [];
+  const sure = useSignal(false);
+  return (
+    <li class="sheet client">
+      <button type="button" class="client-open" onClick={() => come(c.id)}>
+        <span class="client-name">
+          <b>{c.name}</b>
+          <small>
+            {s
+              ? `${monthName(s.month)}, ${s.finished >= 0.99 ? 'finished' : `${percent(s.finished)} finished`}`
+              : c.kept
+                ? 'Not opened yet'
+                : 'Only in this tab'}
+          </small>
+        </span>
+        {s ? (
+          <span class="client-left">
+            <b class="num">{money(s.left.best)}</b>
+            <small class="num">
+              between {money(s.left.low)} and {money(s.left.high)}
+            </small>
+          </span>
+        ) : (
+          <span />
+        )}
+        <span class="client-moved num">
+          {s?.versusLast != null
+            ? `${money(Math.abs(s.versusLast) * 10_000)} ${s.versusLast < 0 ? 'less' : 'more'} than the month before`
+            : ''}
+        </span>
+        <span class="client-todo">
+          {todo.length > 0 ? (
+            todo.slice(0, 3).map((t) => <i key={t}>{t}</i>)
+          ) : (
+            <em>Nothing waiting</em>
+          )}
+        </span>
+      </button>
+      {c.kept || !isSample.value ? (
+        sure.value ? (
+          <span class="sure">
+            Delete {c.name}, with all files and costs?
+            <button type="button" class="link" onClick={() => void forget(c.id)}>
+              Delete for good
+            </button>
+            <button type="button" class="link" onClick={() => (sure.value = false)}>
+              Keep it
+            </button>
+          </span>
+        ) : (
+          <button
+            type="button"
+            class="client-off"
+            aria-label={`Delete ${c.name}`}
+            onClick={() => (sure.value = true)}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M4.500 4.500l7 7M11.500 4.500l-7 7" />
+            </svg>
+          </button>
+        )
+      ) : null}
+    </li>
+  );
+}

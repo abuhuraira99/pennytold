@@ -1,12 +1,29 @@
-import { render } from 'preact';
+import { render, type JSX } from 'preact';
 import { Frame } from '../harbour/Frame.tsx';
 import '../harbour/look.css';
+import '../january/january.css';
+import './desk.css';
+import { ClientView } from './Client.tsx';
+import { Clients, Door } from './Door.tsx';
+import { addFiles, busy, follow, listed, open, start } from './state.ts';
 
-const root = document.getElementById('app');
-if (root)
-  render(
+function Desk(): JSX.Element {
+  return (
     <Frame page="desk">
-      <h1>Not built yet</h1>
-    </Frame>,
-    root,
+      {open.value ? <ClientView /> : listed.value.length > 0 ? <Clients /> : <Door />}
+      {busy.value ? (
+        <div class="working" role="status">
+          {busy.value}
+        </div>
+      ) : null}
+    </Frame>
   );
+}
+addEventListener('popstate', () => void follow());
+document.addEventListener('dragover', (ev) => ev.preventDefault());
+document.addEventListener('drop', (ev) => {
+  ev.preventDefault();
+  if (open.value && ev.dataTransfer?.files.length) void addFiles(ev.dataTransfer.files);
+});
+const root = document.getElementById('app');
+if (root) void start().then(() => render(<Desk />, root));

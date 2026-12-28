@@ -39,8 +39,8 @@ export interface CostOfSales {
 }
 
 /**
- * The oldest units leave first. Returned units that go back on the shelf aren't put back into an
- * old batch here, because files don't say which one they came from.
+ * The oldest units leave first. Returned units that can be sold again go back on the shelf, into the
+ * batch that was being sold, so a new and dearer batch is started that much later.
  */
 export function costOfSales(
   batches: readonly Batch[],
@@ -48,6 +48,8 @@ export function costOfSales(
   sku: string,
   month: string,
   until = Infinity,
+  /** Share of the returned units that go back on the shelf. */
+  again = 0,
 ): CostOfSales {
   const mine = batches
     .filter((b) => b.sku === sku)
@@ -70,8 +72,21 @@ export function costOfSales(
   const counted = mine.every((b) => b.units !== null);
   const left = mine.map((b) => b.units ?? Infinity);
   const from = mine.map((b) => dayNumber(b.day));
+  const returns = (sales.back.get(sku) ?? [])
+    .map(([, on]) => on)
+    .filter((d) => d <= last)
+    .sort((a, b) => a - b);
+  let came = 0;
+  let put = 0;
+  let current = 0;
   for (const [day, n] of days) {
     let need = n;
+    while (came < returns.length && (returns[came] as number) < day) came++;
+    const whole = Math.floor(came * again);
+    if (counted && whole > put) {
+      left[current] = (left[current] ?? 0) + whole - put;
+      put = whole;
+    }
     const take = (i: number, k: number) => {
       if (day >= first) uses.set(mine[i] as Batch, (uses.get(mine[i] as Batch) ?? 0) + k);
       need -= k;
@@ -82,6 +97,7 @@ export function costOfSales(
         if (have <= 0 || (from[i] ?? 0) > day) continue;
         const k = Math.min(have, need);
         left[i] = have - k;
+        current = i;
         take(i, k);
       }
     }

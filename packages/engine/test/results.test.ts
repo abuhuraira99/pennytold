@@ -81,7 +81,8 @@ describe('a month that isn’t finished', () => {
     expect(steps.map((s) => s.share)).toEqual([...steps.map((s) => s.share)].sort());
     expect(steps[0]!.refundsToCome).toBeGreaterThan(20);
     expect(steps[0]!.billsToCome.map((b) => b.name)).toEqual(['Storage at Amazon']);
-    expect(steps[3]!.refundsToCome).toBeLessThan(3);
+    // The newest payout file may be two weeks old by then, so a few can still be on their way.
+    expect(steps[3]!.refundsToCome).toBeLessThan(4);
   });
 });
 
@@ -298,5 +299,82 @@ describe('into the books', () => {
     expect(sum(3)).toBe(sum(4));
     const xero = e.xeroFile(entries).trim().split('\r\n').slice(1);
     expect(xero.length).toBe(rows.length);
+  });
+});
+
+describe('sales that are still held back', () => {
+  const shop = (days: readonly (readonly [string, number])[], paidUntil?: string) =>
+    ({
+      months: {
+        pool: [],
+        sales: {
+          sold: new Map([['A', new Map(days.map(([d, n]) => [e.dayNumber(d), n]))]]),
+          back: new Map(),
+        },
+      },
+      products: new Map(),
+      batches: [],
+      bills: [
+        {
+          id: 'rent',
+          name: 'Rent',
+          month: '2026-11',
+          cents: 60_000,
+          keys: ['units'],
+          stays: true,
+          loose: 0.1,
+        },
+        {
+          id: 'ads',
+          name: 'Ads',
+          month: '2026-11',
+          cents: 30_000,
+          keys: ['sales'],
+          exact: new Map([['A', 30_000]]),
+          stays: false,
+          loose: 0,
+          fromPayout: true,
+        },
+      ],
+      today: '2026-12-02',
+      paidUntil,
+    }) as unknown as e.Shop;
+  const every = (from: string, to: string, n: number) =>
+    Array.from(
+      { length: e.dayNumber(to) - e.dayNumber(from) + 1 },
+      (_, i) => [e.dayText(e.dayNumber(from) + i), n] as const,
+    );
+
+  test('counts bills with the part that belongs to the sales in the files', () => {
+    // Ten a day, and the last ten days of November are in no payout.
+    const s = shop(every('2026-10-01', '2026-11-20', 10), '2026-12-01');
+    const seen = e.seenSales(s, '2026-11');
+    expect(seen.units).toBe(200);
+    expect(seen.held).toBeCloseTo(100);
+    expect(
+      e
+        .allBills(s, '2026-11', e.dayNumber('2026-12-02'))
+        .map((b) => [b.cents, b.whole, b.exact?.get('A')]),
+    ).toEqual([
+      [40_000, 60_000, undefined],
+      [20_000, 30_000, 20_000],
+    ]);
+  });
+  test('takes the whole bill when every sale is there', () => {
+    const s = shop(every('2026-10-01', '2026-11-30', 10), '2026-12-15');
+    expect(e.seenSales(s, '2026-11')).toMatchObject({ held: 0, ofMonth: 1 });
+  });
+  test('does not call a slightly slower week held back', () => {
+    const s = shop(
+      [...every('2026-10-01', '2026-11-19', 10), ...every('2026-11-20', '2026-11-30', 9)],
+      '2026-12-01',
+    );
+    expect(e.seenSales(s, '2026-11').held).toBe(0);
+  });
+  test('says nothing without a payout or without a month to compare with', () => {
+    expect(e.seenSales(shop(every('2026-11-01', '2026-11-20', 10)), '2026-11').ofMonth).toBe(1);
+    expect(
+      e.seenSales(shop(every('2026-11-15', '2026-11-20', 10), '2026-12-01'), '2026-11').ofMonth,
+    ).toBe(1);
   });
 });
