@@ -95,8 +95,8 @@ function NoPayout({ reports }: { reports: readonly e.FileReport[] }): JSX.Elemen
 function FileList({ reports }: { reports: readonly e.FileReport[] }): JSX.Element {
   return (
     <div class="sheet slip">
-      <h2>Files</h2>
-      <ul class="file-list">
+      <h2>{many(reports.length, 'file')}</h2>
+      <ul class={`file-list${reports.length > 6 ? ' long' : ''}`}>
         {reports.map((r) => (
           <li key={r.name} class={r.kind === 'unknown' ? 'odd' : ''}>
             <span>

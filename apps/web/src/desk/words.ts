@@ -1,5 +1,5 @@
 import type * as e from '@pennytold/engine';
-import { many, say, usd } from '../words.ts';
+import { many, say, usd, whole } from '../words.ts';
 import type { ProductRow } from './worker.ts';
 
 const MONTHS = [
@@ -26,7 +26,7 @@ export const VERDICT: Readonly<
   Record<e.Verdict, { readonly label: string; readonly group: string }>
 > = {
   makes: { label: 'Makes money', group: 'Make money' },
-  depends: { label: 'Depends', group: 'Depend' },
+  depends: { label: 'Depends', group: 'Not certain' },
   loses: { label: 'Loses money', group: 'Lose money' },
   cantTell: { label: 'No cost yet', group: 'No cost yet' },
 };
@@ -47,13 +47,22 @@ const HANGS: Readonly<Record<string, string>> = {
 };
 export const hangsOn = (r: Pick<ProductRow, 'reason' | 'reasonName'>): string =>
   r.reason ? (HANGS[r.reason.id] ?? r.reasonName.toLowerCase()) : '';
+/** An open answer still leans one way. The words follow how many fair counts leave money. */
+export const lean = (odds: number): string =>
+  odds >= 0.85
+    ? 'Almost surely earns'
+    : odds >= 0.6
+      ? 'Probably earns'
+      : odds > 0.4
+        ? 'Too close to call'
+        : odds > 0.15
+          ? 'Probably loses'
+          : 'Almost surely loses';
 export const verdictWords = (r: ProductRow): string =>
-  r.verdict === 'depends' && r.reason
-    ? `Turns on ${hangsOn(r).replace('for the whole shop', 'of the shop')}`
-    : VERDICT[r.verdict].label;
+  r.verdict === 'depends' && r.odds !== null ? lean(r.odds) : VERDICT[r.verdict].label;
 
 /** The turning point as a sentence. */
-export function turnSentence(r: ProductRow, rate: number): string {
+export function turnSentence(r: ProductRow, rate: number, now: number | null = null): string {
   const x = r.reason;
   if (!x) return '';
   if (x.id === 'toCome')
@@ -66,37 +75,41 @@ export function turnSentence(r: ProductRow, rate: number): string {
       : 'It turns on how many returned ones can be sold again.';
   if (x.id === 'cost') return 'It turns on a cost that somebody guessed.';
   return x.turnsAt !== null && x.turnsAt > 0
-    ? `It turns on its part of “${r.reasonName}”. If more than ${say(x.turnsAt)} of each sale belongs to that bill, it loses money.`
+    ? `It turns on its part of “${r.reasonName}”. We count with ${now === null ? 'its share' : say(now)} a sale. ${now !== null && now > x.turnsAt ? `Below ${say(x.turnsAt)} it would make money.` : `Above ${say(x.turnsAt)} it would lose money.`}`
     : `It turns on its part of “${r.reasonName}”.`;
 }
 /** What to find out, so that the answer gets certain. */
 export function question(r: ProductRow): string {
   const id = r.reason?.id ?? '';
-  if (id === 'toCome')
-    return 'why do customers send it back? The returns report has their reasons.';
-  if (id === 'resold') return 'how many of the returned ones could be sold again?';
-  if (id === 'cost') return 'what did the last delivery really cost?';
+  if (id === 'toCome') return 'Do you know why customers send it back?';
+  if (id === 'resold') return 'How many of the returned ones could be sold again?';
+  if (id === 'cost') return 'What did the last delivery really cost?';
   const bill = id.replace('bill:', '');
   if (/advert/.test(bill))
-    return 'which products did the adverts sell? The advertising report by product says it.';
+    return 'Could you send us the advertising report by product? It shows which products the adverts sold.';
   if (bill === 'freight')
-    return 'how much room did it take in the shipment? The packing list says it.';
+    return 'Could you send us the packing list of the last shipment? It shows how much room each product took.';
   if (bill === 'shelf' || bill === 'oldStock')
-    return 'how much of the storage was it? The monthly storage report says it.';
-  return `how much of “${r.reasonName}” is really for this product?`;
+    return 'Could you send us the monthly storage report? It shows how much room each product takes at Amazon.';
+  return `Which products is the bill “${r.reasonName}” really for?`;
+}
+/** The same for the person who works with the files. */
+export function findOut(r: ProductRow): string {
+  const id = r.reason?.id ?? '';
+  if (id === 'toCome') return 'why customers send it back. The returns report has their reasons.';
+  if (id === 'resold') return 'how many of the returned ones could be sold again.';
+  if (id === 'cost') return 'what the last delivery really cost.';
+  const bill = id.replace('bill:', '');
+  if (/advert/.test(bill))
+    return 'which products the adverts sold. The advertising report by product says it.';
+  if (bill === 'freight') return 'how much room it took in the shipment. The packing list says it.';
+  if (bill === 'shelf' || bill === 'oldStock')
+    return 'how much of the storage was its own. The monthly storage report says it.';
+  return `how much of “${r.reasonName}” is really for this product.`;
 }
 export const leanSentence = (odds: number | null): string =>
   odds === null ? '' : `Money is left in ${Math.round(odds * 100)} of 100 fair counts.`;
 
-export const PART: Readonly<Record<e.MonthPart, { readonly more: string; readonly less: string }>> =
-  {
-    sales: { more: 'Customers paid more', less: 'Customers paid less' },
-    refunds: { more: 'Refunds took less', less: 'Refunds took more' },
-    charges: { more: 'Amazon’s fees took less', less: 'Amazon’s fees took more' },
-    goods: { more: 'The goods cost less', less: 'The goods cost more' },
-    bills: { more: 'Shared bills were smaller', less: 'Shared bills were larger' },
-    expected: { more: 'Fewer returns are still expected', less: 'More returns are still expected' },
-  };
 export const FILE: Readonly<Record<e.Recognised, string>> = {
   settlement: 'Amazon payout',
   shopify: 'Shopify payout',
@@ -117,6 +130,16 @@ export const REFUSED: Readonly<Record<string, string>> = {
   badAmount: 'an amount that can’t be read',
   noRate: 'a foreign price without an exchange rate',
   badMonth: 'a month that can’t be read',
+};
+/** The way from what customers paid to what was left, in the words of a list. */
+export const PART: Readonly<Record<string, string>> = {
+  sales: 'Paid by customers, without tax',
+  refunds: 'Refunds and what they cost',
+  commission: 'Commission for Amazon',
+  delivery: 'Packing and delivery',
+  otherFees: 'Other Amazon fees',
+  goods: 'What the goods had cost',
+  expected: 'Returns still to come',
 };
 /** A piece between profit and bank. The words depend on whether it takes from the bank or adds to it. */
 export const step = (id: e.Step['id'], cents: number): { label: string; says: string } => {
@@ -142,7 +165,7 @@ export const step = (id: e.Step['id'], cents: number): { label: string; says: st
             label: 'Kept back by Amazon',
             says: 'Money in Amazon’s reserve, or moved to another account.',
           }
-        : { label: 'Let go by Amazon', says: 'Money from the reserve of earlier payouts.' };
+        : { label: 'Released by Amazon', says: 'Money from the reserve of earlier payouts.' };
     case 'lateRefunds':
       return {
         label: 'Returns still to come',
@@ -185,7 +208,7 @@ export const PLACE: Readonly<Record<e.Place, string>> = {
   price: 'Price paid by customers',
   extras: 'Shipping and gift wrap',
   discount: 'Discounts you gave',
-  refund: 'Money given back',
+  refund: 'Refunds',
   tax: 'Tax passing through',
   commission: 'Commission',
   kept: 'Commission kept on refunds',
@@ -235,13 +258,22 @@ export const keyWords: Readonly<Record<e.Key, string>> = {
 
 /** What needs a hand at one client, most urgent first. */
 export function needs(s: {
+  versusLast?: number | null;
+  held?: number;
+  left?: { readonly best: number };
+  month?: string;
   noCost: number;
   unknown: number;
   looks: number;
   loses: number;
   gaps: number;
 }): string[] {
+  // A fall of more than a hundred dollars and a quarter of the month before is what the client rings about.
+  const by = s.versusLast ?? 0;
+  const before = (s.left?.best ?? 0) / 10_000 - by;
+  const fell = !s.held && by < -10_000 && -by > Math.abs(before) / 4;
   return [
+    ...(fell ? [`left ${whole(-by * 10_000)} less than the month before`] : []),
     ...(s.gaps > 0 ? [`${many(s.gaps, 'payout')} missing`] : []),
     ...(s.noCost > 0 ? [`${many(s.noCost, 'product')} without a cost`] : []),
     ...(s.unknown > 0 ? [`${many(s.unknown, 'line')} not understood`] : []),

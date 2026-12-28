@@ -4,11 +4,11 @@ import { useEffect } from 'preact/hooks';
 import { sentences, termsFor } from '@pennytold/engine';
 import type * as e from '@pennytold/engine';
 import { many, usd, whole as money } from '../words.ts';
-import { change, download, month, open, view } from './state.ts';
+import { change, download, month, open, today, view } from './state.ts';
 import { MonthPick } from './Client.tsx';
 import { Water } from '../harbour/Water.tsx';
 import type { Drawn } from '../letterhead.ts';
-import { letterPage } from './letter-page.ts';
+import { letterPage, notTaken, STEPS } from './letter-page.ts';
 import { monthName, question } from './words.ts';
 
 const m = (cents: number) => cents * 10_000;
@@ -40,7 +40,7 @@ function carried(m: string): Drawn | null {
   );
   return v && mix && v.sales > 0
     ? {
-        label: `${monthName(m)}: what $20 of sales carried`,
+        label: `What every $20 of sales in ${monthName(m)} had to carry`,
         price: 2000,
         share: v.total.best / v.sales,
         loads: (['measured', 'shared', 'assumed'] as const).map((kind) => ({
@@ -52,6 +52,26 @@ function carried(m: string): Drawn | null {
     : null;
 }
 
+/** What was written down as decided since the month began, and what the second look found. */
+function plansFor(month: string): e.Paragraph[] {
+  const o = open.value;
+  if (!o) return [];
+  const odd = o.over.looks.size + o.over.looks.returns + o.over.looks.lost;
+  return [
+    ...o.stored.decisions
+      .filter((d) => d.day >= `${month}-01`)
+      .slice(-6)
+      .map((d): e.Paragraph => [`${d.name}: ${d.note.charAt(0).toLowerCase()}${d.note.slice(1)}.`]),
+    ...(odd > 0
+      ? [
+          [
+            `We will look into ${many(odd, 'charge')} by Amazon that ${odd === 1 ? 'looks' : 'look'} odd.`,
+          ],
+        ]
+      : []),
+  ];
+}
+
 /** The letter an agency sends at the end of a month, and the agreement its fee comes from. */
 export function LetterView(): JSX.Element {
   const o = open.value;
@@ -59,17 +79,23 @@ export function LetterView(): JSX.Element {
   const names = useSignal<readonly { id: string; name: string }[]>([]);
   const own = useSignal('');
   const from = useSignal('');
+  const plans = useSignal(true);
+  const saved = useSignal('');
   useEffect(() => {
     const v = view.value;
     if (!o || !v) return;
     const asks = Object.fromEntries(
       v.rows.filter((r) => r.verdict === 'depends').map((r) => [r.sku, question(r)]),
     );
-    void o.room.ask('letter', [v.month, asks]).then((l) => (got.value = l));
+    void o.room
+      .ask('letter', [v.month, asks, plans.value ? plansFor(v.month) : []])
+      .then((l) => (got.value = l));
     void o.room.ask('billNames', []).then((b) => (names.value = b));
-  }, [view.value]);
+    saved.value = '';
+  }, [view.value, plans.value, o?.stored.decisions]);
   const l = got.value;
   if (!l || !o) return <p class="empty-say">Writing the letter</p>;
+  const left = view.value?.total.best ?? 0;
   const drawn = carried(l.month);
   const ship = drawn ? [{ ...drawn, id: 'month' }] : null;
   const send = async () => {
@@ -79,12 +105,11 @@ export function LetterView(): JSX.Element {
       from: from.value,
       bill: (id) => names.value.find((b) => b.id === id)?.name ?? id,
       ship: carried(l.month),
+      left,
     });
-    download(
-      `${o.name}-${l.month}.html`.toLowerCase().replace(/[^a-z0-9.]+/g, '-'),
-      text,
-      'text/html',
-    );
+    const file = `${o.name}-${l.month}.html`.toLowerCase().replace(/[^a-z0-9.]+/g, '-');
+    download(file, text, 'text/html');
+    saved.value = file;
   };
   return (
     <section class="page letter-page">
@@ -137,9 +162,9 @@ export function LetterView(): JSX.Element {
           <thead>
             <tr>
               <th>Product</th>
-              <th class="right">Of a sale</th>
+              <th class="right">Per item sold</th>
               <th class="right">In the month</th>
-              <th class="right">Between</th>
+              <th class="right">Likely range</th>
             </tr>
           </thead>
           <tbody>
@@ -149,7 +174,7 @@ export function LetterView(): JSX.Element {
                 <td class="right num">{usd(m(p.perSale))}</td>
                 <td class="right num">{money(m(p.total))}</td>
                 <td class="right num small">
-                  {money(m(p.low))} and {money(m(p.high))}
+                  {money(m(p.low))} to {money(m(p.high))}
                 </td>
               </tr>
             ))}
@@ -157,6 +182,18 @@ export function LetterView(): JSX.Element {
         </table>
         {l.products.length > 12 ? (
           <p class="small">The page you send has all {l.products.length}.</p>
+        ) : null}
+        {l.plans.length > 0 ? (
+          <>
+            <h2>What we will do</h2>
+            <ul class="asks">
+              {l.plans.map((q, i) => (
+                <li key={i}>
+                  <Say p={q} />
+                </li>
+              ))}
+            </ul>
+          </>
         ) : null}
         {l.questions.length > 0 ? (
           <>
@@ -170,7 +207,7 @@ export function LetterView(): JSX.Element {
             </ul>
           </>
         ) : null}
-        {l.fee ? <Fee f={l.fee} names={names.value} /> : null}
+        {l.fee ? <Fee f={l.fee} names={names.value} left={left} /> : null}
         {from.value.trim() ? <p>{from.value}</p> : null}
       </article>
       <div class="letter-side">
@@ -190,9 +227,28 @@ export function LetterView(): JSX.Element {
               <input value={from.value} onInput={(ev) => (from.value = ev.currentTarget.value)} />
             </span>
           </label>
+          {plansFor(l.month).length > 0 ? (
+            <label class="check">
+              <input
+                type="checkbox"
+                checked={plans.value}
+                onChange={(ev) => (plans.value = ev.currentTarget.checked)}
+              />
+              <span>Say what we will do</span>
+            </label>
+          ) : null}
+          {l.fee && l.fee.fee > 0 && left < 0 ? (
+            <p class="find-out">
+              This letter asks for a fee in a month that lost {money(-left)}. Look at your agreement
+              before you send it.
+            </p>
+          ) : null}
           <button type="button" class="btn" onClick={() => void send()}>
             Save it as a page
           </button>
+          <p class="small" role="status">
+            {saved.value ? `Saved in your downloads as ${saved.value}.` : ''}
+          </p>
           {l.fee ? <Sent f={l.fee} /> : null}
           <p class="small">
             One file that opens in any browser and prints well. Read it first, then send it
@@ -225,7 +281,7 @@ function Sent({ f }: { f: e.FeeCalculation }): JSX.Element {
             ...o?.stored.billed,
             [f.month]: {
               fee: f.fee,
-              on: new Date().toLocaleDateString('sv-SE'),
+              on: today(),
               settled: Object.fromEntries(f.corrections.map((c) => [c.month, c.cents])),
             },
           },
@@ -236,19 +292,13 @@ function Sent({ f }: { f: e.FeeCalculation }): JSX.Element {
     </button>
   );
 }
-const STEPS: Readonly<Record<string, string>> = {
-  sales: 'Paid by customers, without tax',
-  refunds: 'Money given back',
-  charges: 'Charged by Amazon',
-  goods: 'Cost of the goods',
-  expected: 'Returns still to come',
-  carried: 'Loss from earlier months',
-};
 function Fee({
   f,
   names,
+  left,
 }: {
   f: e.FeeCalculation;
+  left: number;
   names: readonly { id: string; name: string }[];
 }): JSX.Element {
   return (
@@ -291,6 +341,7 @@ function Fee({
           </li>
         ) : null}
       </ul>
+      {f.notTaken.length > 0 ? <p>{notTaken(f, left)}</p> : null}
     </div>
   );
 }
@@ -305,7 +356,7 @@ function Agreement({ names }: { names: readonly { id: string; name: string }[] }
     now ?? {
       version: 0,
       from: month.value,
-      agreedOn: o?.over.today ?? '',
+      agreedOn: today(),
       agency: '',
       client: o?.name ?? '',
       percent: '10',
@@ -330,7 +381,7 @@ function Agreement({ names }: { names: readonly { id: string; name: string }[] }
           ...t.value,
           percent: t.value.percent.trim(),
           version,
-          agreedOn: new Date().toLocaleDateString('sv-SE'),
+          agreedOn: today(),
         },
       ],
     });
@@ -360,7 +411,9 @@ function Agreement({ names }: { names: readonly { id: string; name: string }[] }
           type="button"
           class="btn quiet"
           onClick={() => (
-            (t.value = now ? { ...now, from: month.value } : t.value),
+            (t.value = now
+              ? { ...now, from: month.value }
+              : { ...t.value, bills: names.map((b) => b.id) }),
             (editing.value = true)
           )}
         >
@@ -455,6 +508,14 @@ function Agreement({ names }: { names: readonly { id: string; name: string }[] }
           )}
         </span>
       ))}
+      {v.bills.length < names.length ? (
+        <p class="find-out">
+          {many(names.length - v.bills.length, 'bill')}{' '}
+          {names.length - v.bills.length === 1 ? 'isn’t' : 'aren’t'} taken off, so a fee can be due
+          in a month that lost money. The letter names{' '}
+          {names.length - v.bills.length === 1 ? 'it' : 'them'}.
+        </p>
+      ) : null}
       <div class="acts">
         <button class="btn" type="submit" disabled={!percentOk || v.agency.trim() === ''}>
           We agreed on this

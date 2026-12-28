@@ -3,7 +3,7 @@ import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import type * as e from '@pennytold/engine';
 import { many, say, short, usd, whole as money } from '../words.ts';
-import { change, month, open } from './state.ts';
+import { change, month, open, today } from './state.ts';
 import { dayName, percent } from './words.ts';
 import { each } from './Products.tsx';
 import type { ProductView } from './worker.ts';
@@ -17,16 +17,68 @@ const TABS: readonly { id: What; label: string }[] = [
 ];
 const what = signal<What>('price');
 type Range = { best: number; low: number; high: number };
+const signed = (m: number): string => `${m > 0 ? '+' : ''}${money(m)}`;
+const plainRange = (r: Range): string => `${signed(r.low)} to ${signed(r.high)}`;
 const range = (r: Range): string =>
   r.low < 0 && r.high > 0
     ? `Anything from ${money(r.low)} to +${money(r.high)}`
     : `Between ${money(r.low)} and ${money(r.high)}`;
 
+/** Keeping, repricing and dropping in the same words: what the shop has from it in a month. */
+function Compare({ p }: { p: ProductView }): JSX.Element | null {
+  const { left } = p.row;
+  if (!left) return null;
+  const mine = tried.value?.sku === p.row.sku && tried.value.r ? tried.value : null;
+  const re = mine?.price === priceNow(p) ? null : mine?.r?.repriced.reacting;
+  // Two things nobody knows for sure, the costs and the customers, so their widths are put together.
+  const wide = (a: number, b: number) => Math.hypot(a, b);
+  const rows = [
+    { label: 'As it is', best: left.best, says: `${money(left.low)} to ${money(left.high)}` },
+    ...(mine && re
+      ? [
+          {
+            label: `At ${usd(mine.price)}`,
+            best: left.best + re.best,
+            says: `${money(left.best + re.best - wide(left.best - left.low, re.best - re.low))} to ${money(left.best + re.best + wide(left.high - left.best, re.high - re.best))}, depending on the costs and on how customers react`,
+          },
+        ]
+      : []),
+    ...(p.dropping
+      ? [
+          {
+            label: 'Without it',
+            best: left.best + p.dropping.change.best,
+            says:
+              p.dropping.stays.length > 0
+                ? 'Bills that stay when it goes'
+                : 'Nothing it pays for stays',
+          },
+        ]
+      : []),
+  ];
+  return (
+    <div class="compare">
+      <h3>What the shop has from it in a month</h3>
+      <ul class="plain-rows">
+        {rows.map((x) => (
+          <li key={x.label}>
+            <span>
+              {x.label}
+              <small>{x.says}</small>
+            </span>
+            <b class="num">{money(x.best)}</b>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 /** Try something before doing it, write it down, and look back later. */
 export function Decide({ p }: { p: ProductView }): JSX.Element {
   return (
     <div class="sheet decide">
       <h2>Before you decide</h2>
+      <Compare p={p} />
       <div class="pills soft" role="group" aria-label="What to try">
         {TABS.map((t) => (
           <button
@@ -74,7 +126,7 @@ function Note(q: {
       id: `${o.stored.decisions.length + 1}-${Date.now().toString(36)}`,
       sku: q.p.row.sku,
       name: q.p.row.name,
-      day: o.over.today,
+      day: today(),
       what: q.what,
       note: q.text,
       expected: {
@@ -114,8 +166,16 @@ export const leftAt = (p: ProductView): number =>
 export function PriceOnWater({ p }: { p: ProductView }): JSX.Element | null {
   const now = priceNow(p);
   const mine = tried.value?.sku === p.row.sku ? tried.value : null;
+  const typed = useSignal<string | null>(null);
+  const zero = useSignal<number | null>(null);
   useEffect(() => {
     tried.value = null;
+    typed.value = null;
+    zero.value = null;
+    void open.value?.room
+      .ask('breakEven', [p.row.sku, month.value])
+      .then((x) => (zero.value = x))
+      .catch(() => undefined);
     return () => (tried.value = null);
   }, [p.row.sku, month.value]);
   if (!p.hasSize || !p.row.left) return null;
@@ -130,24 +190,56 @@ export function PriceOnWater({ p }: { p: ProductView }): JSX.Element | null {
   };
   return (
     <div class="sheet on-water">
-      <label class="slide">
-        <span>Try a price</span>
-        <output class="num">{usd(at)}</output>
+      <div class="slide">
+        <label for="try-price">Try a price</label>
+        <span class="box-in">
+          <i>$</i>
+          <input
+            id="try-price"
+            class="num"
+            inputMode="decimal"
+            autocomplete="off"
+            value={typed.value ?? (at / 1_000_000).toFixed(2)}
+            onInput={(ev) => {
+              typed.value = ev.currentTarget.value;
+              const n = Number(typed.value.replace(/[$,\s]/g, ''));
+              if (n >= 1 && n <= 10_000) move(Math.round(n * 100) * 10_000);
+            }}
+            onBlur={() => (typed.value = null)}
+          />
+        </span>
         <input
           type="range"
+          aria-label="Move the price"
           min={Math.max(100, Math.floor((now * 0.6) / 10_000))}
-          max={Math.ceil((now * 1.6) / 10_000)}
+          max={Math.ceil(Math.max(now * 1.6, at, (zero.value ?? 0) * 1.05) / 10_000)}
           value={Math.round(at / 10_000)}
           aria-valuetext={`${usd(at)}, ${left >= 0 ? `${say(left)} left` : `${say(left)} lost`}`}
           onInput={(ev) => {
             what.value = 'price';
+            typed.value = null;
             move(Number(ev.currentTarget.value) * 10_000);
           }}
         />
-      </label>
+        {zero.value !== null && zero.value !== at ? (
+          <button
+            type="button"
+            class="link"
+            onClick={() => {
+              typed.value = null;
+              if (zero.value !== null) move(zero.value);
+            }}
+          >
+            From {usd(zero.value)} on it pays for itself
+          </button>
+        ) : null}
+      </div>
       <p aria-live="polite">
         {left >= 0 ? 'keeps' : 'loses'}
         <b class="num">{say(left)}</b>a sale
+        <small class="num">
+          {money(Math.abs(left * p.row.units))} a month, if as many are sold
+        </small>
       </p>
     </div>
   );
@@ -185,8 +277,8 @@ function Price({ p }: { p: ProductView }): JSX.Element {
           : repriced.canLose > 0.995
             ? 'Each sale loses money now, so even a few sales at this price are better than all of them today.'
             : `It still pays off if you lose up to ${percent(repriced.canLose)} of the sales.`}{' '}
-        If customers react the way they usually do: {range(repriced.reacting).toLowerCase()} a
-        month.
+        Nobody knows how customers will react. If every 1% of price moves the sales by half a
+        percent to 3%, the month changes by {plainRange(repriced.reacting)}.
       </p>
       <Note
         p={p}
@@ -229,7 +321,9 @@ function Ads({ p }: { p: ProductView }): JSX.Element {
           <p>
             {r.canLose === null
               ? 'Each sale already loses money before adverts, so fewer sales wouldn’t hurt.'
-              : `It pays off as long as no more than ${percent(r.canLose)} of the sales go away with them, about ${many(Math.round(r.canLose * p.row.units), 'sale')} a month.`}
+              : r.canLose > 0.995
+                ? 'Even if every sale went away with them, the month would be better than now.'
+                : `It pays off as long as no more than ${percent(r.canLose)} of the sales go away with them, about ${many(Math.round(r.canLose * p.row.units), 'sale')} a month.`}
           </p>
           <Note
             p={p}
@@ -285,9 +379,9 @@ function Box({ p }: { p: ProductView }): JSX.Element {
   return (
     <div class="trying two">
       <div class="fields">
-        {field('a', 'Long', 'in')}
-        {field('b', 'Wide', 'in')}
-        {field('c', 'Thin', 'in')}
+        {field('a', 'Longest side', 'in')}
+        {field('b', 'Middle side', 'in')}
+        {field('c', 'Shortest side', 'in')}
         {field('oz', 'Weight', 'oz')}
       </div>
       <div class="stack">
@@ -323,12 +417,10 @@ function Drop({ p }: { p: ProductView }): JSX.Element {
     <div class="stack">
       <p class="lead">
         <b class="num">{money(Math.abs(d.change.best))}</b> a month{' '}
-        {d.change.best >= 0 ? 'more for the shop without it' : 'less for the shop without it'}
+        {d.change.best >= 0 ? 'more' : 'less'} for the shop without it, and more in{' '}
+        {Math.round(d.betterWithout * 100)} of 100 fair counts
       </p>
-      <p>
-        {range(d.change)}. Counted in 100 fair ways, the shop has more without it in{' '}
-        {Math.round(d.betterWithout * 100)}.
-      </p>
+      <p>{range(d.change)}, nine times out of ten.</p>
       {stays > 0 ? (
         <p>
           {d.stays.map((s) => s.share.bill.name).join(' and ')} would still have to be paid. Its

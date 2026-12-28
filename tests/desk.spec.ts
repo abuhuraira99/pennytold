@@ -50,7 +50,9 @@ test('every shown sum adds up to the cent, for every product and month', async (
     const list = page.getByRole('listbox');
     await list.press('Home');
     for (let i = 0; i < 3; i++) {
+      const chosen = await list.locator('[aria-selected=true] .name b').textContent();
       await list.press('Enter');
+      await expect(heading(page)).toContainText(chosen ?? '?', { ignoreCase: true });
       await expect(page.locator('.part.sum')).toBeVisible();
       // Open every kind, then add up the lines, the kinds and the whole.
       const closed = page.locator('.part.group[aria-expanded=false]');
@@ -105,10 +107,14 @@ test('from the profit to the bank, and every payout to the penny', async ({ page
 test('try a price, write the decision down, and find it again', async ({ page }) => {
   await openSample(page, 'hollow-pine');
   await page.getByRole('listbox').press('Enter');
-  const slider = page.locator('.on-water input');
+  const slider = page.locator('.on-water input[type=range]');
   await slider.focus();
   for (let i = 0; i < 5; i++) await slider.press('PageUp');
   await expect(page.locator('.decide')).toContainText('if as many are sold as now');
+  // The same price can be typed, and stands beside keeping and dropping.
+  await page.getByLabel('Try a price').fill('27.5');
+  await expect(page.locator('.compare')).toContainText('At $27.50');
+  await expect(page.locator('.compare')).toContainText('Without it');
   await page.getByRole('button', { name: 'I’ll do this, write it down' }).click();
   await expect(page.locator('.written li')).toContainText('Price from $24.99 to');
   await expect(page.locator('.written .backs i')).toHaveCount(3);
@@ -122,7 +128,7 @@ test('try a price, write the decision down, and find it again', async ({ page })
 test('the letter as a file: the same figures, no script, nothing to load', async ({ page }) => {
   await openSample(page, 'little-harbour');
   await tab(page, 'Letter').click();
-  await expect(heading(page)).toContainText('October left');
+  await expect(heading(page)).toContainText(/You made \$[\d,]+ in October/);
   await page
     .getByLabel('Something in your own words')
     .fill('We talked about <the bells> & the lantern.');
@@ -134,10 +140,13 @@ test('the letter as a file: the same figures, no script, nothing to load', async
     'North Quay is paid 12.5% of the profit of Little Harbour',
   );
   await expect(page.locator('.fee')).toContainText('12.5% of it');
+  // Every bill is taken off unless somebody says otherwise, so the fee sees the same month.
+  await expect(page.locator('.fee')).not.toContainText('doesn’t name');
   const [d] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Save it as a page' }).click(),
   ]);
+  await expect(page.locator('.letter-side')).toContainText(`Saved in your downloads as`);
   const text = readFileSync(await d.path(), 'utf8');
   expect(text).not.toMatch(/<script|<link|src=|https?:\/\/|undefined|NaN/);
   expect(text).toContain('&lt;the bells&gt; &amp; the lantern');

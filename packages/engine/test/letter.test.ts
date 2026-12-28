@@ -68,6 +68,8 @@ test('a month with sales that are still held back is not compared with a whole o
     question: () => null,
   });
   expect(l.moved).toBeNull();
-  expect(String(l.headline[0])).toContain('September so far');
+  expect(l.headline.map((p) => (typeof p === 'string' ? p : '')).join('')).toContain(
+    'September so far',
+  );
   expect(l.paragraphs.flat().join(' ')).toMatch(/About \d+ sales of September aren’t in here yet/);
 });

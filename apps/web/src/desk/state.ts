@@ -99,7 +99,8 @@ async function during<T>(what: string, f: () => Promise<T>): Promise<T | undefin
     if (busy.value === what) busy.value = null;
   }
 }
-const today = () => new Date().toLocaleDateString('sv-SE');
+/** The day on the clock. Whatever a person writes down gets it, never the last day of a file. */
+export const today = () => new Date().toLocaleDateString('sv-SE');
 const put = (id: string, patch: Partial<Listed> & { name?: string }) => {
   const at = listed.value.findIndex((c) => c.id === id);
   if (at < 0)

@@ -85,6 +85,8 @@ export interface FeeCalculation {
   readonly waitsFor: readonly string[];
   readonly leftOut: readonly string[];
   readonly carriesOn: number;
+  /** Bills of the month that the two didn't agree to take off. */
+  readonly notTaken: readonly string[];
   /** Older months whose fee changed after it was sent. */
   readonly corrections: readonly { readonly month: string; readonly cents: Cents }[];
 }
@@ -140,6 +142,17 @@ export function agreedFee(
     waitsFor: waits,
     leftOut: t.withoutCost === 'leaveOut' ? missing : [],
     carriesOn: t.carryLoss && profit < 0 ? profit : 0,
+    notTaken: [
+      ...new Set(
+        list
+          .flatMap((r) => r.shares)
+          .filter(
+            (s) =>
+              s.best > 0 && !t.bills.includes(s.bill.id === 'advertsRest' ? 'adverts' : s.bill.id),
+          )
+          .map((s) => (s.bill.id.startsWith('adverts') ? 'Adverts' : s.bill.name)),
+      ),
+    ],
     corrections: [],
   };
 }

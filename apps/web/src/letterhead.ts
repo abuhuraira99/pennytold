@@ -69,8 +69,8 @@ export async function letterhead(
           if (r instanceof CSSStyleRule && r.selectorText === `.${c}`) rules.push(r.cssText);
   const svg = bay.svg.outerHTML.replace(/<\/svg>$/, `${names}</svg>`);
   return {
-    css: `@font-face{font-family:Livvic;font-weight:500;src:url(${a.default}) format("woff2")}@font-face{font-family:Livvic;font-weight:700;src:url(${b.default}) format("woff2")}${rules.join('')}.bay{display:block;width:100%;height:340px;overflow:hidden}.bay svg{display:block;width:100%;height:340px}`,
-    picture: `${DEFS}<div class="bay" aria-hidden="true">${svg.replace('<svg ', '<svg preserveAspectRatio="xMinYMid slice" ')}</div>`,
+    css: `@font-face{font-family:Livvic;font-weight:500;src:url(${a.default}) format("woff2")}@font-face{font-family:Livvic;font-weight:700;src:url(${b.default}) format("woff2")}${rules.join('')}.bay{display:block;width:100%;height:auto;aspect-ratio:1200/340;min-height:200px;overflow:hidden}.bay svg{display:block;width:100%;height:100%}`,
+    picture: `${DEFS}<div class="bay" aria-hidden="true">${svg.replace('<svg ', '<svg preserveAspectRatio="xMinYMax slice" ')}</div>`,
   };
 }
 const used = (root: Element, selector: string): boolean => {

@@ -145,12 +145,12 @@ export interface Summary {
 const PLACE_NAMES: Partial<Record<e.Place, string>> = {
   extras: 'Shipping and gift wrap',
   discount: 'Discounts you gave',
-  refund: 'Money given back',
+  refund: 'Refunds',
   commission: 'Amazon’s commission',
   kept: 'Commission kept on refunds',
   delivery: 'Packing and delivery',
   returnsFee: 'Handling of returns',
-  shelf: 'The shelf',
+  shelf: 'Storage',
   lowStock: 'Fee for running low',
   inbound: 'Sending stock in',
   adverts: 'Adverts',
@@ -536,6 +536,24 @@ class Desk {
         }
       : null;
   }
+  /** The lowest price from which nothing is lost, at the fees of today. Null when there is none in reach. */
+  breakEven(sku: string, month: string): Micros | null {
+    const r = this.results(month).find((x) => x.sku === sku);
+    const item = this.book.shop().items.get(sku);
+    if (!r?.left || !item?.parcel || r.units === 0) return null;
+    const now = Math.round((r.printed.price ?? 0) / r.units / 10_000) * 10_000;
+    if (now <= 0) return null;
+    const it = { parcel: item.parcel, category: item.category, type: item.type, price: now };
+    const each = r.left.best / r.units;
+    const left = (p: Micros) =>
+      each + (e.repricing(usFees, r, it, p, this.book.today)?.perSale ?? -Infinity);
+    // Fees jump at some prices, so the price is walked down cent by cent from one that is enough.
+    let high = now;
+    while (left(high) < 0 && high < now * 3) high = Math.round((high * 1.1) / 10_000) * 10_000;
+    if (left(high) < 0) return null;
+    while (high > 1_000_000 && left(high - 10_000) >= 0) high -= 10_000;
+    return high;
+  }
   ads(sku: string, month: string, cut: number): e.LessAds | null {
     const r = this.results(month).find((x) => x.sku === sku);
     return r ? e.cuttingAds(r, cut) : null;
@@ -565,7 +583,9 @@ class Desk {
       .sort()
       .at(-1);
     // Sales no payout shows yet, at what a sale brings after commission and delivery.
-    const list = this.results(month);
+    // Always the same month, so that the answer doesn't depend on the one that is open.
+    const convoy = this.overview();
+    const list = this.results(convoy.first);
     const each =
       list.reduce(
         (a, r) =>
@@ -625,7 +645,7 @@ class Desk {
         else all.set(b.id, b.name);
     return [...all].map(([id, name]) => ({ id, name }));
   }
-  letter(month: string, question: Record<string, string>): e.Letter {
+  letter(month: string, question: Record<string, string>, plans: readonly e.Paragraph[]): e.Letter {
     const { shop } = this.book.shop();
     const list = this.results(month);
     const before = e.monthBefore(month);
@@ -643,6 +663,7 @@ class Desk {
       finished: e.finished(shop, month, list),
       fee: this.fee(month),
       question: (r) => question[r.sku] ?? null,
+      plans,
     });
   }
   entries(): readonly (e.Entry & { readonly balanced: boolean })[] {

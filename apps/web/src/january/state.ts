@@ -213,10 +213,17 @@ export const view = computed<readonly Row[]>(() => {
     });
 });
 
-/** The panel never speaks about a product that isn't in the list any more. */
+/**
+ * Whoever searches or filters sees the first hit in the panel. A product that leaves its pile because
+ * somebody just typed its cost stays there, with the answer.
+ */
+let looked = '';
 effect(() => {
-  const list = view.value;
-  if (rows.value.length === 0 || list.some((r) => r.id === selected.value)) return;
+  const now = `${pile.value ?? ''}|${search.value}`;
+  if (now === looked) return;
+  looked = now;
+  const list = view.peek();
+  if (rows.peek().length === 0 || list.some((r) => r.id === selected.peek())) return;
   const first = list[0];
   if (first) select(first.id);
   else {

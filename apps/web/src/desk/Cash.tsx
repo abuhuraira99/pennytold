@@ -4,9 +4,9 @@ import { useEffect } from 'preact/hooks';
 import type * as e from '@pennytold/engine';
 import { usd, whole as money } from '../words.ts';
 import { Head } from './Head.tsx';
-import { change, month, open } from './state.ts';
+import { change, month, open, today, view } from './state.ts';
 import { MonthPick } from './Client.tsx';
-import { dayName, monthName, step } from './words.ts';
+import { dayName, monthName, PART, step } from './words.ts';
 
 const m = (cents: number) => cents * 10_000;
 /** "The product made money. Where is it?" Every dollar between the profit and the bank has a place. */
@@ -20,6 +20,14 @@ export function Cash(): JSX.Element {
   const g = got.value;
   if (!g || !o) return <p class="empty-say">Adding it up</p>;
   const w = g.where;
+  const told = o.stored.paid[month.value] !== undefined;
+  const call = (s: e.Step) =>
+    s.id === 'billsLater' && !told
+      ? {
+          label: 'Bills with no payment day known',
+          says: 'They belong to this month. Say below what you paid.',
+        }
+      : step(s.id, s.cents);
   // Running from the profit down to the bank: each step takes some of it away or brings some back.
   const steps = [...w.steps].filter((s) => s.id !== 'rounding').sort((a, b) => b.cents - a.cents);
   const rounding = w.steps.find((s) => s.id === 'rounding')?.cents ?? 0;
@@ -43,13 +51,15 @@ export function Cash(): JSX.Element {
     whole: true,
   });
   for (const s of steps) {
-    rows.push({ id: s.id, ...step(s.id, s.cents), from: at, to: at - s.cents, cents: -s.cents });
+    rows.push({ id: s.id, ...call(s), from: at, to: at - s.cents, cents: -s.cents });
     at -= s.cents;
   }
   rows.push({
     id: 'bank',
-    label: 'What the bank got',
-    says: `${usd(m(w.deposits))} of payouts, less ${usd(m(w.paidStock))} for goods and ${usd(m(w.paidBills))} for bills.`,
+    label: told ? 'Stayed in the bank' : 'Amazon paid out',
+    says: told
+      ? `${usd(m(w.deposits))} of payouts, less ${usd(m(w.paidStock))} for goods and ${usd(m(w.paidBills))} for bills.`
+      : `What reached the bank in ${monthName(month.value)}.`,
     from: 0,
     to: w.bank,
     cents: w.bank,
@@ -59,22 +69,29 @@ export function Cash(): JSX.Element {
   const min = Math.min(0, ...all);
   const max = Math.max(0, ...all);
   const x = (c: number) => ((c - min) / Math.max(1, max - min)) * 100;
-  const big = [...steps].sort((a, b) => Math.abs(b.cents) - Math.abs(a.cents))[0];
+  const big = [...steps]
+    .filter((s) => told || s.id !== 'billsLater')
+    .sort((a, b) => Math.abs(b.cents) - Math.abs(a.cents))[0];
+  const snap = view.value?.month === month.value ? view.value.snapshot : null;
   return (
     <section class="page cash">
       <Head>
         <MonthPick />
         <div class="page-say">
           <h1>
-            {w.profit >= 0 ? `You made ${money(m(w.profit))}` : `You lost ${money(m(-w.profit))}`},
-            and the bank {w.bank >= 0 ? `got ${money(m(w.bank))}` : `is down ${money(m(-w.bank))}`}
+            {w.profit >= 0 ? `You made ${money(m(w.profit))}` : `You lost ${money(m(-w.profit))}`},{' '}
+            {told
+              ? w.bank >= 0
+                ? `and ${money(m(w.bank))} stayed in the bank`
+                : `and the bank is down ${money(m(-w.bank))}`
+              : `and Amazon paid out ${money(m(w.bank))}`}
           </h1>
           <p>
             {!o.stored.paid[month.value]
               ? `What you paid from the bank in ${monthName(month.value)} isn’t in it. You can say so below. `
               : ''}
             {big
-              ? `The largest piece between the two: ${step(big.id, big.cents).label.toLowerCase()}, ${money(Math.abs(m(big.cents)))}.`
+              ? `The largest piece between the two: ${call(big).label.toLowerCase()}, ${money(Math.abs(m(big.cents)))}.`
               : 'Both are the same.'}
           </p>
         </div>
@@ -110,26 +127,57 @@ export function Cash(): JSX.Element {
           ))}
         </ol>
       </div>
-      <Paid key={month.value} paid={paid} />
-      {g.arrivals.length > 0 ? (
-        <div class="sheet slip coming">
-          <h2>What should arrive next</h2>
-          <p class="small">
-            Sales that no payout file has shown yet. Amazon holds the money until about a week after
-            delivery, so the day is a range.
-          </p>
-          <ul>
-            {g.arrivals.map((a) => (
-              <li key={a.from + a.to}>
-                <span>
-                  Between {dayName(a.from)} and {dayName(a.to)}
-                </span>
-                <b class="num">about {money(m(a.cents))}</b>
-              </li>
-            ))}
+      {snap ? (
+        <div class="sheet slip">
+          <h2>
+            {snap.profit >= 0
+              ? `How ${money(m(snap.parts.sales ?? 0))} became ${money(m(snap.profit))}`
+              : `How ${money(m(snap.parts.sales ?? 0))} became a loss of ${money(m(-snap.profit))}`}
+          </h2>
+          <ul class="plain-rows">
+            {Object.entries(snap.parts)
+              .filter(([, c]) => c !== 0)
+              .map(([id, c]) => (
+                <li key={id}>
+                  <span>{PART[id] ?? snap.names[id] ?? id}</span>
+                  <span class="num">{usd(m(c))}</span>
+                </li>
+              ))}
+            <li class="all">
+              <span>What {monthName(month.value)} left</span>
+              <span class="num">{usd(m(snap.profit))}</span>
+            </li>
           </ul>
         </div>
       ) : null}
+      <div class="cash-side">
+        <Paid key={month.value} paid={paid} />
+        {g.arrivals.length > 0 ? (
+          <div class="sheet slip coming">
+            <h2>What should arrive next</h2>
+            <p class="small">
+              Sales that no payout file has shown yet. Amazon holds the money until about a week
+              after delivery, so the day is a range.
+            </p>
+            {g.arrivals.some((a) => a.to < today()) ? (
+              <p class="find-out">
+                Some of these days have passed. The money is probably there, and the next payout
+                file shows it.
+              </p>
+            ) : null}
+            <ul>
+              {g.arrivals.map((a) => (
+                <li key={a.from + a.to}>
+                  <span>
+                    Between {dayName(a.from)} and {dayName(a.to)}
+                  </span>
+                  <b class="num">about {money(m(a.cents))}</b>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
     </section>
   );
 }

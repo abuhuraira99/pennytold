@@ -15,11 +15,11 @@ import {
   leanSentence,
   monthName,
   percent,
-  question,
+  findOut,
   shortMonth,
   turnSentence,
 } from './words.ts';
-import { each, rangeSentence } from './Products.tsx';
+import { billNow, each, rangeSentence } from './Products.tsx';
 import { Decide, leftAt, PriceOnWater, tried } from './Decide.tsx';
 import type { PartView, ProductView } from './worker.ts';
 
@@ -83,7 +83,7 @@ export function Product(): JSX.Element {
         </h1>
         <p>
           {monthName(month.value)}, {many(r.units, 'sale')} at {usd(r.price)} on average.{' '}
-          {x ? rangeSentence(x) : ''}
+          {x ? rangeSentence(x, r.verdict) : ''}
         </p>
       </div>
       {x ? <PriceOnWater p={p} /> : null}
@@ -93,9 +93,10 @@ export function Product(): JSX.Element {
           <div class="stack verdict">
             <h2>It turns on {hangsOn(r)}</h2>
             <p>
-              {turnSentence(r, p.rate).replace(/^It turns on [^.]*\. ?/, '')} {leanSentence(r.odds)}
+              {turnSentence(r, p.rate, billNow(p)).replace(/^It turns on [^.]*\. ?/, '')}{' '}
+              {leanSentence(r.odds)}
             </p>
-            <p class="find-out">Worth finding out: {question(r)}</p>
+            <p class="find-out">Worth finding out: {findOut(r)}</p>
           </div>
         ) : null}
         <Parts
@@ -130,10 +131,13 @@ export const Sample = ({ kind }: { kind: e.Kind }): JSX.Element => (
   </svg>
 );
 
+/** What takes money has a minus, what brings some a plus. */
+const plus = (cents: number): string =>
+  `${cents > 0 ? '+' : ''}${usd(cents * 10_000).replace('$', '')}`;
 /** Which kinds are opened. Stays while somebody walks from product to product. */
 const openKinds = signal<ReadonlySet<e.Kind>>(new Set(['measured']));
 const GROUP: Readonly<Record<e.Kind, string>> = {
-  measured: 'Printed for this product',
+  measured: 'Known for this product',
   shared: 'Its part of shared bills',
   assumed: 'Estimates',
 };
@@ -179,9 +183,7 @@ function Parts(q: {
                   <path d="M4 6.5l4 4 4-4" />
                 </svg>
               </span>
-              <span class="num">
-                {usd(mine.reduce((a, q) => a + q.cents, 0) * 10_000).replace('$', '')}
-              </span>
+              <span class="num">{plus(mine.reduce((a, q) => a + q.cents, 0))}</span>
             </button>
             {isOpen
               ? mine.map(({ c, cents: shown }) => (
@@ -196,7 +198,7 @@ function Parts(q: {
                   >
                     <span />
                     <span>{c.name}</span>
-                    <span class="num">{usd(shown * 10_000).replace('$', '')}</span>
+                    <span class="num">{plus(shown)}</span>
                   </button>
                 ))
               : null}
@@ -206,7 +208,7 @@ function Parts(q: {
       {x ? (
         <div class="part sum">
           <span />
-          <span>{x.best >= 0 ? 'Yours' : 'Missing'}</span>
+          <span>{x.best >= 0 ? 'Yours' : 'Loss'}</span>
           <span class="num">{usd(shownSum * 10_000)}</span>
         </div>
       ) : null}

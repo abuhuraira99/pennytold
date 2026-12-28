@@ -1,6 +1,7 @@
 import { computed, signal, useSignal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
+import { pieceWords } from '@pennytold/engine';
 import type * as e from '@pennytold/engine';
 import { Mark } from '../harbour/Frame.tsx';
 import { ShoreList, type Column } from '../harbour/ShoreList.tsx';
@@ -12,9 +13,8 @@ import { go, month, only, open, pick, product, search, showMonth, sku, view } fr
 import {
   monthName,
   leanSentence,
-  PART,
   percent,
-  question,
+  findOut,
   shortMonth,
   turnSentence,
   VERDICT,
@@ -80,7 +80,7 @@ const COLUMNS: readonly Column<ProductRow>[] = [
     label: 'In the month',
     width: 100,
     right: true,
-    from: 760,
+    from: 836,
     cell: (r) => (r.left ? money(r.left.best) : ''),
   },
   {
@@ -98,9 +98,9 @@ export function Products(): JSX.Element {
   const v = view.value;
   const list = shown.value;
   useEffect(() => {
-    // The panel never speaks about a product that isn't in the list any more.
+    // Whoever searches or filters sees the first hit. A product that only changed stays in the panel.
     if (!list.some((r) => r.sku === sku.value)) void pick(list[0]?.sku ?? null);
-  }, [list, sku.value]);
+  }, [only.value, search.value, month.value, sku.value === null, list.length === 0]);
   if (!v)
     return (
       <p class="empty-say">
@@ -246,10 +246,7 @@ function Since({ m }: { m: e.Moved }): JSX.Element {
       Since you last looked: {money(Math.abs(m.by) * 10_000)} {m.by < 0 ? 'less' : 'more'}.{' '}
       {m.pieces
         .slice(0, 2)
-        .map(
-          (p) =>
-            `${PART[p.part][p.cents > 0 ? 'more' : 'less']} (${money(Math.abs(p.cents) * 10_000)})`,
-        )
+        .map((p) => `${pieceWords(p)} (${money(Math.abs(p.cents) * 10_000)})`)
         .join(', ')}
       .{m.refundsArrived > 0 ? ` ${many(m.refundsArrived, 'refund')} arrived.` : ''}
       {m.costsAdded.length > 0 ? ` ${many(m.costsAdded.length, 'cost')} came in.` : ''}
@@ -265,7 +262,12 @@ function Why({ v, last }: { v: MonthView; last: e.Moved }): JSX.Element {
         <ul class="diverge">
           {last.pieces.map((p) => (
             <li key={p.part}>
-              <span>{PART[p.part][p.cents > 0 ? 'more' : 'less']}</span>
+              <span>
+                {pieceWords(p)}
+                <small class="num">
+                  {money(Math.abs(p.before) * 10_000)}, now {money(Math.abs(p.now) * 10_000)}
+                </small>
+              </span>
               <i aria-hidden="true">
                 <b
                   class={p.cents < 0 ? 'loss' : 'gain'}
@@ -294,6 +296,14 @@ function Why({ v, last }: { v: MonthView; last: e.Moved }): JSX.Element {
             </li>
           ))}
         </ul>
+        {(open.value?.over.looks.size ?? 0) + (open.value?.over.looks.lost ?? 0) > 0 ? (
+          <p class="find-out">
+            Some charges look odd.{' '}
+            <button type="button" class="link" onClick={() => go({ tab: 'look' })}>
+              See what is worth a look
+            </button>
+          </p>
+        ) : null}
       </div>
     </div>
   );
@@ -373,12 +383,12 @@ function Glance(): JSX.Element {
       </div>
       {x ? (
         <div class="stack">
-          <p>{rangeSentence(x)}</p>
+          <p>{rangeSentence(x, r.verdict)}</p>
           {r.verdict === 'depends' ? (
             <>
-              <p>{turnSentence(r, p.rate)}</p>
+              <p>{turnSentence(r, p.rate, billNow(p))}</p>
               <p>{leanSentence(r.odds)}</p>
-              <p class="find-out">Worth finding out: {question(r)}</p>
+              <p class="find-out">Worth finding out: {findOut(r)}</p>
             </>
           ) : null}
         </div>
@@ -391,9 +401,19 @@ function Glance(): JSX.Element {
     </div>
   );
 }
-export const rangeSentence = (x: { low: number; high: number }): string =>
-  x.low >= 0
+/** What the open question counts with today, for one sale. */
+export const billNow = (p: { row: ProductRow; result: e.Result }): number | null => {
+  const s = p.result.shares.find((x) => `bill:${x.bill.id}` === p.row.reason?.id);
+  return s ? s.best / Math.max(1, p.row.units) : null;
+};
+/** Two amounts and how often the truth lies between them. The strong words are only for a verdict. */
+export const rangeSentence = (x: { low: number; high: number }, v: e.Verdict): string =>
+  v === 'makes'
     ? `Between ${say(x.low)} and ${say(x.high)}. It makes money however you count.`
-    : x.high < 0
+    : v === 'loses'
       ? `A loss of ${say(x.high)} to ${say(x.low)}. It loses money however you count.`
-      : `Anything from losing ${say(x.low)} to keeping ${say(x.high)}.`;
+      : x.low >= 0
+        ? `Between ${say(x.low)} and ${say(x.high)}, nine times out of ten.`
+        : x.high < 0
+          ? `A loss of ${say(x.high)} to ${say(x.low)}, nine times out of ten.`
+          : `From losing ${say(x.low)} to keeping ${say(x.high)}, nine times out of ten.`;

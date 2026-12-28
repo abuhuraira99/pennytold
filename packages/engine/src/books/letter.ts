@@ -1,7 +1,8 @@
 import type { Cents } from '../money.ts';
 import type { FeeCalculation } from './agree.ts';
 import type { Finished, Result } from './results.ts';
-import { whyDifferent, type Moved, type MonthPart, type Snapshot } from './memory.ts';
+import { pieceWords, whyDifferent, type Moved, type Snapshot } from './memory.ts';
+import { together } from './together.ts';
 
 /** The monthly letter to a client. Written from the figures by rules, so it can't say what isn't so. */
 export type Piece = string | { readonly money: Cents; readonly strong?: boolean };
@@ -24,6 +25,8 @@ export interface Letter {
     readonly verdict: Result['verdict'];
   }[];
   readonly questions: readonly Paragraph[];
+  /** What was decided and what is worth asking Amazon about. */
+  readonly plans: readonly Paragraph[];
   readonly fee: FeeCalculation | null;
 }
 const MONTHS = [
@@ -46,17 +49,6 @@ export const many = (n: number, one: string, more = `${one}s`): string =>
   `${n.toLocaleString('en-US')} ${n === 1 ? one : more}`;
 const cents = (m: number): Cents => Math.round(m / 10_000);
 
-export const PART_WORDS: Readonly<
-  Record<MonthPart, { readonly more: string; readonly less: string }>
-> = {
-  sales: { more: 'Customers paid more', less: 'Customers paid less' },
-  refunds: { more: 'Fewer refunds', less: 'More refunds' },
-  charges: { more: 'Lower Amazon fees', less: 'Higher Amazon fees' },
-  goods: { more: 'The goods cost less', less: 'The goods cost more' },
-  bills: { more: 'Smaller shared bills', less: 'Larger shared bills' },
-  expected: { more: 'Fewer returns still expected', less: 'More returns still expected' },
-};
-
 export function letter(o: {
   readonly month: string;
   readonly results: readonly Result[];
@@ -66,6 +58,7 @@ export function letter(o: {
   readonly finished: Finished;
   readonly fee: FeeCalculation | null;
   readonly question: (r: Result) => string | null;
+  readonly plans?: readonly Paragraph[];
 }): Letter {
   const { now, last, finished: f } = o;
   const name = monthName(o.month);
@@ -78,16 +71,34 @@ export function letter(o: {
   const open = f.held >= 1 ? ' so far' : '';
   const headline: Paragraph =
     now.profit >= 0
-      ? [`${name}${open} left `, { money: now.profit, strong: true }, '.']
+      ? ['You made ', { money: now.profit, strong: true }, ` in ${name}${open}.`]
       : [`${name}${open} cost you `, { money: -now.profit, strong: true }, '.'];
   const paragraphs: Paragraph[] = [];
+  const range = together(o.results);
+  paragraphs.push(
+    range.low < 0 && range.high > 0
+      ? [
+          'That is after all costs we know of. Nine times out of ten the truth lies between a loss of ',
+          { money: -cents(range.low) },
+          ' and a profit of ',
+          { money: cents(range.high) },
+          '.',
+        ]
+      : [
+          'That is after all costs we know of. Nine times out of ten the truth lies between ',
+          { money: Math.min(Math.abs(cents(range.low)), Math.abs(cents(range.high))) },
+          ' and ',
+          { money: Math.max(Math.abs(cents(range.low)), Math.abs(cents(range.high))) },
+          '.',
+        ],
+  );
   paragraphs.push([
     `You sold ${many(now.units, 'item')} and customers paid `,
-    { money: now.parts.sales },
+    { money: now.parts.sales ?? 0 },
     `. ${many(now.returned, 'item')} came back.`,
     ...(best && (best.left?.best ?? 0) > 0
       ? [
-          ` The ${call(best).toLowerCase()} did most of the work and left `,
+          ` The ${call(best).toLowerCase()} earned the most, `,
           { money: cents(best.left?.best ?? 0) },
           '.',
         ]
@@ -95,13 +106,17 @@ export function letter(o: {
   ]);
   if (losing.length === 1 && losing[0])
     paragraphs.push([
-      `One product lost money: the ${call(losing[0]).toLowerCase()}, `,
+      losing[0].verdict === 'loses'
+        ? `One product lost money: the ${call(losing[0]).toLowerCase()}, `
+        : `One product probably lost money: the ${call(losing[0]).toLowerCase()}, about `,
       { money: -cents(losing[0].left?.best ?? 0) },
-      ' over the month.',
+      losing[0].verdict === 'loses'
+        ? ' over the month.'
+        : ' over the month. How sure that is depends on how some bills are shared, so we want to look closer before anybody decides.',
     ]);
   else if (losing.length > 1 && losing[0])
     paragraphs.push([
-      `${losing.length} products lost money, together `,
+      `${losing.length} products ${losing.every((r) => r.verdict === 'loses') ? 'lost' : 'probably lost'} money, together `,
       { money: -cents(losing.reduce((a, r) => a + (r.left?.best ?? 0), 0)) },
       `. The ${call(losing[0]).toLowerCase()} lost the most.`,
     ]);
@@ -156,7 +171,7 @@ export function letter(o: {
     if (names.length < 4) asked.set(q, [...names, call(r)]);
   }
   const questions = [...asked].map(([q, names]): Paragraph => [
-    `${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}` : (names[0] ?? '')}: ${q}`,
+    `${q} (${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}` : (names[0] ?? '')})`,
   ]);
   return {
     month: o.month,
@@ -164,6 +179,7 @@ export function letter(o: {
     paragraphs,
     moved,
     questions,
+    plans: o.plans ?? [],
     fee: o.fee,
     products: known
       .map((r) => ({
@@ -178,8 +194,12 @@ export function letter(o: {
       .sort((a, b) => b.total - a.total),
   };
 }
-export const rowsOf = (m: Moved) =>
-  m.pieces.map((p) => ({
-    what: PART_WORDS[p.part][p.cents > 0 ? 'more' : 'less'],
-    cents: p.cents,
-  }));
+/** The largest pieces one by one, and the crumbs together. */
+export function rowsOf(m: Moved): { what: string; cents: Cents }[] {
+  const big = m.pieces.slice(0, 5);
+  const rest = m.pieces.slice(5).reduce((a, p) => a + p.cents, 0);
+  return [
+    ...big.map((p) => ({ what: pieceWords(p), cents: p.cents })),
+    ...(rest !== 0 ? [{ what: 'Everything else', cents: rest }] : []),
+  ];
+}
