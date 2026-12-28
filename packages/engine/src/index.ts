@@ -17,3 +17,4 @@ export * from './books/agree.ts';
 export * from './books/entries.ts';
 export * from './books/look.ts';
 export * from './books/channels.ts';
+export * from './files/sheets.ts';

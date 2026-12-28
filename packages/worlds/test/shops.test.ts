@@ -5,7 +5,8 @@ describe('the shops of the showpiece', () => {
   for (const s of SHOPS) {
     const b = s.business;
     const h = live(b);
-    const later = (sku: string) => inHand(b, h, live(b, { drop: [{ sku, day: s.tonight }] }), s.tonight, b.days);
+    const later = (sku: string) =>
+      inHand(b, h, live(b, { drop: [{ sku, day: s.tonight }] }), s.tonight, b.days);
     const best = [...b.products].sort((x, y) => later(y.sku) - later(x.sku))[0]!;
     const september = usualWay(h, 62, 92);
     const looksWorst = [...september].sort((x, y) => x.profit - y.profit)[0]!;
