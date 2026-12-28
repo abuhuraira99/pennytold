@@ -161,8 +161,8 @@ function Inside({ id, entries }: { id: string; entries: readonly Entry[] }): JSX
           </tbody>
         </table>
       </div>
-      <div>
-        <h3>As entries</h3>
+      <div class="entries">
+        <h3>As entries, debit left and credit right</h3>
         {entries.map((x, i) => (
           <table class="lines" key={i}>
             <caption>

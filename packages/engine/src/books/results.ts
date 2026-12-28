@@ -8,7 +8,7 @@ import {
   shopRate,
   type ReturnsForecast,
 } from './later.ts';
-import { dayNumber } from './ledger.ts';
+import { dayNumber, dayText } from './ledger.ts';
 import { daysIn, type Cell, type Months } from './months.ts';
 import type { Place } from './places.ts';
 
@@ -453,6 +453,26 @@ export function seenSales(shop: Shop, month: string): Seen {
     soFar: units / (units + held),
     ofMonth: units / (units + held + later),
   };
+}
+
+/** Units per day that were probably sold in the last days before the end of a payout and aren't in it. */
+export function heldSales(shop: Shop): { day: string; units: number }[] {
+  if (!shop.paidUntil) return [];
+  const end = dayNumber(shop.paidUntil);
+  const sure = end - HOLD;
+  const daily = new Map<number, number>();
+  for (const days of shop.months.sales.sold.values())
+    for (const [d, n] of days) daily.set(d, (daily.get(d) ?? 0) + n);
+  let before = 0;
+  for (let d = sure - 27; d <= sure; d++) before += daily.get(d) ?? 0;
+  const pace = before / 28;
+  const out: { day: string; units: number }[] = [];
+  for (let d = sure + 1; d < end; d++) {
+    const units = pace - (daily.get(d) ?? 0);
+    if (units > 0) out.push({ day: dayText(d), units });
+  }
+  const all = out.reduce((a, x) => a + x.units, 0);
+  return all > 2 * Math.sqrt(pace * HOLD) ? out : [];
 }
 
 /**

@@ -343,12 +343,12 @@
   width: var(--w);
   min-width: 4px;
 }
-.diverge .more {
+.diverge .gain {
   left: 50%;
   background: var(--quay);
   border-radius: 2px 7px 7px 2px;
 }
-.diverge .less {
+.diverge .loss {
   right: 50%;
   background: var(--sea1);
   border-radius: 7px 2px 2px 7px;
@@ -1200,4 +1200,20 @@ textarea:focus-visible {
   white-space: normal;
   line-height: 1.12;
   text-wrap: balance;
+}
+
+.result.products:has(.why) {
+  height: auto;
+}
+.result.products:has(.why) .book {
+  height: 560px;
+}
+.result.products .convoy {
+  min-height: 66px;
+}
+.entries table {
+  table-layout: fixed;
+}
+.entries td:first-child {
+  width: 50%;
 }

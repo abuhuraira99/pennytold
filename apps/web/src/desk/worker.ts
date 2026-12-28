@@ -49,6 +49,8 @@ export interface MonthView {
   readonly movers: readonly { readonly sku: string; readonly name: string; readonly by: Micros }[];
 }
 export interface Overview {
+  /** The month to show first. */
+  readonly first: string;
   /** Every month at a glance. */
   readonly convoy: readonly {
     readonly month: string;
@@ -56,6 +58,8 @@ export interface Overview {
     readonly best: Micros;
     readonly low: Micros;
     readonly high: Micros;
+    /** Sales that are still held back. A month with some isn't compared with a whole one. */
+    readonly held: number;
   }[];
   readonly today: string;
   readonly months: readonly string[];
@@ -223,6 +227,7 @@ class Desk {
     if (b.ledger.size === 0)
       return {
         today: '',
+        first: '',
         convoy: [],
         months: [],
         currencies: [],
@@ -242,13 +247,22 @@ class Desk {
       for (const r of this.results(m))
         if (r.left === null) missing.set(r.sku, (missing.get(r.sku) ?? 0) + r.units);
     const looks = b.looks();
+    const convoy = months.map((m) => {
+      const list = this.results(m);
+      const { best, low, high } = e.together(list);
+      return {
+        month: m,
+        best,
+        low,
+        high,
+        sales: e.salesOf(list),
+        held: Math.round(e.seenSales(shop, m).held),
+      };
+    });
     return {
       today: shop.today,
-      convoy: months.map((m) => {
-        const list = this.results(m);
-        const { best, low, high } = e.together(list);
-        return { month: m, best, low, high, sales: e.salesOf(list) };
-      }),
+      first: e.shownFirst(convoy, shop.today),
+      convoy,
       months,
       currencies: b.currencies,
       reports: b.reports,
@@ -530,24 +544,33 @@ class Desk {
   cash(month: string, paid: e.Bought): { where: e.Where; arrivals: e.Arrival[] } {
     const { ledger, settings } = this.book;
     const where = e.whereIsIt(ledger, this.results(month), month, settings.home, paid);
-    // Sales that no payout has let go yet can't be in the files, so this looks at the last weeks.
-    const last =
-      ledger.payouts
-        .filter((p) => p.currency === settings.home)
-        .map((p) => p.end)
-        .sort()
-        .at(-1) ?? '';
-    const from = e.dayNumber(last || '2026-01-01') - 9;
-    const sold = new Map<string, number>();
-    ledger.each((_, cents, place, __, day) => {
-      if (place && !['tax', 'held', 'moved'].includes(place) && day > from)
-        sold.set(e.dayText(day), (sold.get(e.dayText(day)) ?? 0) + cents);
-    });
+    const last = ledger.payouts
+      .filter((p) => p.currency === settings.home)
+      .map((p) => p.end)
+      .sort()
+      .at(-1);
+    // Sales no payout shows yet, at what a sale brings after commission and delivery.
+    const list = this.results(month);
+    const each =
+      list.reduce(
+        (a, r) =>
+          a +
+          (['price', 'extras', 'discount', 'commission', 'delivery'] as const).reduce(
+            (b, k) => b + (r.printed[k] ?? 0),
+            0,
+          ),
+        0,
+      ) /
+      Math.max(
+        1,
+        list.reduce((a, r) => a + r.units, 0),
+      );
+    const held = e.heldSales(this.book.shop().shop);
     return {
       where,
       arrivals: last
         ? e.arrivals(
-            [...sold].map(([day, cents]) => ({ day, cents })),
+            held.map((h) => ({ day: h.day, cents: Math.round((h.units * each) / 10_000) })),
             last,
           )
         : [],
@@ -639,9 +662,10 @@ class Desk {
     const months = this.book.months();
     if (this.book.ledger.size === 0 || months.length === 0) return null;
     const today = this.book.today;
-    const month = months.filter((m) => `${e.monthAfter(m)}-01` <= today).at(-1) ?? months.at(-1)!;
+    const over = this.overview();
+    const month = e.shownFirst(over.convoy, today);
     const v = this.month(month);
-    const o = this.overview();
+    const o = over;
     const count = (x: e.Verdict) => v.rows.filter((r) => r.verdict === x).length;
     return {
       month,
@@ -678,7 +702,7 @@ class Desk {
       shop: 'North Shelf',
       owner: 'Sunniva',
     };
-    const h = w.live(b);
+    const h = w.odd(id, w.live(b));
     const text = new TextEncoder();
     const months = [...h.truth.keys()].filter((m) => m < '2026-12');
     const bills: e.OwnBill[] = [
@@ -707,7 +731,7 @@ class Desk {
     ];
     return {
       files: w
-        .sampleFiles(h, w.daysBetween(b.start, '2026-12-10'))
+        .oddFiles(id, w.sampleFiles(h, w.daysBetween(b.start, '2026-12-10')))
         .map((f) => ({ name: f.name, bytes: text.encode(f.text).buffer })),
       settings: { ...e.NO_SETTINGS, bills },
     };

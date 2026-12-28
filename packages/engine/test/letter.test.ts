@@ -28,7 +28,7 @@ describe('figures never move without a reason', () => {
 
 test('the letter only says what the figures say', () => {
   const aug = at('2026-08', '2026-10-10');
-  const sep = at('2026-09', '2026-10-10');
+  const sep = at('2026-09', '2026-10-28');
   const l = e.letter({
     month: '2026-09',
     results: sep.list,
@@ -51,4 +51,23 @@ test('the letter only says what the figures say', () => {
     [...l.products.map((p) => p.total)].sort((a, z) => z - a),
   );
   expect(text).not.toMatch(/undefined|NaN|null/);
+});
+
+test('a month with sales that are still held back is not compared with a whole one', () => {
+  const aug = at('2026-08', '2026-10-10');
+  const sep = at('2026-09', '2026-10-05');
+  expect(sep.done.held).toBeGreaterThan(50);
+  const l = e.letter({
+    month: '2026-09',
+    results: sep.list,
+    names: new Map(),
+    now: sep.snap,
+    last: aug.snap,
+    finished: sep.done,
+    fee: null,
+    question: () => null,
+  });
+  expect(l.moved).toBeNull();
+  expect(String(l.headline[0])).toContain('September so far');
+  expect(l.paragraphs.flat().join(' ')).toMatch(/About \d+ sales of September aren’t in here yet/);
 });

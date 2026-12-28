@@ -61,13 +61,8 @@ export const whole = signal(false);
 /** Files that share no product with this client. */
 export const foreign = signal<{ files: readonly string[]; names: readonly string[] } | null>(null);
 export const isSample = signal(false);
-export const lastWhole = computed(() => {
-  const o = open.value;
-  if (!o) return '';
-  return finishedMonth(o.over) ?? o.over.months.at(-1) ?? '';
-});
-const finishedMonth = (o: Overview): string | undefined =>
-  o.months.filter((m) => m < o.today.slice(0, 7)).at(-1);
+/** The worker says which month is the best one to begin with. */
+export const lastWhole = computed(() => open.value?.over.first ?? '');
 
 const say = (x: unknown): string => (x instanceof Error ? x.message : 'Something went wrong');
 async function during<T>(what: string, f: () => Promise<T>): Promise<T | undefined> {
@@ -372,10 +367,12 @@ const SAMPLE = [
   ['copper-lane', 'Copper Lane'],
   ['second-kettle', 'Second Kettle'],
 ] as const;
-export async function sampleAgency(): Promise<void> {
+/** All six, or one of them for a link such as /desk/?sample=hollow-pine. */
+export async function sampleAgency(only?: string): Promise<void> {
   isSample.value = true;
-  await during('Making six invented clients', async () => {
+  await during(only ? 'Making an invented client' : 'Making six invented clients', async () => {
     for (const [id, name] of SAMPLE) {
+      if (only && only !== id) continue;
       const room = new Room();
       const s = await room.ask('sample', [id]);
       const stored: Stored = { ...EMPTY, settings: s.settings };

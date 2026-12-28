@@ -64,3 +64,12 @@ export function together(
 /** What customers paid for the goods, without tax and shipping. */
 export const salesOf = (list: readonly Result[]): Micros =>
   list.reduce((a, r) => a + (r.printed.price ?? 0), 0);
+
+/** The month to show first: the last one that is over and has all its sales in the files. */
+export function shownFirst(
+  months: readonly { readonly month: string; readonly held: number }[],
+  today: string,
+): string {
+  const over = months.filter((m) => m.month < today.slice(0, 7));
+  return (over.filter((m) => m.held === 0).at(-1) ?? over.at(-1) ?? months.at(-1))?.month ?? '';
+}

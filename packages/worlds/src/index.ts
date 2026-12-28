@@ -7,3 +7,4 @@ export * from './settlement.ts';
 export * from './shops.ts';
 export * from './make.ts';
 export * from './sample.ts';
+export * from './odd.ts';

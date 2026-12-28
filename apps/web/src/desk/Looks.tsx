@@ -2,7 +2,7 @@ import { useSignal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import type * as e from '@pennytold/engine';
-import { many, usd } from '../words.ts';
+import { many, say, usd } from '../words.ts';
 import { go, open, view } from './state.ts';
 import { dayName } from './words.ts';
 
@@ -50,7 +50,8 @@ export function Looks(): JSX.Element {
                   {name(s.sku)}
                 </button>
                 <span>
-                  {usd(s.charged)} a delivery since {dayName(s.since)}, {usd(s.expected)} expected
+                  {say(m(s.difference) / s.units)} more than expected on each delivery since{' '}
+                  {dayName(s.since)}
                 </span>
                 <b class="num">
                   {usd(m(s.difference))} over {many(s.units, 'delivery', 'deliveries')}

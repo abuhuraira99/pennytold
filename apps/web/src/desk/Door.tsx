@@ -307,7 +307,7 @@ function ClientRow({ c }: { c: Listed }): JSX.Element {
           <span />
         )}
         <span class="client-moved num">
-          {s?.versusLast != null
+          {s?.versusLast != null && !s.held
             ? `${money(Math.abs(s.versusLast) * 10_000)} ${s.versusLast < 0 ? 'less' : 'more'} than the month before`
             : ''}
         </span>

@@ -5,7 +5,7 @@ import type * as e from '@pennytold/engine';
 import { usd, whole as money } from '../words.ts';
 import { change, month, open } from './state.ts';
 import { MonthPick } from './Client.tsx';
-import { dayName, monthName, STEP } from './words.ts';
+import { dayName, monthName, step } from './words.ts';
 
 const m = (cents: number) => cents * 10_000;
 /** "The product made money. Where is it?" Every dollar between the profit and the bank has a place. */
@@ -42,7 +42,7 @@ export function Cash(): JSX.Element {
     whole: true,
   });
   for (const s of steps) {
-    rows.push({ id: s.id, ...STEP[s.id], from: at, to: at - s.cents, cents: -s.cents });
+    rows.push({ id: s.id, ...step(s.id, s.cents), from: at, to: at - s.cents, cents: -s.cents });
     at -= s.cents;
   }
   rows.push({
@@ -67,9 +67,15 @@ export function Cash(): JSX.Element {
           {w.profit >= 0 ? `You made ${money(m(w.profit))}` : `You lost ${money(m(-w.profit))}`},
           and the bank {w.bank >= 0 ? `got ${money(m(w.bank))}` : `is down ${money(m(-w.bank))}`}
         </h1>
+        {o.stored.paid[month.value] ? null : (
+          <p>
+            You haven’t said what you paid from the bank in {monthName(month.value)}, so nothing is
+            counted for it. Fill it in below.
+          </p>
+        )}
         <p>
           {big
-            ? `The largest piece between the two: ${STEP[big.id].label.toLowerCase()}, ${money(Math.abs(m(big.cents)))}.`
+            ? `The largest piece between the two: ${step(big.id, big.cents).label.toLowerCase()}, ${money(Math.abs(m(big.cents)))}.`
             : 'Both are the same.'}
         </p>
       </div>

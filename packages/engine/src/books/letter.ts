@@ -75,10 +75,11 @@ export function letter(o: {
     .sort((a, b) => (a.left?.best ?? 0) - (b.left?.best ?? 0));
   const best = [...known].sort((a, b) => (b.left?.best ?? 0) - (a.left?.best ?? 0))[0];
   const call = (r: Result) => o.names.get(r.sku) ?? r.sku;
+  const open = f.held >= 1 ? ' so far' : '';
   const headline: Paragraph =
     now.profit >= 0
-      ? [`${name} left `, { money: now.profit, strong: true }, '.']
-      : [`${name} cost you `, { money: -now.profit, strong: true }, '.'];
+      ? [`${name}${open} left `, { money: now.profit, strong: true }, '.']
+      : [`${name}${open} cost you `, { money: -now.profit, strong: true }, '.'];
   const paragraphs: Paragraph[] = [];
   paragraphs.push([
     `You sold ${many(now.units, 'item')} and customers paid `,
@@ -130,12 +131,13 @@ export function letter(o: {
       `We left out ${many(now.withoutCost.length, 'product')} because nobody has told us what ${now.withoutCost.length === 1 ? 'it costs' : 'they cost'}.`,
     ]);
   let moved: Letter['moved'] = null;
-  if (last && last.month !== now.month) {
+  // Half a month can't be compared with a whole one.
+  if (last && last.month !== now.month && f.held < 1) {
     const m = whyDifferent(last, now);
     if (m.by !== 0)
       moved = {
         intro: [
-          `That is `,
+          `${name} left `,
           { money: Math.abs(m.by) },
           ` ${m.by > 0 ? 'more' : 'less'} than ${monthName(last.month)}. Here is where the difference comes from.`,
         ],

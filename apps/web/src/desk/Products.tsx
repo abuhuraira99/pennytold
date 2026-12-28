@@ -222,13 +222,13 @@ function MonthSay({ v }: { v: MonthView }): JSX.Element {
             ? ` ${many(t.without, 'product')} without a cost ${t.without === 1 ? 'isn’t' : 'aren’t'} in it.`
             : ''}{' '}
           {f.held > 0
-            ? `About ${many(f.held, 'sale')} more ${f.held === 1 ? 'is' : 'are'} still held back by Amazon. They are in no payout yet, and not in this figure. `
+            ? `About ${many(f.held, 'more sale')} ${f.held === 1 ? 'is' : 'are'} still held back by Amazon. They are in no payout yet, and not in this figure. `
             : ''}
           {f.share < 0.99 ? (
             <>
               The month is {percent(f.share)} finished
               {f.refundsToCome >= 0.5
-                ? `. About ${many(Math.round(f.refundsToCome), 'return')} will still come, and ${money(f.toCome)} is already taken off for them`
+                ? `. About ${many(Math.round(f.refundsToCome), 'return')} will still come, and ${money(f.toCome)} is already taken off for ${Math.round(f.refundsToCome) === 1 ? 'it' : 'them'}`
                 : ''}
               {f.bills.length > 0
                 ? `. ${f.bills.join(' and ')} ${f.bills.length === 1 ? 'hasn’t' : 'haven’t'} been billed yet, so that part is an estimate`
@@ -241,7 +241,7 @@ function MonthSay({ v }: { v: MonthView }): JSX.Element {
         </p>
         {v.moved ? <Since m={v.moved} /> : null}
       </div>
-      {last && last.by !== 0 ? (
+      {last && last.by !== 0 && f.held === 0 ? (
         <button
           type="button"
           class="btn quiet"
@@ -290,7 +290,7 @@ function Why({ v, last }: { v: MonthView; last: e.Moved }): JSX.Element {
               <span>{PART[p.part][p.cents > 0 ? 'more' : 'less']}</span>
               <i aria-hidden="true">
                 <b
-                  class={p.cents < 0 ? 'less' : 'more'}
+                  class={p.cents < 0 ? 'loss' : 'gain'}
                   style={{ '--w': `${(Math.abs(p.cents) / most) * 50}%` }}
                 />
               </i>
@@ -345,7 +345,10 @@ function Convoy(): JSX.Element | null {
           />
           <span>
             <b>{shortMonth(m.month)}</b>
-            <small class="num">{money(m.best)}</small>
+            <small class="num">
+              {money(m.best)}
+              {m.held > 0 ? ' so far' : ''}
+            </small>
           </span>
         </button>
       ))}

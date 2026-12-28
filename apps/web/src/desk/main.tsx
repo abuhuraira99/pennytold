@@ -5,7 +5,7 @@ import '../january/january.css';
 import './desk.css';
 import { ClientView } from './Client.tsx';
 import { Clients, Door } from './Door.tsx';
-import { addFiles, busy, follow, listed, open, start } from './state.ts';
+import { addFiles, busy, enter, follow, listed, open, sampleAgency, start } from './state.ts';
 
 function Desk(): JSX.Element {
   return (
@@ -26,4 +26,12 @@ document.addEventListener('drop', (ev) => {
   if (open.value && ev.dataTransfer?.files.length) void addFiles(ev.dataTransfer.files);
 });
 const root = document.getElementById('app');
-if (root) void start().then(() => render(<Desk />, root));
+if (root)
+  void start().then(async () => {
+    render(<Desk />, root);
+    const id = new URLSearchParams(location.search).get('sample');
+    if (!id) return;
+    await sampleAgency(id);
+    await follow();
+    if (!open.value) await enter(id);
+  });

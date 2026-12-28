@@ -73,7 +73,7 @@ export function turnSentence(r: ProductRow, rate: number): string {
 export function question(r: ProductRow): string {
   const id = r.reason?.id ?? '';
   if (id === 'toCome')
-    return 'wait for the returns, or look at what customers write when they send it back.';
+    return 'why do customers send it back? The returns report has their reasons.';
   if (id === 'resold') return 'how many of the returned ones could be sold again?';
   if (id === 'cost') return 'what did the last delivery really cost?';
   const bill = id.replace('bill:', '');
@@ -118,40 +118,63 @@ export const REFUSED: Readonly<Record<string, string>> = {
   noRate: 'a foreign price without an exchange rate',
   badMonth: 'a month that can’t be read',
 };
-export const STEP: Readonly<
-  Record<e.Step['id'], { readonly label: string; readonly says: string }>
-> = {
-  stock: {
-    label: 'Went into stock',
-    says: 'Paid for goods in this month, less the cost of what was sold.',
-  },
-  held: {
-    label: 'Waiting for a payout',
-    says: 'Sold in this month and paid out later, less older sales that were paid out now.',
-  },
-  reserve: {
-    label: 'Kept back by Amazon',
-    says: 'Money Amazon holds in reserve or moved to another account.',
-  },
-  lateRefunds: {
-    label: 'Returns still to come',
-    says: 'Already taken off the profit. The money is still in the bank.',
-  },
-  billsLater: {
-    label: 'Bills paid at another time',
-    says: 'Paid in this month, less the bills that belong to this month.',
-  },
-  tax: { label: 'Tax passing through', says: 'Collected for the tax office and never yours.' },
-  notUnderstood: {
-    label: 'Not understood yet',
-    says: 'Lines nobody has explained. They are in the bank and in no product.',
-  },
-  goodsBack: { label: 'Returned goods to sell again', says: 'Worth something, and not money yet.' },
-  costMissing: {
-    label: 'Products without a cost',
-    says: 'Paid out, and left out of the profit until you say what they cost.',
-  },
-  rounding: { label: 'Rounding', says: 'Shares of a cent.' },
+/** A piece between profit and bank. The words depend on whether it takes from the bank or adds to it. */
+export const step = (id: e.Step['id'], cents: number): { label: string; says: string } => {
+  const takes = cents > 0;
+  switch (id) {
+    case 'stock':
+      return takes
+        ? {
+            label: 'Went into stock',
+            says: 'Paid for goods this month, more than the sold ones had cost.',
+          }
+        : {
+            label: 'Goods you had paid for before',
+            says: 'Sold this month out of earlier deliveries.',
+          };
+    case 'held':
+      return takes
+        ? { label: 'Waiting for a payout', says: 'Sold this month and paid out later.' }
+        : { label: 'Older sales paid out now', says: 'Sold in the months before.' };
+    case 'reserve':
+      return takes
+        ? {
+            label: 'Kept back by Amazon',
+            says: 'Money in Amazon’s reserve, or moved to another account.',
+          }
+        : { label: 'Let go by Amazon', says: 'Money from the reserve of earlier payouts.' };
+    case 'lateRefunds':
+      return {
+        label: 'Returns still to come',
+        says: 'Already taken off the profit. The money is still in the bank.',
+      };
+    case 'billsLater':
+      return takes
+        ? { label: 'Bills of other months', says: 'Paid this month and belonging to another.' }
+        : {
+            label: 'Bills not paid yet',
+            says: 'They belong to this month and are paid at another time.',
+          };
+    case 'tax':
+      return {
+        label: 'Tax passing through',
+        says: 'Collected for the tax office and never yours.',
+      };
+    case 'notUnderstood':
+      return {
+        label: 'Not understood yet',
+        says: 'Lines nobody has explained. They are in the bank and in no product.',
+      };
+    case 'goodsBack':
+      return { label: 'Returned goods to sell again', says: 'Worth something, and not money yet.' };
+    case 'costMissing':
+      return {
+        label: 'Products without a cost',
+        says: 'Paid out, and left out of the profit until you say what they cost.',
+      };
+    default:
+      return { label: 'Rounding', says: 'Shares of a cent.' };
+  }
 };
 export const PLACE: Readonly<Record<e.Place, string>> = {
   price: 'Price paid by customers',

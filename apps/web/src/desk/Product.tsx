@@ -52,7 +52,7 @@ export function Product(): JSX.Element {
     <section class="one-product">
       <Water
         ships={ships}
-        water={0.5}
+        water={0.72}
         from={0.03}
         to={0.56}
         scale={1.25}
@@ -267,7 +267,7 @@ function Behind({ p, part }: { p: ProductView; part: PartView }): JSX.Element {
               : ''}
             {share.bill.exact
               ? 'A report names this product, so its part is known.'
-              : 'Nobody measured this product’s part. These are the fair ways to split it, and we count with the middle of them.'}
+              : 'Nobody measured this product’s part. These are the fair ways to split it. We count with the first, and the range covers the others.'}
           </p>
           {share.bill.exact ? null : (
             <ul class="ways">
