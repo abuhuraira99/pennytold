@@ -2,37 +2,19 @@ import { signal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { useEffect, useMemo } from 'preact/hooks';
 import type * as e from '@pennytold/engine';
-import { showTogether } from '@pennytold/engine/money';
 import type { Micros } from '@pennytold/fees';
 import { Water, type Afloat } from '../harbour/Water.tsx';
-import type { Load } from '../harbour/ship.ts';
 import { phone } from '../harbour/look.ts';
 import { cents, say, usd } from '../words.ts';
 import { CATEGORIES } from './categories.ts';
 import { DropBox } from './DropBox.tsx';
+import { freight } from './freight.ts';
 import { hand, handItem, isPast, showHand, type Hand } from './hand.ts';
 import { boxSentence } from './words.ts';
 
 export type Moment = 'before' | 'today' | 'after';
 const moment = signal<Moment>('before');
 let touched = false;
-
-/** The parts of a sale as freight, in whole cents that add up. */
-export function freight(s: e.Sale): { loads: Load[]; left: number } {
-  const parts = [
-    ['maker', 'measured', s.maker ?? 0],
-    ['commission', 'measured', s.commission],
-    ['delivery', 'measured', s.delivery.total],
-    ['adverts', 'measured', s.adverts],
-    ['shelf', s.shelfSurety === 'assumed' ? 'assumed' : 'shared', s.shelf],
-    ['returns', 'assumed', s.returns],
-  ] as const;
-  const shown = showTogether([...parts.map((p) => p[2]), s.left ?? 0]);
-  const loads = parts
-    .map(([id, kind], i) => ({ id, kind, cents: Math.max(0, shown.parts[i] ?? 0) }))
-    .filter((l) => l.cents > 0);
-  return { loads, left: cents(s.price) - loads.reduce((a, l) => a + l.cents, 0) };
-}
 
 const LABEL: Record<Moment, string> = {
   before: 'Last spring',

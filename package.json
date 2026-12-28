@@ -20,7 +20,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "check": "npm run lint && npm run typecheck && npm test",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "shops": "node scripts/build-shops.ts"
   },
   "license": "AGPL-3.0-only",
   "author": "Abu Huraira",

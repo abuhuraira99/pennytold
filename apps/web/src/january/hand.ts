@@ -13,7 +13,7 @@ export interface Hand {
   readonly ounces: string;
   readonly category: string;
 }
-export const hand = signal<Hand>({
+const EXAMPLE: Hand = {
   price: '13.49',
   cost: '7.60',
   long: '8.6',
@@ -21,7 +21,19 @@ export const hand = signal<Hand>({
   thin: '0.7',
   ounces: '5.6',
   category: 'Home and Kitchen',
-});
+};
+/** A product can come along in the address, from the first page or from a link somebody was sent. */
+const asked = new URLSearchParams(location.search);
+export const hand = signal<Hand>(
+  asked.has('price')
+    ? (Object.fromEntries(
+        Object.entries(EXAMPLE).map(([k, v]) => [
+          k,
+          (asked.get(k) ?? (k === 'category' ? v : '')).slice(0, 60),
+        ]),
+      ) as unknown as Hand)
+    : EXAMPLE,
+);
 export { isPast };
 
 const read = (s: string): number | null => {
