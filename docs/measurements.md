@@ -20,7 +20,7 @@ I wrote both the businesses and the engine, so some of my own assumptions may be
 
 `npx vitest run packages/fees`
 
-All 109 figures from Amazon's worked examples come out right, among them 58 fulfilment fees. Every limit of size, weight and price was tried on both sides.
+All 109 figures from Amazon's worked examples come out right, 63 of them fulfilment fees. Every limit of size, weight and price was tried on both sides.
 
 ## Do the ranges hold?
 
