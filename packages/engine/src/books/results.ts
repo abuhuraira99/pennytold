@@ -109,8 +109,8 @@ const NOTHING = 0.2;
  * everything. These two numbers widen it to the 9 times it promises. They were set on the tuning
  * set only. How they do on businesses that were not used is in docs/measurements.md.
  */
-const EDGE = 0.045;
-const AIR = 0.008;
+const EDGE = 0.035;
+const AIR = 0.01;
 /** Limits of the share of returned goods that can be sold again, when nobody knows it. */
 export const RESOLD = { best: 0.5, low: 0.15, high: 0.85 } as const;
 

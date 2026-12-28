@@ -35,10 +35,16 @@ export function delimiterOf(text: string): string {
 }
 
 /** Calls `row` for each line. Quotes only open at the start of a cell, so 7" stays 7". */
-export function eachRow(text: string, delimiter: string, row: (cells: string[]) => void): void {
+export function eachRow(
+  text: string,
+  delimiter: string,
+  row: (cells: string[], line: number) => void,
+): void {
   const n = text.length;
   let i = 0;
   let cells: string[] = [];
+  // The line in the file, blank ones included, so that a person can find it again.
+  let line = 1;
   while (i < n) {
     if (text[i] === '"') {
       let cell = '';
@@ -80,11 +86,12 @@ export function eachRow(text: string, delimiter: string, row: (cells: string[]) 
       if (i >= n) cells.push('');
     } else {
       i++;
-      if (cells.length > 1 || cells[0] !== '') row(cells);
+      if (cells.length > 1 || cells[0] !== '') row(cells, line);
+      line++;
       cells = [];
     }
   }
-  if (cells.length > 1 || (cells.length === 1 && cells[0] !== '')) row(cells);
+  if (cells.length > 1 || (cells.length === 1 && cells[0] !== '')) row(cells, line);
 }
 
 export function table(text: string): string[][] {
