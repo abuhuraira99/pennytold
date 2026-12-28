@@ -17,7 +17,9 @@ The agency view keeps its data in the browser of the agency's own computer, encr
 - The passphrase isn't stored. If you lose it, the data can't be read any more. Keep the original files.
 - When you forget a client, its key is deleted first and then its database. What a disk may still hold can't be read without the key.
 
-A client gets a file from you: a letter, and a page that opens every step of the figures. They need no account.
+A client gets one file from you, the letter. It has no script in it, loads nothing, and they need no account.
+
+If a file shares no product with the client it is added to, Pennytold asks whether it is the right client before you go on.
 
 ## What this doesn't protect against
 

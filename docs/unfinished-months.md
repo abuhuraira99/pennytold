@@ -2,9 +2,15 @@
 
 When a month ends, part of its costs hasn't arrived. Refunds come for weeks, storage is billed in the second week of the next month, and corrections trickle in.
 
+## Sales that are held back
+
+Amazon lets go of the money for a sale about a week after it was delivered. A payout that ends on 2 December therefore lacks most sales since 21 November, while the adverts, the rent and the storage of November are there in full. Loading those bills onto the few visible sales would make a good shop look like a bad one.
+
+Pennytold looks at the last twelve days before the end of the newest payout and compares them with the pace of the four weeks before. If clearly more is missing than chance explains, each bill counts only with the part that belongs to the visible sales, and the page says how many sales are still held. Such a month is called "so far", and it is not compared with a whole one.
+
 ## Returns that are still coming
 
-How long refunds take is learned from the shop's own past. Recent sales can't have old refunds yet, and an ordinary average would forget that, so the delay is estimated the way insurers do it for late claims: for each number of days, out of the refunds that could have been seen by now, how many took exactly that long. While there are only a few refunds, a usual shape steadies it.
+How long refunds take is learned from the shop's own past. Recent sales can't have old refunds yet, and an ordinary average would forget that, so the delay is estimated the way insurers do it for late claims: for each number of days, out of the refunds that could have been seen by now, how many took exactly that long. "By now" means the end of the last payout, because a later refund is in no file. While there are only a few refunds, a usual shape steadies it.
 
 A product with little history leans on the rate of the whole shop. The more it sells, the more its own rate counts.
 

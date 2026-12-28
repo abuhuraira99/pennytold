@@ -14,11 +14,13 @@ On invented businesses the true profit is known, so this can be measured. The wi
 
 | When                   | Products | Truth inside the range |
 | ---------------------- | -------- | ---------------------- |
-| 9 days after the month | 681      | 89.3%                  |
-| 25 days after          | 681      | 90.7%                  |
-| 60 days after          | 681      | 90.3%                  |
+| 9 days after the month | 693      | 91.6%                  |
+| 25 days after          | 693      | 92.1%                  |
+| 60 days after          | 693      | 93.8%                  |
 
-An earlier, narrower setting held only 86% on a second set, and was widened. The full record is in [measurements](measurements.md).
+The full record, with the settings that were too narrow, is in [measurements](measurements.md).
+
+A whole shop has a narrower range of its own. How a bill is split doesn't matter for the sum, because all of it is paid either way. What stays open are returns to come, goods that can be sold again, held sales and bills that haven't arrived.
 
 ## How a verdict is tested
 
@@ -36,4 +38,4 @@ flowchart TD
 
 All unknowns are pushed in the bad direction together, then in the good one. A verdict has to survive both, and the range as well.
 
-"Depends" is a common answer: 386 of 681 products in the measurement. So it always comes with three more things: how strongly it leans ("loses in 8 of 10 fair ways of counting"), the one question that matters most, and how much money hangs on that question.
+"Depends" is a common answer: 415 of 693 products in the measurement. So it always comes with three more things: how strongly it leans ("loses in 8 of 10 fair ways of counting"), the one question that matters most, and how much money hangs on that question.

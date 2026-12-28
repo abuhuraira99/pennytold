@@ -1,6 +1,6 @@
 # Before you decide
 
-Each question shows its effect on a month like the one you are looking at, with the same range as the result it starts from. These are sums about the past. They don't know the future.
+Each question shows its effect on a month like the one you are looking at, with the same range as the result it starts from. These are sums about the past. They don't know the future, and they aren't tax, accounting or investment advice.
 
 ## Drop it?
 

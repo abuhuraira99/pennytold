@@ -1,0 +1,22 @@
+name: A fee is wrong
+description: A figure in the fee tables differs from Amazon's page
+labels: [fees]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: The page where you read it
+    validations:
+      required: true
+  - type: input
+    id: day
+    attributes:
+      label: The day you read it
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Size, weight, price and day, what the table gives and what the page says
+    validations:
+      required: true

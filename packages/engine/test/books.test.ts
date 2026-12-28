@@ -213,6 +213,11 @@ describe('damaged files are noticed', () => {
   test('a renamed column', () => {
     expect(what(text.replace('amount-description', 'fee-name'))).toEqual(['missingColumns']);
   });
+  test('one date column is enough, none is not', () => {
+    const one = text.replace('posted-date\t', 'value\t');
+    expect(what(one)).toEqual([]);
+    expect(what(one.replace('posted-date-time', 'when'))).toEqual(['missingColumns']);
+  });
   test('decimal commas are read, and mixing them is reported', () => {
     expect(what(settlementText(p!, { comma: true }))).toEqual([]);
     const mixed = settlementText(p!, { comma: true }).split('\r\n');

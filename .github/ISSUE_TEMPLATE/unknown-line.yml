@@ -1,0 +1,27 @@
+name: A line isn't understood
+description: A kind of line in a settlement that Pennytold doesn't know
+labels: [lines]
+body:
+  - type: markdown
+    attributes:
+      value: Only the names of the line, please. No order numbers, amounts or SKUs.
+  - type: input
+    id: transaction
+    attributes:
+      label: transaction-type
+    validations:
+      required: true
+  - type: input
+    id: type
+    attributes:
+      label: amount-type
+  - type: input
+    id: line
+    attributes:
+      label: amount-description
+    validations:
+      required: true
+  - type: textarea
+    id: meaning
+    attributes:
+      label: What do you think it is, and how do you know?

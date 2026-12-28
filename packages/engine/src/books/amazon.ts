@@ -321,6 +321,9 @@ export class SettlementReader {
       if (col[name] === undefined)
         for (const o of others) if (col[o] !== undefined) col[name] ??= col[o];
     const missing = [...NEEDED, 'total-amount', 'currency'].filter((n) => col[n] === undefined);
+    // Either of the two date columns will do. Without both, no line would know its month.
+    if (col['posted-date'] === undefined && col['posted-date-time'] === undefined)
+      missing.push('posted-date');
     if (missing.length > 0) {
       this.troubles.push({
         what: 'missingColumns',

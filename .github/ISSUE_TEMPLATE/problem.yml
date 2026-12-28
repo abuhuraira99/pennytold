@@ -1,0 +1,14 @@
+name: Something is wrong
+description: A sum that doesn't add up, a screen that misbehaves
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, what did you expect, and what happened?
+      description: Please change amounts, SKUs and order numbers before you paste anything.
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
