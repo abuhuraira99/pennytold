@@ -146,7 +146,7 @@ function Inside({ id, entries }: { id: string; entries: readonly Entry[] }): JSX
     <div class="inside">
       <div>
         <h3>Every kind of line and where it went</h3>
-        <table class="lines">
+        <table class="lines" data-hard="tinted rows, rounded at their ends">
           <tbody>
             {kinds.value?.kinds.map((k) => (
               <tr key={`${k.transaction}${k.type}${k.line}`}>
@@ -164,7 +164,7 @@ function Inside({ id, entries }: { id: string; entries: readonly Entry[] }): JSX
       <div class="entries">
         <h3>As entries, debit left and credit right</h3>
         {entries.map((x, i) => (
-          <table class="lines" key={i}>
+          <table class="lines" key={i} data-hard="tinted rows, rounded at their ends">
             <caption>
               {x.what === 'bank'
                 ? `Deposit, ${dayName(x.day)}`

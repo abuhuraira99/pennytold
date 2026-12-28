@@ -160,9 +160,11 @@ async function takeIn(
   files: Iterable<File>,
   taken: Iterable<string>,
 ): Promise<{ name: string; bytes: ArrayBuffer }[]> {
+  // Copied before the first wait: the browser empties the list as soon as the field is cleared.
+  const all = [...files];
   const names = new Set(taken);
   const out: { name: string; bytes: ArrayBuffer }[] = [];
-  for (const f of files) {
+  for (const f of all) {
     const name = apart(f.name, names);
     names.add(name);
     out.push({ name, bytes: await f.arrayBuffer() });
@@ -265,6 +267,11 @@ export async function addFiles(files: Iterable<File>): Promise<void> {
     if (r.foreign.length > 0) foreign.value = { files: r.foreign, names };
     await showMonth(r.overview.months.includes(month.value) ? month.value : lastWhole.value);
     void remember();
+    const odd = r.reports.filter((x) => x.kind === 'unknown' || x.troubles.length > 0);
+    if (odd.length > 0)
+      throw new Error(
+        `${odd.length === 1 ? `${odd[0]?.name ?? 'A file'} needs a look` : `${odd.length} files need a look`}. “Files and costs” says why.`,
+      );
   });
 }
 const same = (a: ArrayBuffer, b: ArrayBuffer): boolean => {

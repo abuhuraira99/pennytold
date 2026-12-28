@@ -101,6 +101,8 @@ export const HELD_DAYS = 9;
 /** All payouts of a business. Sales show up once they are released, bills on the day they are charged. */
 export function payouts(h: History, until = h.business.days + 60): WritePayout[] {
   const b: Business = h.business;
+  // Every shop has payout numbers of its own, as in real life.
+  const own = [...b.id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 900_000, 7);
   const lines: { on: number; line: WriteLine }[] = [];
   const put = (on: number, l: Omit<WriteLine, 'day'>, day = on) =>
     lines.push({ on, line: { ...l, day: dayAfter(b.start, day) } });
@@ -220,7 +222,7 @@ export function payouts(h: History, until = h.business.days + 60): WritePayout[]
       });
     if (mine.length)
       out.push({
-        id: String(21_400_000_000 + n * 7919),
+        id: String(21_400_000_000 + own * 1000 + n * 7),
         start,
         end,
         deposit: dayAfter(b.start, from + 16),

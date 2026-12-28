@@ -346,12 +346,12 @@
 .diverge .gain {
   left: 50%;
   background: var(--quay);
-  border-radius: 2px 7px 7px 2px;
+  border-radius: 7px;
 }
 .diverge .loss {
   right: 50%;
   background: var(--sea1);
-  border-radius: 7px 2px 2px 7px;
+  border-radius: 7px;
 }
 .diverge .all,
 .plain-rows .all {
@@ -864,7 +864,7 @@ textarea:focus-visible {
   width: 24px;
   height: 24px;
   flex: none;
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--tint);
   box-shadow: inset 0 0 0 2px var(--soft);
   display: grid;
@@ -885,7 +885,7 @@ textarea:focus-visible {
   transform: rotate(-45deg) translate(1px, -1px);
 }
 .check input:focus-visible {
-  border-radius: 8px;
+  border-radius: 10px;
 }
 .books-page {
   grid-template-columns: minmax(0, 1fr) 360px;

@@ -225,7 +225,7 @@ function Behind({ p, part }: { p: ProductView; part: PartView }): JSX.Element {
             {usd((lines.value?.sum ?? 0) * 10_000)}. Divided by {many(p.row.units, 'sale')}.
           </p>
           <div class="table-in">
-            <table class="lines">
+            <table class="lines" data-hard="tinted rows, rounded at their ends">
               <thead>
                 <tr>
                   <th>Day</th>

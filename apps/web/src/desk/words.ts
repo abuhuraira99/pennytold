@@ -1,5 +1,5 @@
 import type * as e from '@pennytold/engine';
-import { many, say } from '../words.ts';
+import { many, say, usd } from '../words.ts';
 import type { ProductRow } from './worker.ts';
 
 const MONTHS = [
@@ -245,4 +245,36 @@ export function needs(s: {
       : []),
     ...(s.looks > 0 ? [`${many(s.looks, 'charge')} worth a look`] : []),
   ];
+}
+
+/** What is odd about a file, said so that somebody can do something about it. */
+export function trouble(t: e.Trouble): string {
+  switch (t.what) {
+    case 'missingColumns':
+      return `It has no column ${t.columns.map((c) => `“${c}”`).join(' or ')}. Its first columns are ${t.found.slice(0, 4).join(', ')}.`;
+    case 'badAmount':
+      return `Line ${t.row}: “${t.text}” isn’t an amount. The line is left out.`;
+    case 'mixedDecimals':
+      return `Line ${t.row}: “${t.text}” could mean two amounts, because the file mixes points and commas.`;
+    case 'badDate':
+      return `Line ${t.row}: “${t.text}” isn’t a date.`;
+    case 'shortLine':
+      return `Line ${t.row} is cut off. Was the download interrupted?`;
+    case 'noTotal':
+      return 'The file doesn’t say how much was paid, so there is nothing to compare with.';
+    case 'alreadyRead':
+      return 'This payout is here already, under another name. It isn’t counted twice.';
+    case 'readDifferently':
+      return `This payout is here already with ${usd(t.before * 10_000)}, and this file gives ${usd(t.now * 10_000)}. The first one counts.`;
+    case 'doubled':
+      return `${many(t.lines, 'line')} ${t.lines === 1 ? 'is' : 'are'} in it twice, ${usd(t.amount * 10_000)} together.${t.settles ? ' Without them the payout matches.' : ''}`;
+    case 'doesNotMatch':
+      return `The lines add up to ${usd(Math.abs(t.by) * 10_000)} ${t.by > 0 ? 'more' : 'less'} than was paid.`;
+    case 'gap':
+      return `Nothing between ${dayName(t.from)} and ${dayName(t.to)}. Download the payout for those days.`;
+    case 'overlap':
+      return `Two payouts both cover ${dayName(t.from)} to ${dayName(t.to)}. Look whether one of them is here twice.`;
+    case 'empty':
+      return 'There is nothing in it.';
+  }
 }

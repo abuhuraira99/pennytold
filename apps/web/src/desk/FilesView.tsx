@@ -4,7 +4,7 @@ import type * as e from '@pennytold/engine';
 import { many, usd } from '../words.ts';
 import { Files } from './Door.tsx';
 import { addFiles, download, open, removeFiles, settle } from './state.ts';
-import { dayName, FILE, keyWords, monthName, PLACE, REFUSED } from './words.ts';
+import { FILE, keyWords, monthName, PLACE, REFUSED, trouble } from './words.ts';
 
 const m = (cents: number) => cents * 10_000;
 /** What the figures stand on: files, costs, bills, and lines nobody understands yet. */
@@ -31,7 +31,7 @@ export function FilesView(): JSX.Element {
             <h2>Days that don’t fit together</h2>
             <ul class="asks">
               {v.gaps.map((g, i) => (
-                <li key={i}>{gap(g)}</li>
+                <li key={i}>{trouble(g)}</li>
               ))}
             </ul>
           </div>
@@ -46,13 +46,6 @@ export function FilesView(): JSX.Element {
     </section>
   );
 }
-const gap = (g: e.Trouble): string =>
-  g.what === 'gap'
-    ? `Nothing between ${dayName(g.from)} and ${dayName(g.to)}. Download the payout for those days.`
-    : g.what === 'overlap'
-      ? `Two payouts both cover ${dayName(g.from)} to ${dayName(g.to)}. Look whether one of them is here twice under another name.`
-      : 'Something about a payout doesn’t fit.';
-
 function FileList({ reports }: { reports: readonly e.FileReport[] }): JSX.Element {
   return (
     <div class="sheet slip">
@@ -65,10 +58,14 @@ function FileList({ reports }: { reports: readonly e.FileReport[] }): JSX.Elemen
               <small>
                 {r.name}, {many(r.lines, 'line')}
               </small>
-              {r.troubles.length > 0 ? (
+              {r.troubles.slice(0, 3).map((x, i) => (
+                <small key={i} class="odd-say">
+                  {trouble(x)}
+                </small>
+              ))}
+              {r.troubles.length > 3 ? (
                 <small class="odd-say">
-                  {many(r.troubles.length, 'line')} couldn’t be read or doesn’t add up. It is shown
-                  under “Books”.
+                  And {many(r.troubles.length - 3, 'more like this', 'more like these')}.
                 </small>
               ) : null}
               {r.refused.length > 0 ? (
