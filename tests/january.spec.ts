@@ -43,7 +43,7 @@ test('nothing from a file leaves the browser', async ({ page }) => {
   ]);
   expect(readFileSync(await d.path(), 'utf8')).not.toMatch(/<script|https?:\/\/(?!www\.w3\.org)/);
   await page.waitForTimeout(500);
-  expect(sent.filter((s) => !/\/assets\/worker-[\w-]+\.js/.test(s))).toEqual([]);
+  expect(sent.filter((s) => !/\/assets\/(?:worker|Livvic)-[\w-]+\.js/.test(s))).toEqual([]);
   expect(sent.join(' ')).not.toContain(marker);
   // And if some code tried, the browser would refuse.
   const refused = await page.evaluate(() =>
@@ -63,7 +63,7 @@ test('a file check from start to finish, by keyboard', async ({ page }) => {
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('.detail h2')).not.toHaveText(first ?? '');
   await page.keyboard.press('End');
-  await expect(page.getByRole('option', { selected: true })).toBeVisible();
+  await expect(page.locator('.row.on')).toBeVisible();
   await page.keyboard.press('Home');
   await expect(page.locator('.detail h2')).toHaveText(first ?? '');
 });
@@ -71,7 +71,7 @@ test('a file check from start to finish, by keyboard', async ({ page }) => {
 test('a missing cost can be typed in, and the product leaves its pile', async ({ page }) => {
   await sample(page);
   await page.getByRole('button', { name: /^No cost yet/ }).click();
-  await page.getByRole('option').first().click();
+  await page.locator('.row').first().click();
   await page.getByLabel('What does one cost you, delivered to Amazon?').fill('1.00');
   await page.getByRole('button', { name: 'Count it' }).click();
   await expect(page.locator('.detail .lead')).toContainText('You keep');
