@@ -242,6 +242,9 @@ export function betterBelow(
   return best;
 }
 
+/** A side can give way by about this much before it is another product. Weight a little less. */
+export const CAN_SHRINK = { side: 0.15, weight: 0.12 } as const;
+
 export type BoxChange = {
   /** What to change: a side of the packed item, or its weight. */
   readonly what: 'shortest' | 'median' | 'longest' | 'weight';
@@ -263,7 +266,12 @@ const tidy = (n: number) => Number(n.toFixed(4));
  * The nearest cheaper sizes. Each candidate changes one thing about the parcel, and its fee is
  * worked out with the same calculation as the real one, so an offer that isn't true can't appear.
  */
-export function cheaperBoxes(book: FeeBook, item: CheckItem, day: Day, limit = 0.25): BoxChange[] {
+export function cheaperBoxes(
+  book: FeeBook,
+  item: CheckItem,
+  day: Day,
+  limit = CAN_SHRINK,
+): BoxChange[] {
   if (!item.parcel || item.price === null) return [];
   const price = item.price;
   const fee = (parcel: Parcel): { total: Micros; f: Fulfilment } => {
@@ -280,7 +288,7 @@ export function cheaperBoxes(book: FeeBook, item: CheckItem, day: Day, limit = 0
   const tries: { what: BoxChange['what']; from: number; to: number; parcel: Parcel }[] = [];
   const side = (what: 'shortest' | 'median' | 'longest', to: number) => {
     const from = what === 'shortest' ? short : what === 'median' ? mid : long;
-    if (to <= 0 || to >= from - 1e-6 || (from - to) / from > limit) return;
+    if (to <= 0 || to >= from - 1e-6 || (from - to) / from > limit.side) return;
     const t = tidy(to);
     tries.push({
       what,
@@ -321,7 +329,11 @@ export function cheaperBoxes(book: FeeBook, item: CheckItem, day: Day, limit = 0
     .slice(0, 4)) {
     if (!now.f.size.byVolume || ounces > w) {
       const to = w;
-      if (to < ounces && (ounces - to) / ounces <= limit && now.f.size.volumeOunces <= w + 1e-6)
+      if (
+        to < ounces &&
+        (ounces - to) / ounces <= limit.weight &&
+        now.f.size.volumeOunces <= w + 1e-6
+      )
         tries.push({ what: 'weight', from: ounces, to, parcel: make(long, mid, short, to) });
     }
     if (now.f.size.byVolume && ounces <= w) {

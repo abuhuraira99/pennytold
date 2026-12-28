@@ -70,14 +70,14 @@ describe('a whole catalogue', () => {
         const then = e.sale(usFees, c.item, moments.after, { parcel: b.parcel });
         expect((now?.delivery.total ?? 0) - (then?.delivery.total ?? 0)).toBe(b.saves);
         expect(b.to).toBeLessThan(b.from);
-        expect(b.effort).toBeLessThanOrEqual(0.25);
+        expect(b.effort).toBeLessThanOrEqual(0.15);
         // Only the one thing it names is changed.
         const changed = [0, 1, 2].filter(
           (i) => ![...(c.item.parcel?.sides ?? [])].includes(b.parcel.sides[i] ?? 0),
         );
         expect(changed.length).toBe(b.what === 'weight' ? 0 : 1);
       }
-    expect(seen).toBeGreaterThan(300);
+    expect(seen).toBeGreaterThan(200);
   });
   test('a lower price is only offered when it leaves more', () => {
     for (const c of checked) {
