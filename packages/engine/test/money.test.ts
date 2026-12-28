@@ -3,8 +3,8 @@ import { describe, expect, test } from 'vitest';
 import { shareOut, showTogether } from '../src/index.ts';
 
 describe('splitting a bill', () => {
-  test('the parts are exactly the bill, whatever the weights', () => {
-    fc.assert(
+  test('the parts are exactly the bill, whatever the weights', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -1e12, max: 1e12 }),
         fc.array(fc.double({ min: 0, max: 1e9, noNaN: true }), { minLength: 1, maxLength: 60 }),
@@ -31,8 +31,8 @@ describe('splitting a bill', () => {
   });
 });
 
-test('printed parts add up to the printed total', () => {
-  fc.assert(
+test('printed parts add up to the printed total', async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.integer({ min: -1e10, max: 1e10 }), { minLength: 1, maxLength: 12 }),
       (parts) => {

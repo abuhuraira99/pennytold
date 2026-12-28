@@ -3,3 +3,7 @@ export * from './january.ts';
 export * from './files/text.ts';
 export * from './files/xlsx.ts';
 export * from './files/seller.ts';
+export * from './books/places.ts';
+export * from './books/ledger.ts';
+export * from './books/amazon.ts';
+export * from './books/months.ts';

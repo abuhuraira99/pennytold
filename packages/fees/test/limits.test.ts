@@ -141,8 +141,8 @@ describe('for any parcel', () => {
     sides: fc.tuple(side, side, side) as fc.Arbitrary<[number, number, number]>,
     ounces: fc.double({ min: 0.1, max: 3000, noNaN: true }),
   });
-  test('there is a fee in whole cents, and the order of the sides doesn’t matter', () => {
-    fc.assert(
+  test('there is a fee in whole cents, and the order of the sides doesn’t matter', async () => {
+    await fc.assert(
       fc.property(
         parcel,
         fc.constantFrom(...DAYS),
@@ -170,8 +170,8 @@ describe('for any parcel', () => {
       { numRuns: 3000 },
     );
   });
-  test('a heavier item of the same size never costs less', () => {
-    fc.assert(
+  test('a heavier item of the same size never costs less', async () => {
+    await fc.assert(
       fc.property(
         parcel,
         fc.double({ min: 0, max: 400, noNaN: true }),

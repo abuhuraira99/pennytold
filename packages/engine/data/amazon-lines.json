@@ -1,0 +1,279 @@
+{
+  "about": "What each line of an Amazon settlement (flat file V2) is. Amazon publishes the columns and no list of the values, so this list was put together from public mapping guides and glossaries read on 28 December 2026. A line that isn't here is never guessed. It is shown as not understood yet.",
+  "sources": [
+    "https://developer-docs.amazon/sp-api/docs/report-type-values-settlement",
+    "https://www.sellingpilot.com/helpcenter/en/report/amazon/",
+    "https://help.intentwise.com/amazon-settlement-report-v1-to-v2-mapping-guide",
+    "https://www.skusum.com/fees.html"
+  ],
+  "readOn": "2026-12-28",
+  "when": "transaction: which transaction types a rule is for (* means any). type and line: amount-type and amount-description, compared without capitals, spaces or signs.",
+  "rules": [
+    { "place": "price", "transaction": "Order", "type": "ItemPrice", "lines": ["Principal"] },
+    {
+      "place": "extras",
+      "transaction": "Order",
+      "type": "ItemPrice",
+      "lines": ["Shipping", "ShippingHB", "GiftWrap", "RegulatoryFee"]
+    },
+    {
+      "place": "tax",
+      "transaction": "*",
+      "type": "ItemPrice",
+      "lines": ["Tax", "ShippingTax", "GiftWrapTax", "TaxDiscount", "RegulatoryFeeTax"]
+    },
+    {
+      "place": "tax",
+      "transaction": "*",
+      "type": "ItemWithheldTax",
+      "lines": [
+        "MarketplaceFacilitatorTax-Principal",
+        "MarketplaceFacilitatorTax-Shipping",
+        "MarketplaceFacilitatorTax-GiftWrap",
+        "MarketplaceFacilitatorTax-Other",
+        "MarketplaceFacilitatorTax-RestockingFee",
+        "MarketplaceFacilitatorTax-RegulatoryFee",
+        "MarketplaceFacilitatorVAT-Principal",
+        "MarketplaceFacilitatorVAT-Shipping",
+        "Amazon Obligated Tax Withheld"
+      ]
+    },
+    {
+      "place": "discount",
+      "transaction": "Order",
+      "type": "Promotion",
+      "lines": ["Principal", "Shipping", "GiftWrap"]
+    },
+    {
+      "place": "tax",
+      "transaction": "*",
+      "type": "Promotion",
+      "lines": ["Tax", "ShippingTax", "TaxDiscount"]
+    },
+    {
+      "place": "refund",
+      "transaction": ["Refund", "A-to-z Guarantee Refund", "Chargeback Refund"],
+      "type": "ItemPrice",
+      "lines": [
+        "Principal",
+        "Shipping",
+        "ShippingHB",
+        "GiftWrap",
+        "RestockingFee",
+        "Goodwill",
+        "ReturnShipping",
+        "RegulatoryFee"
+      ]
+    },
+    {
+      "place": "refund",
+      "transaction": ["Refund", "A-to-z Guarantee Refund", "Chargeback Refund"],
+      "type": "Promotion",
+      "lines": ["Principal", "Shipping", "GiftWrap"]
+    },
+    {
+      "place": "commission",
+      "transaction": ["Order", "Refund", "A-to-z Guarantee Refund", "Chargeback Refund"],
+      "type": "ItemFees",
+      "lines": [
+        "Commission",
+        "SalesCommission",
+        "VariableClosingFee",
+        "FixedClosingFee",
+        "ShippingCommission",
+        "ShippingHB",
+        "SalesTaxServiceFee"
+      ]
+    },
+    { "place": "kept", "transaction": "*", "type": "ItemFees", "lines": ["RefundCommission"] },
+    {
+      "place": "delivery",
+      "transaction": "*",
+      "type": "ItemFees",
+      "lines": [
+        "FBAPerUnitFulfillmentFee",
+        "FBAPerOrderFulfillmentFee",
+        "FBAWeightBasedFee",
+        "FBAMultitierPerUnitFee",
+        "FBAFee",
+        "ShippingChargeback",
+        "GiftwrapChargeback",
+        "GiftwrapCommission",
+        "FBADeliveryServicesFee",
+        "FBAPickAndPackFee"
+      ]
+    },
+    {
+      "place": "returnsFee",
+      "transaction": "*",
+      "type": "*",
+      "lines": [
+        "FBACustomerReturnPerUnitFee",
+        "FBACustomerReturnPerOrderFee",
+        "FBACustomerReturnWeightBasedFee",
+        "Returns Processing Fee",
+        "Customer Returns HRR Unit Fee",
+        "Shipping label purchase for return",
+        "ReturnPostageBilling_Postage"
+      ]
+    },
+    {
+      "place": "shelf",
+      "transaction": "*",
+      "type": "*",
+      "lines": [
+        "Storage Fee",
+        "StorageFee",
+        "FBAStorageFee",
+        "Monthly storage fee",
+        "Unified Monthly Storage Fee"
+      ]
+    },
+    {
+      "place": "oldStock",
+      "transaction": "*",
+      "type": "*",
+      "lines": [
+        "StorageRenewalBilling",
+        "FBALongTermStorageFee",
+        "FBA Long-Term Storage Fee",
+        "Aged Inventory Surcharge",
+        "Storage utilization surcharge"
+      ]
+    },
+    {
+      "place": "lowStock",
+      "transaction": "*",
+      "type": "*",
+      "lines": ["Low-inventory-level fee", "LowInventoryLevelFee"]
+    },
+    {
+      "place": "inbound",
+      "transaction": "*",
+      "type": "*",
+      "lines": [
+        "FBA Inbound Placement Service Fee",
+        "FBAInboundTransportationFee",
+        "FBAInboundTransportationProgramFee",
+        "Inbound Transportation Fee",
+        "Inbound Transportation Program Fee",
+        "FBAInboundConvenienceFee",
+        "InboundDefectFee"
+      ]
+    },
+    {
+      "place": "adverts",
+      "transaction": "*",
+      "type": "Cost of Advertising",
+      "lines": ["TransactionTotalAmount"]
+    },
+    {
+      "place": "adverts",
+      "transaction": "*",
+      "type": "*",
+      "lines": [
+        "Cost of Advertising",
+        "Sponsored Products",
+        "Sponsored Brands",
+        "Sponsored Display"
+      ]
+    },
+    {
+      "place": "deals",
+      "transaction": "*",
+      "type": [
+        "Coupon Participation Fee",
+        "Coupon Performance Based Fee",
+        "Deal Participation Fee",
+        "Deal Performance Based Fee"
+      ],
+      "lines": ["*"]
+    },
+    {
+      "place": "deals",
+      "transaction": "*",
+      "type": "*",
+      "lines": [
+        "Coupon Redemption Fee",
+        "CouponRedemptionFee",
+        "Lightning Deal Fee",
+        "LightningDealFee",
+        "Vine Enrollment Fee"
+      ]
+    },
+    {
+      "place": "plan",
+      "transaction": "*",
+      "type": "*",
+      "lines": ["Subscription Fee", "Subscription", "SubscriptionFee"]
+    },
+    {
+      "place": "removal",
+      "transaction": "*",
+      "type": "*",
+      "lines": ["RemovalComplete", "DisposalComplete", "FBARemovalFee", "FBADisposalFee"]
+    },
+    {
+      "place": "price",
+      "transaction": "Liquidations",
+      "type": "ItemPrice",
+      "lines": ["Principal"]
+    },
+    {
+      "place": "removal",
+      "transaction": "Liquidations",
+      "type": "ItemFees",
+      "lines": ["LiquidationsBrokerageFee"]
+    },
+    {
+      "place": "madeGood",
+      "transaction": "*",
+      "type": "FBA Inventory Reimbursement",
+      "lines": [
+        "WAREHOUSE_DAMAGE",
+        "WAREHOUSE_LOST",
+        "MISSING_FROM_INBOUND",
+        "FREE_REPLACEMENT_REFUND_ITEMS",
+        "REVERSAL_REIMBURSEMENT",
+        "COMPENSATED_CLAWBACK",
+        "MISSING_FROM_INBOUND_CLAWBACK",
+        "WAREHOUSE_LOST_MANUAL",
+        "WAREHOUSE_DAMAGE_EXCEPTION",
+        "WAREHOUSE_DAMAGE_CLAWBACK",
+        "WAREHOUSE_LOST_CLAWBACK",
+        "CS_ERROR_ITEMS",
+        "INCORRECT_FEES_ITEMS"
+      ]
+    },
+    { "place": "madeGood", "transaction": "*", "type": "*", "lines": ["SAFE-T Reimbursement"] },
+    {
+      "place": "held",
+      "transaction": "*",
+      "type": "*",
+      "lines": [
+        "Current Reserve Amount",
+        "Previous Reserve Amount Balance",
+        "Deferred Amount",
+        "Released Deferred Amount"
+      ]
+    },
+    {
+      "place": "moved",
+      "transaction": "*",
+      "type": "*",
+      "lines": [
+        "Payable to Amazon",
+        "Successful charge",
+        "Disbursement",
+        "Transfer of funds unsuccessful",
+        "Debt Adjustment"
+      ]
+    },
+    {
+      "place": "exchange",
+      "transaction": "*",
+      "type": "*",
+      "lines": ["Currency conversion", "Exchange rate", "Rounding"]
+    }
+  ]
+}
