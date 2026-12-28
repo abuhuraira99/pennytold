@@ -3,6 +3,7 @@ import type { JSX } from 'preact';
 import { useEffect, useMemo } from 'preact/hooks';
 import type * as e from '@pennytold/engine';
 import { Mark } from '../harbour/Frame.tsx';
+import { phone } from '../harbour/look.ts';
 import { Water } from '../harbour/Water.tsx';
 import { cents, many, say, short, usd, whole as money } from '../words.ts';
 import { go, month, open, product, settle, showMonth, sku } from './state.ts';
@@ -52,10 +53,10 @@ export function Product(): JSX.Element {
     <section class="one-product">
       <Water
         ships={ships}
-        water={0.72}
+        water={phone.value ? 0.8 : 0.72}
         from={0.03}
-        to={0.56}
-        scale={1.25}
+        to={phone.value ? 0.97 : 0.56}
+        scale={phone.value ? 1.1 : 1.25}
         label={`${r.name} as a cargo ship`}
         point={chosen.value ?? pointed.value}
         onPoint={(id) => (pointed.value = id)}

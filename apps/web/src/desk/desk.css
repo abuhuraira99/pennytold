@@ -442,6 +442,7 @@
   font-size: 38px;
 }
 .breakdown {
+  grid-template-columns: minmax(0, 1fr);
   padding: 24px;
   display: grid;
   gap: 18px;
@@ -748,6 +749,9 @@
 }
 .fall .whole i b {
   background: var(--ink);
+}
+.coming b {
+  white-space: nowrap;
 }
 .coming li {
   display: flex;
@@ -1096,7 +1100,7 @@ textarea:focus-visible {
   .client-bar {
     padding: 0 16px;
   }
-  .client-bar nav {
+  .client-bar nav.pills {
     overflow-x: auto;
     scrollbar-width: none;
     margin: 0 -16px;
@@ -1185,6 +1189,35 @@ textarea:focus-visible {
   .bill-form,
   .fields.two {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .result.products .book {
+    height: min(74dvh, calc(var(--total) + 62px));
+    min-height: 200px;
+  }
+  .one-product > .water {
+    height: 600px;
+  }
+  .fall em {
+    top: 0;
+    bottom: 0;
+  }
+  .decide .pills.soft {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    border-radius: 28px;
+  }
+  .decide .pills.soft > * {
+    padding: 11px 8px;
+    white-space: normal;
+  }
+  .trying {
+    justify-items: start;
+  }
+  .trying > .slide,
+  .trying > .fields,
+  .trying > .stack {
+    width: 100%;
   }
   .convoy {
     margin: 0 -16px;

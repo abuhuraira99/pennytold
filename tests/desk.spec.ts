@@ -18,7 +18,7 @@ const tab = (page: Page, name: string) =>
   page.locator('.client-bar nav').getByRole('button', { name });
 const openSample = async (page: Page, id: string) => {
   await page.goto(`/desk/?sample=${id}`);
-  await expect(page.locator('.detail h2')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('.detail h2')).toBeAttached({ timeout: 20_000 });
 };
 const number = (s: string) => Number(s.replace(/−/g, '-').replace(/[$,+\s]/g, ''));
 

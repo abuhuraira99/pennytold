@@ -933,6 +933,9 @@ input[type='range']::-moz-range-thumb {
   font-size: 18px;
 }
 .book.narrow small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 14px;
   color: var(--soft);
 }

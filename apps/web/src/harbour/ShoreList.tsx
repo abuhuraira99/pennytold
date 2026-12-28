@@ -150,6 +150,7 @@ export function ShoreList<T>(p: Props<T>): JSX.Element {
       .map((c) => (c.grows ? `minmax(${c.width}px, 1fr)` : `${c.width}px`))
       .join(' '),
     '--row': `${row}px`,
+    '--total': `${total}px`,
   };
 
   return (

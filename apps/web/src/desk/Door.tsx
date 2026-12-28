@@ -1,5 +1,6 @@
 import { useSignal } from '@preact/signals';
 import type { JSX } from 'preact';
+import { phone } from '../harbour/look.ts';
 import { Water, type Afloat } from '../harbour/Water.tsx';
 import { whole as money } from '../words.ts';
 import {
@@ -77,10 +78,10 @@ export function Door(): JSX.Element {
   return (
     <section class="door">
       <Water
-        ships={SHOWN}
+        ships={phone.value ? SHOWN.slice(0, 1) : SHOWN}
         water={0.56}
         from={0.02}
-        to={0.6}
+        to={phone.value ? 0.98 : 0.6}
         label="Two cargo ships. What stays above the water is what is left of the sales."
       />
       <div class="door-say">
@@ -196,7 +197,7 @@ export function Clients(): JSX.Element {
   const list = [...listed.value].sort(
     (a, b) => urgency(b) - urgency(a) || a.name.localeCompare(b.name),
   );
-  const ships = list.slice(0, innerWidth < 760 ? 2 : 4).flatMap((c) => shipOf(c) ?? []);
+  const ships = list.slice(0, phone.value ? 2 : 4).flatMap((c) => shipOf(c) ?? []);
   const busyOnes = list.filter((c) => c.summary && needs(c.summary).length > 0).length;
   const naming = useSignal(false);
   return (
