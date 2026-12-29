@@ -146,13 +146,13 @@ Before the first release a reviewer was asked to find a lost or doubled penny. T
 
 `node scripts/measure-million.ts` with the built site running
 
-| What                                                           | Result                                         |
-| -------------------------------------------------------------- | ---------------------------------------------- |
-| 1,012,087 settlement lines in 252 files, from drop to the list | 14.1 s, the page never stood still over 147 ms |
-| The January check with 20,000 products                         | 4.6 s, longest pause 117 ms                    |
-| First page usable on a 1 Mbit/s line, nothing cached           | 1.1 s                                          |
-| January check usable on the same line                          | 1.0 s                                          |
+| What                                                           | Result                                       |
+| -------------------------------------------------------------- | -------------------------------------------- |
+| 1,012,087 settlement lines in 252 files, from drop to the list | 7.0 s, the page never stood still over 67 ms |
+| The January check with 20,000 products                         | 4.6 s, longest pause 117 ms                  |
+| First page usable on a 1 Mbit/s line, nothing cached           | 1.1 s                                        |
+| January check usable on the same line                          | 1.0 s                                        |
 
-Measured on an ordinary 16 GB Windows laptop that was busy with other work, so your computer may be faster.
+Measured on an ordinary 16 GB Windows laptop. The first line was measured on 29 December with the computer at rest. While it was busy with other work the same took 14.1 s. The other three were measured while it was busy.
 
-Lighthouse on a simulated phone gave the first page 96, the January check 96 and the client screens 98 for speed, with the graphics emulator of the test browser switched off. With it, on the same busy computer, the speed figure jumped between 70 and 93. Accessibility and good practice were 100 on all three. Search readiness is 91: the page forbids every outgoing request, so the tool can't fetch `robots.txt` from inside it.
+Lighthouse on a simulated phone gave all three pages 100 for speed on 29 December, with the computer at rest and the graphics emulator of the test browser switched off. While the computer was busy it was 96 to 98, and with the emulator it jumped between 70 and 93. Accessibility and good practice were 100 on all three. Search readiness is 91: the page forbids every outgoing request, so the tool can't fetch `robots.txt` from inside it.
