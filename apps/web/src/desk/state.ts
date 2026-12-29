@@ -551,7 +551,7 @@ const SAMPLE = [
 /** All six, or one of them for a link such as /desk/?sample=hollow-pine. */
 export async function sampleAgency(only?: string): Promise<void> {
   isSample.value = true;
-  await during(only ? 'Making an invented client' : 'Making six invented clients', async () => {
+  await during(only ? 'Making a demo client' : 'Making six demo clients', async () => {
     for (const [id, name] of SAMPLE) {
       if (only && only !== id) continue;
       const room = new Room();

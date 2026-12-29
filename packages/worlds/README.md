@@ -1,4 +1,4 @@
-# Invented businesses with a known truth
+# Simulated businesses with a known truth
 
 Shops made from a seed, day by day: sales, returns, deliveries, adverts, storage. Every cost has a cause, so the true profit of each product is known. The package also writes the files an owner would have, in Amazon's layout.
 

@@ -809,7 +809,7 @@ class Desk {
         ),
     };
   }
-  /** An invented client with half a year of files, for looking around. */
+  /** A demo client with half a year of files, for looking around. */
   async sample(
     id: string,
   ): Promise<{ files: { name: string; bytes: ArrayBuffer }[]; settings: e.Settings }> {

@@ -254,7 +254,7 @@ export function Show(): JSX.Element {
       ) : phase === 'choose' ? (
         <span>
           Pennytold works this out for your own products, from the payout files Amazon gives you.
-          The shops here are invented. The fees are Amazon’s.
+          This is a demo shop, with Amazon’s real fees.
         </span>
       ) : null}
     </p>

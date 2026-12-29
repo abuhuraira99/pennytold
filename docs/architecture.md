@@ -19,7 +19,7 @@ There is no server. The pages are plain files, and their security policy forbids
 | ------------------------------------- | -------------------------------------------------------------------------------------- | ------------------ |
 | [packages/fees](../packages/fees)     | Amazon's US fees as dated data, and the sums that use them                             | data CC0, code MIT |
 | [packages/engine](../packages/engine) | reads files, places every line, splits bills, works out ranges, verdicts and forecasts | AGPL 3.0           |
-| [packages/worlds](../packages/worlds) | invented businesses whose true profit is known, and their files in Amazon's layout     | MIT                |
+| [packages/worlds](../packages/worlds) | simulated businesses whose true profit is known, and their files in Amazon's layout    | MIT                |
 | [apps/web](../apps/web)               | the first page, the January check and the client screens                               | AGPL 3.0           |
 
 The engine knows no clock, no network and no storage. The day is always handed in, so every result can be repeated.

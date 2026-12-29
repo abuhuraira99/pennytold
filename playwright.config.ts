@@ -5,6 +5,8 @@ import { freemem } from 'node:os';
 const room = Math.max(1, Math.min(4, Math.floor((freemem() / 1e9 - 2) / 0.8)));
 
 export default defineConfig({
+  // A slow computer may take its time. A wrong page still fails.
+  expect: { timeout: 15_000 },
   testDir: 'tests',
   fullyParallel: true,
   workers: room,

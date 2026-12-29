@@ -214,7 +214,7 @@ function Summary({ t }: { t: e.Tally }): JSX.Element {
   const known = t.count - t.piles.cantTell;
   return (
     <>
-      {isSample.value ? 'This is an invented shop. ' : ''}
+      {isSample.value ? 'This is a demo shop. ' : ''}
       {known === 0
         ? 'Amazon’s file knows the fees and the prices, and not what you paid. Add a sheet with your costs, and you see which products the new fees put under. '
         : ''}

@@ -296,8 +296,8 @@ export function Clients(): JSX.Element {
         </ul>
         {isSample.value ? (
           <p class="small">
-            {coming ? 'They are' : 'These six are'} invented, with files in Amazon’s own layout.
-            Close the page and they are gone.
+            Demo clients, with files in Amazon’s own layout. Yours look the same once their files
+            are in. Close the page and they are gone.
           </p>
         ) : null}
       </div>

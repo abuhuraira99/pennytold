@@ -116,7 +116,7 @@ function send(all: { name: string; bytes: ArrayBuffer }[]): void {
     all.map((f) => f.bytes),
   );
 }
-/** An invented shop with 400 products, in Amazon's own file layouts. */
+/** A demo shop with 400 products, in Amazon's own file layouts. */
 export async function sample(): Promise<void> {
   failed.value = null;
   progress.value = { done: 0, of: 0 };

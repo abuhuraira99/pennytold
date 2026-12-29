@@ -1,10 +1,10 @@
 # Measurements
 
-What was measured, how, and what came out, the weak numbers included. Everything was measured on invented businesses, because only there the true profit is known. No figure here comes from a real shop, and none is a promise about yours.
+What was measured, how, and what came out, the weak numbers included. Everything was measured on simulated businesses, because only there the true profit is known. No figure here comes from a real shop, and none is a promise about yours.
 
 Taken on 28 December 2026. Each one can be repeated with the command beside it.
 
-## The invented businesses
+## The simulated businesses
 
 A business is made from a seed: 4 to 14 products, half a year, day by day. Prices, costs, sales, returns and adverts are drawn from wide ranges. Every cost has a known cause. A freight bill grows with the size of what was shipped, the shop's adverts pull some products much more than others, a quarter of the products get none of them. Pennytold only sees what an owner would have: the payout files that exist on that day, deliveries, an advert report and the bills.
 
@@ -26,7 +26,7 @@ All 109 figures from Amazon's worked examples come out right, 63 of them fulfilm
 
 `node scripts/measure-damaged.ts 100`
 
-Four payout files of an invented shop, one of them broken in one of nine ways, a hundred times each.
+Four payout files of a simulated shop, one of them broken in one of nine ways, a hundred times each.
 
 | What was broken                  | Noticed | Read right all the same | Quietly wrong |
 | -------------------------------- | ------- | ----------------------- | ------------- |

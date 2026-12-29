@@ -102,8 +102,7 @@ export async function pageText(): Promise<string> {
         ]
       : [],
   );
-  const name =
-    client.value.trim() || (isSample.value ? 'Hollow Pine (an invented shop)' : 'Your shop');
+  const name = client.value.trim() || (isSample.value ? 'Hollow Pine (demo shop)' : 'Your shop');
   const side = { shortest: 'thick', median: 'wide', longest: 'long', weight: 'oz' } as const;
   const H = 46;
   const row = (r: Row) =>

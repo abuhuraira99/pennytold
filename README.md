@@ -22,7 +22,9 @@ Amazon pays out one sum every two weeks. What a single product left is hidden in
 
 ## Try it
 
-You need Node 24. There is no account, no key and no server.
+Open **[pennytold.pages.dev](https://pennytold.pages.dev)**, or go straight to the [January check](https://pennytold.pages.dev/january/) and the [client screens](https://pennytold.pages.dev/desk/). There is no sign-up, and your files stay on your computer.
+
+To run it yourself you need Node 24. There is no account, no key and no server.
 
 ```bash
 git clone https://github.com/abuhuraira99/pennytold
@@ -35,7 +37,7 @@ npm run preview
 Open <http://localhost:5402>. The first page asks you to drop one of three products and then shows what the choice cost.
 
 - `/january/` is the January check.
-- `/desk/` holds the client screens. "Look around in a sample agency" opens six invented clients.
+- `/desk/` holds the client screens. "Look around in a sample agency" opens six demo clients.
 
 ## The January check
 
@@ -43,7 +45,7 @@ Amazon's US fees change on 15 January 2027. Drop in the Fee Preview file from Se
 
 Amazon has a comparison of its own in Seller Central. It knows the fees. It doesn't know what your goods cost, so it can't say which products stop paying.
 
-![The January check on an invented shop with 400 products](docs/images/january.webp)
+![The January check on a demo shop with 400 products](docs/images/january.webp)
 
 ## How a penny is followed
 
@@ -66,7 +68,7 @@ Each client has its own encrypted database with its own key, in your browser. Th
 
 ## What was measured
 
-All on invented businesses, because only there the true profit is known. [Everything, with the method and the weak figures](docs/measurements.md).
+All on simulated businesses, because only there the true profit is known. [Everything, with the method and the weak figures](docs/measurements.md).
 
 | What                                                        | Result                                                                                                                                                                                                                                                                                           |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -93,7 +95,7 @@ All on invented businesses, because only there the true profit is known. [Everyt
 ```text
 packages/fees      Amazon's US fees for 2026 and 2027 as open data, with the page and day they were read
 packages/engine    reads files, places lines, splits bills, tests verdicts
-packages/worlds    invented businesses with a known truth, and their files
+packages/worlds    simulated businesses with a known truth, and their files
 apps/web           the pages
 scripts            the measurements
 docs               how and why
@@ -105,6 +107,6 @@ The [fee tables](packages/fees) are free of rights (CC0) and usable without the 
 
 ## Licence
 
-[AGPL 3.0](LICENSE) for the engine and the pages, MIT for the fee calculation and the invented businesses, CC0 for the fee tables.
+[AGPL 3.0](LICENSE) for the engine and the pages, MIT for the fee calculation and the simulated businesses, CC0 for the fee tables.
 
 Pennytold isn't connected with Amazon, Shopify, eBay, Walmart, Intuit or Xero. Their names say which files it reads or writes and belong to their owners.

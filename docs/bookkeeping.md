@@ -14,7 +14,7 @@ A payout that crosses the end of a month becomes two entries, one per month, eac
                     Amazon clearing                1,204.11
 ```
 
-(An invented example.)
+(A made-up example.)
 
 - An entry counts a line on the day it was posted. The product pages count a refund in the month of its sale. Over a year both come to the same, for a single month they can differ.
 - Tax has its own account. Pennytold reports it and gives no advice about it.

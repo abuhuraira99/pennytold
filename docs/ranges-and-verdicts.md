@@ -10,7 +10,7 @@ The chance is seeded with the month, so the same files always give the same rang
 
 ## Does it hold?
 
-On invented businesses the true profit is known, so this can be measured. The width was chosen on one set of businesses and judged on another that was never used before:
+On simulated businesses the true profit is known, so this can be measured. The width was chosen on one set of businesses and judged on another that was never used before:
 
 | When                   | Products | Truth inside the range |
 | ---------------------- | -------- | ---------------------- |
